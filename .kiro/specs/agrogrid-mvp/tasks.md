@@ -1005,10 +1005,15 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Re-check `/`, `/map`, `/operator`, `/settings` at 390px and 1280px with the installed headless Chrome (screenshots outside the repo), then run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit overview cards and map strip at 390px`
   - _Requirements: 19.1, 35.1, 39.3_
 
-- [-] 53. Fix the over-full Active Feeder KPI tile at md+
+- [x] 53. Fix the over-full Active Feeder KPI tile at md+
   - In `KpiStrip.tsx` / `KpiCard.tsx`, make all three KPI tiles share one height that fits their content at 768px and 1280px (for example a taller uniform height at `md` or a smaller value size), so the label, feeder name, and status pill never overlap or overflow
   - Re-check `/` at 390px, 768px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): keep KPI tiles uniform on desktop`
   - _Requirements: 19.2, 39.3_
+
+- [-] 54. Fit feeder cards at tablet width (768px)
+  - At 768px the 240px sidebar leaves about 480px, so the two-column feeder grid clips Contact Lineman and the times. Keep one column until there is room for two full cards (for example `grid-cols-1 lg:grid-cols-2`), or reuse the compact mobile card layout between `md` and `lg`; keep all cards the same height within a breakpoint
+  - Re-check `/` at 390px, 768px, 1024px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit feeder cards at tablet width`
+  - _Requirements: 19.1, 39.3_
 
 ## Notes
 
@@ -1076,7 +1081,8 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 47, "tasks": ["50"] },
     { "id": 48, "tasks": ["51"] },
     { "id": 49, "tasks": ["52"] },
-    { "id": 50, "tasks": ["53"] }
+    { "id": 50, "tasks": ["53"] },
+    { "id": 51, "tasks": ["54"] }
   ]
 }
 ```

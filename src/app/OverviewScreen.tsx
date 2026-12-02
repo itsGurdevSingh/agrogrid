@@ -23,7 +23,7 @@ interface Row {
   faultSummary?: string;
 }
 
-const GRID_CLASS = "grid grid-cols-1 gap-4 md:grid-cols-2";
+const GRID_CLASS = "grid grid-cols-1 gap-4 xl:grid-cols-2";
 
 /** Overview: KPI strip, saved feeders (when any), and all feeders in Queue_Order. */
 export function OverviewScreen() {
