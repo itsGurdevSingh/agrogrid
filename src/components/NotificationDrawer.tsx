@@ -48,14 +48,14 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
     <div
       role="dialog"
       aria-label={t("notif.drawer.title")}
-      className="absolute right-0 top-full z-50 mt-2 flex max-h-[80vh] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-lg border-2 border-border bg-surface p-4 shadow-lg"
+      className="absolute right-0 top-full z-(--z-drawer) mt-2 flex max-h-[80vh] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-lg border border-border bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t("notif.drawer.title")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-12 min-w-12 rounded-lg border-2 border-border px-3 font-semibold"
+          className="min-h-12 min-w-12 rounded-lg border border-border px-3 font-semibold"
         >
           {t("common.close")}
         </button>
@@ -66,7 +66,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
           <button
             type="button"
             onClick={onRequestPermission}
-            className="min-h-12 w-full rounded-lg border-2 border-accent px-3 font-semibold text-accent hover:bg-accent hover:text-background"
+            className="min-h-12 w-full rounded-lg border border-foreground px-3 font-semibold text-foreground hover:bg-surface-2"
           >
             {t("notif.permission.request")}
           </button>
@@ -89,11 +89,11 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
               return (
                 <li
                   key={alert.id}
-                  className="rounded-lg border-2 border-border p-3"
+                  className="rounded-lg border border-border p-3"
                   data-testid="alert-item"
                 >
                   <p className="text-lg font-bold">{title}</p>
-                  <p className="text-base">{body}</p>
+                  <p className="text-base tabular-nums">{body}</p>
                 </li>
               );
             })}
@@ -101,7 +101,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
           <button
             type="button"
             onClick={clearAlerts}
-            className="mt-3 min-h-12 w-full rounded-lg border-2 border-danger px-3 font-semibold text-danger"
+            className="mt-3 min-h-12 w-full rounded-lg border border-foreground px-3 font-semibold text-foreground"
           >
             {t("notif.clear")}
           </button>

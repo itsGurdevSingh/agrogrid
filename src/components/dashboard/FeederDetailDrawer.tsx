@@ -1,0 +1,205 @@
+"use client";
+
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { FairnessWeek } from "@/components/dashboard/FairnessWeek";
+import { FaultDetails } from "@/components/FaultLinemanCard";
+import { CloseIcon, LinemanIcon } from "@/components/icons";
+import { ReportDrawer } from "@/components/reports/ReportDrawer";
+import { ReportList } from "@/components/reports/ReportList";
+import { StatusPill } from "@/components/StatusPill";
+import { useCopyNumber } from "@/hooks/useCopyNumber";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useModalA11y } from "@/hooks/useModalA11y";
+import { useNow } from "@/hooks/useNow";
+import { useSubstation } from "@/hooks/useSubstation";
+import { buildTelHref } from "@/lib/tel";
+import type { FeederId } from "@/lib/types";
+import { getEffectiveStatuses } from "@/store/substationStore";
+
+export interface FeederDetailDrawerProps {
+  /** Feeder to show, or null when the drawer is closed. */
+  feederId: FeederId | null;
+  onClose: () => void;
+  /** Element to focus on close (the card or Details button that opened it). */
+  returnFocusRef?: RefObject<HTMLElement | null>;
+}
+
+/**
+ * Feeder detail drawer: full-screen sheet below md, right slide-over from md.
+ * Opens in a portal with no URL change. Shows status, the 7-day fairness row,
+ * the fault (or a no-fault line), the Lineman contact card, a field report
+ * button while in FAULT, and this feeder's reports.
+ * Requirements: 28.4, 28.7, 29.1, 29.2, 31.1, 31.3, 34.1-34.10
+ */
+export function FeederDetailDrawer(props: FeederDetailDrawerProps) {
+  if (props.feederId === null || typeof document === "undefined") return null;
+  return <DrawerBody {...props} feederId={props.feederId} />;
+}
+
+function DrawerBody({
+  feederId,
+  onClose,
+  returnFocusRef,
+}: FeederDetailDrawerProps & { feederId: FeederId }) {
+  const { lang, t } = useLanguage();
+  const snapshot = useSubstation();
+  const nowMs = useNow();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportSaved, setReportSaved] = useState(false);
+
+  const feeder = snapshot.state.feeders[feederId];
+  const { state: copyState, copy, reset, manualRef } = useCopyNumber(
+    feeder?.lineman.phone ?? "",
+  );
+
+  useModalA11y({ open: true, onClose, containerRef: panelRef, returnFocusRef });
+
+  useEffect(() => reset, [reset]);
+
+  if (!feeder) return null;
+
+  const status =
+    nowMs === null ? undefined : getEffectiveStatuses(snapshot, nowMs)[feederId];
+  const fault = snapshot.state.faults.find(
+    (f) => f.feederId === feederId && !f.resolved,
+  );
+  const compensation = snapshot.state.compensation[feederId];
+  const name = feeder.name[lang];
+
+  return createPortal(
+    <div className="fixed inset-0 z-(--z-drawer) flex justify-end">
+      <div
+        className="absolute inset-0 bg-black/60"
+        data-testid="feeder-drawer-backdrop"
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="feeder-drawer-title"
+        data-testid="feeder-detail-drawer"
+        className="relative flex h-full w-full flex-col overflow-y-auto border-border bg-background text-foreground md:max-w-md md:border-l"
+      >
+        <header className="sticky top-0 flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 id="feeder-drawer-title" className="min-w-0 truncate text-xl font-bold">
+              {name}
+            </h2>
+            {status && <StatusPill status={status} />}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
+          >
+            <CloseIcon size={24} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className="flex flex-col gap-4 p-4">
+          <section aria-labelledby="feeder-drawer-fairness" className="flex flex-col gap-2">
+            <h3 id="feeder-drawer-fairness" className="text-lg font-bold">
+              {t("page.fairness.title")}
+            </h3>
+            <FairnessWeek
+              feederId={feederId}
+              rotation={snapshot.state.rotation}
+              nowMs={nowMs}
+            />
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface p-4">
+            {fault ? (
+              <FaultDetails fault={fault} compensation={compensation} />
+            ) : (
+              <p data-testid="feeder-drawer-no-fault" className="text-base font-semibold">
+                {t("drawer.noFault")}
+              </p>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="feeder-drawer-lineman"
+            className="rounded-xl border border-border bg-surface p-4"
+          >
+            <h3 id="feeder-drawer-lineman" className="text-lg font-bold">
+              {t("contact.title")}
+            </h3>
+            <p className="mt-2 inline-flex min-w-0 items-center gap-2 text-base font-semibold">
+              <LinemanIcon size={20} aria-hidden="true" />
+              <span className="truncate">{feeder.lineman.name}</span>
+            </p>
+            <p
+              ref={manualRef}
+              data-testid="feeder-drawer-phone"
+              className="mt-1 select-all text-xl font-bold tabular-nums"
+            >
+              {feeder.lineman.phone}
+            </p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={copy}
+                className="min-h-12 flex-1 rounded-lg border border-border bg-surface-2 px-4 text-base font-semibold"
+              >
+                {copyState === "copied" ? t("contact.copied") : t("contact.copy")}
+              </button>
+              <a
+                href={buildTelHref(feeder.lineman.phone)}
+                className="flex min-h-12 flex-1 items-center justify-center rounded-lg border border-foreground bg-primary px-4 text-base font-bold text-on-primary"
+              >
+                {t("contact.call")}
+              </a>
+            </div>
+            <p role="status" aria-live="polite" className="mt-2 min-h-6 text-base text-muted">
+              {copyState === "copied" && t("contact.copied")}
+              {copyState === "failed" && t("contact.copyManual")}
+            </p>
+          </section>
+
+          {status === "FAULT" && (
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setReportSaved(false);
+                  setReportOpen(true);
+                }}
+                className="flex min-h-12 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-lg font-bold text-on-primary"
+              >
+                {t("report.button")}
+              </button>
+              {reportSaved && (
+                <p role="status" className="mt-2 text-base font-semibold text-foreground">
+                  {t("report.saved")}
+                </p>
+              )}
+            </div>
+          )}
+
+          <section aria-labelledby="feeder-drawer-reports" className="flex flex-col gap-2">
+            <h3 id="feeder-drawer-reports" className="text-lg font-bold">
+              {t("reports.title")}
+            </h3>
+            <ReportList feederId={feederId} />
+          </section>
+        </div>
+      </div>
+
+      <ReportDrawer
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        feederId={feederId}
+        feederName={name}
+        linemanPhone={feeder.lineman.phone}
+        onSaved={() => setReportSaved(true)}
+      />
+    </div>,
+    document.body,
+  );
+}

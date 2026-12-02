@@ -7,8 +7,28 @@ inclusion: always
 ## Stack
 - **Framework:** Next.js with the App Router (`src/app`). Do not use the Pages Router.
 - **Language:** TypeScript with `"strict": true`. Avoid `any`; use explicit types for domain data.
-- **Styling:** Tailwind CSS. Use its dark mode support for the high-contrast night theme.
-- **Maps:** Leaflet with OpenStreetMap tiles. Leaflet touches `window`, so load map components with `next/dynamic` and `{ ssr: false }`.
+- **Styling:** Tailwind CSS v4 with the design tokens below, defined as CSS variables in `src/app/globals.css`. Themes switch through `data-theme` on `<html>`, not Tailwind `dark:` variants.
+- **Maps:** Leaflet. Use CARTO `dark_all` / `light_all` raster tiles matching the theme when `NEXT_PUBLIC_CARTO_KEY` is set, and otherwise OpenStreetMap tiles with a grayscale CSS filter. Leaflet touches `window`, so load map components with `next/dynamic` and `{ ssr: false }`.
+
+## Design system (monochrome)
+All UI edits must use these tokens. Never hardcode other colors in components.
+
+| Token | Dark (default) | Light |
+|---|---|---|
+| Canvas (`--background`) | `#09090B` | `#FFFFFF` |
+| Card surface (`--surface`) | `#111113` | `#FAFAFA` |
+| Hover / input surface (`--surface-2`) | `#18181B` | `#F4F4F5` |
+| Hairline border (`--border`, always 1px solid) | `#27272A` | `#E4E4E7` |
+| Primary text (`--foreground`) | `#FAFAFA` | `#09090B` |
+| Secondary text (`--muted`) | `#A1A1AA` | `#52525B` |
+| Muted label (`--subtle`) | `#71717A` | `#71717A` |
+| Primary button bg / text | `#FFFFFF` / `#09090B` | `#09090B` / `#FFFFFF` |
+
+- **No color on surfaces:** no colored card backgrounds, banners, gradients, or heavy drop shadows. Cards are monochrome with hairline borders.
+- **Status:** shown only as an 8px dot inside a monochrome pill with a text label. Dot colors: ACTIVE `#22C55E`, FAULT `#EF4444`, COMPENSATION `#F59E0B`, QUEUED `#71717A`. Status is never shown by color alone.
+- **Contrast:** `--subtle` (`#71717A`) is about 4:1 on the dark canvas, below WCAG AA for small text. Use it only for text 18px or larger, icons, and decoration. Small labels use `--muted`.
+- **Numbers:** every clock, shift window, queue number, and countdown uses `tabular-nums` so cards align.
+- **Layout:** desktop (`md:`+) has a fixed 240px sidebar and a `max-w-6xl mx-auto px-6 py-6` workspace. Mobile has a 56px top bar with `border-b` and a 64px bottom navigation bar. Touch targets stay at least 44x44.
 
 ## Core logic
 - Shift rotation and fault compensation math must be **pure, deterministic functions**:

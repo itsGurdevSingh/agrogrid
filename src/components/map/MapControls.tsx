@@ -12,7 +12,7 @@ export interface MapControlsProps {
 }
 
 const BUTTON_CLASS =
-  "inline-flex h-12 w-12 items-center justify-center rounded-full text-foreground hover:bg-accent hover:text-on-accent focus-visible:outline-2 focus-visible:outline-accent";
+  "inline-flex h-12 w-12 items-center justify-center rounded-full text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-foreground";
 
 function ControlButton({
   label,
@@ -37,7 +37,7 @@ export function MapControls({ onZoomIn, onZoomOut, onLocate, className = "" }: M
     <div
       role="group"
       aria-label={t("mapctl.group")}
-      className={`flex flex-col gap-1 rounded-full border border-border bg-surface/85 p-1 shadow-lg backdrop-blur-md ${className}`}
+      className={`flex flex-col gap-1 rounded-full border border-border bg-surface/85 p-1 ${className}`}
     >
       <ControlButton label={t("mapctl.zoomIn")} onClick={onZoomIn}>
         <PlusIcon />

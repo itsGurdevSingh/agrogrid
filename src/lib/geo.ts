@@ -111,6 +111,39 @@ export function nearestFeederByLine(
   return best;
 }
 
+/**
+ * Smallest axis-aligned box containing every coordinate of every boundary ring,
+ * as [[south, west], [north, east]]. Returns undefined when there are no points.
+ */
+export function zoneBounds(
+  feeder: Pick<Feeder, 'boundary'>,
+): [[number, number], [number, number]] | undefined {
+  let s = Infinity;
+  let w = Infinity;
+  let n = -Infinity;
+  let e = -Infinity;
+  for (const ring of feeder.boundary.coordinates) {
+    for (const p of ring) {
+      w = Math.min(w, p[0]);
+      e = Math.max(e, p[0]);
+      s = Math.min(s, p[1]);
+      n = Math.max(n, p[1]);
+    }
+  }
+  return Number.isFinite(s) ? [[s, w], [n, e]] : undefined;
+}
+
+/** Looks up the feeder for a map tap: containing feeder, else the nearest by line. */
+export function resolveMapTap(
+  coord: [number, number],
+  feeders: Feeder[],
+): { feederId: FeederId; exact: boolean } | null {
+  if (feeders.length === 0) return null;
+  const inside = findFeederContainingPoint(coord, feeders);
+  if (inside !== null) return { feederId: inside, exact: true };
+  return { feederId: nearestFeederByLine(coord, feeders).feederId, exact: false };
+}
+
 export type IdentifyFeederResult =
   | { kind: 'inside'; feederId: FeederId }
   | { kind: 'nearest'; feederId: FeederId; distanceMeters: number };

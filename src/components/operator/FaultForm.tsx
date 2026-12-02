@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
+import { FaultIcon } from "@/components/icons";
 import { computeNow, remainingTime } from "@/lib/clock";
 import { assignmentsForDay, blockWindowForDay, rotationDayFor } from "@/lib/schedule-engine";
 import type { FaultCategory, FeederId } from "@/lib/types";
@@ -52,11 +53,11 @@ function remainingBlockMinutes(
 }
 
 const inputClass =
-  "min-h-12 w-full rounded border border-border bg-surface px-3 text-base text-foreground";
-const errorClass = "mt-1 text-sm font-medium text-danger";
+  "min-h-12 w-full rounded-lg border border-muted bg-surface-2 px-3 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+const errorClass = "mt-1 flex items-start gap-2 text-sm font-medium text-foreground";
 const subscribeNever = (): (() => void) => () => {};
 const buttonClass =
-  "min-h-12 rounded px-4 text-base font-semibold disabled:opacity-50";
+  "min-h-12 rounded-lg px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50";
 
 export default function FaultForm() {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -168,7 +169,7 @@ export default function FaultForm() {
 
   return (
     <section aria-labelledby="fault-form-heading" className="space-y-6">
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-lg border border-border bg-surface p-4">
         <h2 id="fault-form-heading" className="text-xl font-bold">
           Log fault
         </h2>
@@ -193,9 +194,7 @@ export default function FaultForm() {
             ))}
           </select>
           {errors.feederId && (
-            <p id="fault-feeder-error" role="alert" className={errorClass}>
-              {errors.feederId}
-            </p>
+            <p id="fault-feeder-error" role="alert" className={errorClass}><span aria-hidden="true" className="mt-0.5 inline-flex shrink-0"><FaultIcon size={16} /></span><span>{errors.feederId}</span></p>
           )}
         </div>
 
@@ -207,7 +206,7 @@ export default function FaultForm() {
                 <input
                   type="radio"
                   name="fault-category"
-                  className="h-6 w-6"
+                  className="h-6 w-6 accent-foreground"
                   checked={category === c}
                   onChange={() => setCategory(c)}
                 />
@@ -231,9 +230,7 @@ export default function FaultForm() {
             aria-describedby={errors.outageStart ? "fault-start-error" : undefined}
           />
           {errors.outageStart && (
-            <p id="fault-start-error" role="alert" className={errorClass}>
-              {errors.outageStart}
-            </p>
+            <p id="fault-start-error" role="alert" className={errorClass}><span aria-hidden="true" className="mt-0.5 inline-flex shrink-0"><FaultIcon size={16} /></span><span>{errors.outageStart}</span></p>
           )}
         </div>
 
@@ -260,9 +257,7 @@ export default function FaultForm() {
               : `Maximum allowed: ${maxMinutes} minutes (time left in the block).`}
           </p>
           {errors.lostMinutes && (
-            <p id="fault-lost-error" role="alert" className={errorClass}>
-              {errors.lostMinutes}
-            </p>
+            <p id="fault-lost-error" role="alert" className={errorClass}><span aria-hidden="true" className="mt-0.5 inline-flex shrink-0"><FaultIcon size={16} /></span><span>{errors.lostMinutes}</span></p>
           )}
         </div>
 
@@ -282,9 +277,7 @@ export default function FaultForm() {
                 aria-describedby={errors.reason ? "fault-reason-error" : undefined}
               />
               {errors.reason && (
-                <p id="fault-reason-error" role="alert" className={errorClass}>
-                  {errors.reason}
-                </p>
+                <p id="fault-reason-error" role="alert" className={errorClass}><span aria-hidden="true" className="mt-0.5 inline-flex shrink-0"><FaultIcon size={16} /></span><span>{errors.reason}</span></p>
               )}
             </div>
             <div>
@@ -301,20 +294,18 @@ export default function FaultForm() {
                 aria-describedby={errors.eta ? "fault-eta-error" : undefined}
               />
               {errors.eta && (
-                <p id="fault-eta-error" role="alert" className={errorClass}>
-                  {errors.eta}
-                </p>
+                <p id="fault-eta-error" role="alert" className={errorClass}><span aria-hidden="true" className="mt-0.5 inline-flex shrink-0"><FaultIcon size={16} /></span><span>{errors.eta}</span></p>
               )}
             </div>
           </>
         )}
 
-        <button type="submit" className={`${buttonClass} bg-accent text-on-accent`}>
+        <button type="submit" className={`${buttonClass} bg-primary text-on-primary hover:opacity-90`}>
           Log fault
         </button>
       </form>
 
-      <div>
+      <div className="rounded-lg border border-border bg-surface p-4">
         <h2 className="mb-2 text-xl font-bold">Unresolved faults</h2>
         {faultyFeeders.length === 0 ? (
           <p className="text-muted">No unresolved faults.</p>
@@ -323,12 +314,12 @@ export default function FaultForm() {
             {faultyFeeders.map((f) => (
               <li
                 key={f.id}
-                className="flex items-center justify-between gap-3 rounded border border-border p-3"
+                className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2 p-3"
               >
                 <span>{f.name.en}</span>
                 <button
                   type="button"
-                  className={`${buttonClass} bg-status-active text-on-accent`}
+                  className={`${buttonClass} border border-muted bg-transparent text-foreground hover:bg-surface`}
                   onClick={() => onResolve(f.id)}
                   aria-label={`Resolve fault on ${f.name.en}`}
                 >
@@ -341,7 +332,7 @@ export default function FaultForm() {
       </div>
 
       {message !== null && (
-        <p role="status" className="font-medium text-status-active">
+        <p role="status" className="rounded-lg border border-border bg-surface-2 p-3 font-medium text-foreground">
           {message}
         </p>
       )}

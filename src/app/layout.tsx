@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  // Must be literal colors (meta tag), matching --background per scheme.
+  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#09090B" }, { media: "(prefers-color-scheme: light)", color: "#FFFFFF" }],
   colorScheme: "dark",
   viewportFit: "cover",
 };

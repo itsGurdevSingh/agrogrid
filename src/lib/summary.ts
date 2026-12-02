@@ -14,6 +14,8 @@ export interface Summary {
   makeUpWindows: number;
   /** First queued Feeder after the running ones, with its projected start. */
   next?: { feederId: FeederId; startMs: number };
+  /** First Feeder in Queue_Order whose status is ACTIVE. */
+  activeFeederId?: FeederId;
 }
 
 /**
@@ -42,6 +44,8 @@ export function summarize(
   }
 
   const summary: Summary = { running, faults, makeUpWindows };
+  const activeFeederId = queue.find((id) => statuses[id] === 'ACTIVE');
+  if (activeFeederId !== undefined) summary.activeFeederId = activeFeederId;
   for (const id of queue) {
     const startMs = projectedStartMs[id];
     if (statuses[id] === 'QUEUED' && startMs !== undefined && Number.isFinite(startMs)) {

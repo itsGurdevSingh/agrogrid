@@ -1,23 +1,18 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { AppHeader } from "@/components/AppHeader";
 import { BottomBar } from "./BottomBar";
-import { NavRail } from "./NavRail";
+import { MobileTopBar } from "./MobileTopBar";
+import { Sidebar } from "./Sidebar";
 
-/** Wraps every route except /operator with the header, rail, and bottom bar. */
+/** Wraps every route with the sidebar, top bar, and bottom bar. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  if (pathname === "/operator" || pathname.startsWith("/operator/")) {
-    return <>{children}</>;
-  }
   return (
     <>
-      <NavRail />
-      <div className="flex min-h-full flex-1 flex-col pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-[88px]">
-        <AppHeader />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-4">{children}</main>
+      <Sidebar />
+      <MobileTopBar />
+      <div className="flex min-h-full flex-1 flex-col pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0 md:pl-60">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-6">{children}</main>
       </div>
       <BottomBar />
     </>

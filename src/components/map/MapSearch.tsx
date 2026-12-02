@@ -165,7 +165,7 @@ export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: 
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => choose(o)}
         onMouseMove={() => setActive(index)}
-        className={`${OPTION_CLASS} ${selected ? "bg-accent text-on-accent" : ""}`}
+        className={`${OPTION_CLASS} ${selected ? "bg-primary text-on-primary" : ""}`}
       >
         <span className="line-clamp-2 font-semibold">{title}</span>
         {o.type === "local" ? (
@@ -180,7 +180,7 @@ export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: 
       <form
         role="search"
         onSubmit={onSubmit}
-        className="flex items-center gap-1 rounded-full border-2 border-border bg-surface p-1 pl-4 shadow-lg"
+        className="flex items-center gap-1 rounded-full border border-border bg-surface p-1 pl-4"
       >
         <input
           ref={inputRef}
@@ -206,7 +206,7 @@ export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: 
           aria-label={t("mapSearch.submit")}
           title={t("mapSearch.submit")}
           disabled={!hasQuery}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
         >
           {SEARCH_ICON}
         </button>
@@ -214,7 +214,7 @@ export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: 
 
       <div
         hidden={!showPanel}
-        className="absolute inset-x-0 top-full z-10 mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border-2 border-border bg-surface shadow-lg"
+        className="absolute inset-x-0 top-full z-10 mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-border bg-surface"
       >
         <ul id={listId} role="listbox" aria-label={t("mapSearch.results")}>
           {localOptions.length > 0 ? (

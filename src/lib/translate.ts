@@ -30,9 +30,6 @@ const STRINGS = {
   'lang.switchTo': { en: 'Switch to Punjabi', pa: 'ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਬਦਲੋ' },
 
   // Navigation
-  'nav.allFeeders': { en: 'All Feeders', pa: 'ਸਾਰੇ ਫੀਡਰ' },
-  'nav.myFeeders': { en: 'My Feeders', pa: 'ਮੇਰੇ ਫੀਡਰ' },
-  'nav.fairness': { en: 'Fair turns', pa: 'ਬਰਾਬਰ ਵਾਰੀਆਂ' },
   'nav.label': { en: 'Main navigation', pa: 'ਮੁੱਖ ਮੀਨੂ' },
 
   // Feeder status labels
@@ -301,25 +298,16 @@ const STRINGS = {
   'fairness.loading': { en: 'Loading turns…', pa: 'ਵਾਰੀਆਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…' },
 
   // Requirements 18-32: navigation shell
-  'nav.dashboard': { en: 'Home', pa: 'ਮੁੱਖ ਸਫ਼ਾ' },
   'nav.settings': { en: 'Settings', pa: 'ਸੈਟਿੰਗਾਂ' },
   'nav.rail.label': { en: 'Side menu', pa: 'ਪਾਸੇ ਦਾ ਮੀਨੂ' },
   'nav.bottom.label': { en: 'Bottom menu', pa: 'ਹੇਠਲਾ ਮੀਨੂ' },
   'nav.operator': { en: 'Operator panel', pa: 'ਆਪਰੇਟਰ ਪੈਨਲ' },
   'nav.current': { en: 'Current page', pa: 'ਮੌਜੂਦਾ ਸਫ਼ਾ' },
 
-  // Dashboard summary tiles
-  'dash.title': { en: 'Village power today', pa: 'ਅੱਜ ਪਿੰਡ ਦੀ ਬਿਜਲੀ' },
-  'dash.tile.running': { en: 'Running now', pa: 'ਹੁਣ ਚੱਲ ਰਹੇ' },
-  'dash.tile.next': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
-  'dash.tile.faults': { en: 'Faults', pa: 'ਖ਼ਰਾਬੀਆਂ' },
-  'dash.tile.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
-  'dash.tile.nextIn': { en: '{feeder} in {time}', pa: '{feeder} ਵਿੱਚ {time}' },
-  'dash.tile.none': { en: 'None', pa: 'ਕੋਈ ਨਹੀਂ' },
-  'dash.detail.title': { en: 'Details', pa: 'ਵੇਰਵਾ' },
-  'dash.detail.allFeeders': { en: 'All feeders on the map', pa: 'ਨਕਸ਼ੇ ਉੱਤੇ ਸਾਰੇ ਫੀਡਰ' },
-  'dash.detail.select': { en: 'Select a feeder card to see details', pa: 'ਵੇਰਵਾ ਦੇਖਣ ਲਈ ਫੀਡਰ ਕਾਰਡ ਚੁਣੋ' },
-  'dash.detail.back': { en: 'Show all feeders', pa: 'ਸਾਰੇ ਫੀਡਰ ਦਿਖਾਓ' },
+  'drawer.noFault': {
+    en: 'No fault on this feeder.',
+    pa: 'ਇਸ ਫੀਡਰ ਉੱਤੇ ਕੋਈ ਖ਼ਰਾਬੀ ਨਹੀਂ।',
+  },
 
   // Plain-language labels
   'plain.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
@@ -515,17 +503,36 @@ const STRINGS = {
   'fault.causeKnown': { en: 'Cause known', pa: 'ਕਾਰਨ ਪਤਾ ਹੈ' },
   'fault.causeUnknown': { en: 'Cause not known yet', pa: 'ਕਾਰਨ ਅਜੇ ਪਤਾ ਨਹੀਂ' },
 
-  // Dashboard page (task 25.2)
-  'dashboard.title': { en: 'Village power today', pa: 'ਅੱਜ ਪਿੰਡ ਦੀ ਬਿਜਲੀ' },
-  'dashboard.subtitle': {
-    en: 'See who has power now, who is next, and any faults.',
-    pa: 'ਦੇਖੋ ਹੁਣ ਕਿਸ ਕੋਲ ਬਿਜਲੀ ਹੈ, ਅਗਲੀ ਵਾਰੀ ਕਿਸ ਦੀ ਹੈ ਅਤੇ ਕੋਈ ਖ਼ਰਾਬੀ ਹੈ ਜਾਂ ਨਹੀਂ।',
+  // Requirements 33-39: app shell, Overview, drawer, map, theme (task 38.1)
+  // `map.title` already exists above and is reused.
+  'nav.overview': { en: 'Overview', pa: 'ਸੰਖੇਪ ਜਾਣਕਾਰੀ' },
+  'nav.map': { en: 'Live Map', pa: 'ਲਾਈਵ ਨਕਸ਼ਾ' },
+  'shell.substation': { en: 'Substation', pa: 'ਸਬ-ਸਟੇਸ਼ਨ' },
+  'shell.backToOverview': { en: 'Back to Overview', pa: 'ਸੰਖੇਪ ਜਾਣਕਾਰੀ ਤੇ ਵਾਪਸ ਜਾਓ' },
+  'page.overview.title': { en: 'Overview', pa: 'ਸੰਖੇਪ ਜਾਣਕਾਰੀ' },
+  'page.map.title': { en: 'Live Map', pa: 'ਲਾਈਵ ਨਕਸ਼ਾ' },
+  'page.operator.title': { en: 'Operator', pa: 'ਆਪਰੇਟਰ' },
+  'page.settings.title': { en: 'Settings', pa: 'ਸੈਟਿੰਗਾਂ' },
+  'kpi.active': { en: 'Power on now', pa: 'ਹੁਣ ਬਿਜਲੀ ਚਾਲੂ' },
+  'kpi.next': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
+  'kpi.system': { en: 'System status', pa: 'ਸਿਸਟਮ ਦੀ ਹਾਲਤ' },
+  'kpi.noneActive': { en: 'No feeder has power now', pa: 'ਹੁਣ ਕਿਸੇ ਫੀਡਰ ਵਿੱਚ ਬਿਜਲੀ ਨਹੀਂ' },
+  'kpi.faults': { en: 'Faults', pa: 'ਖ਼ਰਾਬੀਆਂ' },
+  'kpi.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
+  'overview.saved': { en: 'My Saved Feeders', pa: 'ਮੇਰੇ ਸੰਭਾਲੇ ਫੀਡਰ' },
+  'overview.all': { en: 'All Substation Feeders', pa: 'ਸਬ-ਸਟੇਸ਼ਨ ਦੇ ਸਾਰੇ ਫੀਡਰ' },
+  'overview.emptyHint': {
+    en: 'Tap the bell or pin on a feeder to save it here.',
+    pa: 'ਫੀਡਰ ਨੂੰ ਇੱਥੇ ਸੰਭਾਲਣ ਲਈ ਘੰਟੀ ਜਾਂ ਪਿੰਨ ਨੂੰ ਛੋਹੋ।',
   },
-  'dashboard.feeders': { en: 'Feeders', pa: 'ਫੀਡਰ' },
-  'dashboard.tile.running': { en: 'Running now', pa: 'ਹੁਣ ਚੱਲ ਰਹੇ' },
-  'dashboard.tile.next': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
-  'dashboard.tile.faults': { en: 'Faults', pa: 'ਖ਼ਰਾਬੀਆਂ' },
-  'dashboard.tile.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
+  'drawer.fairness': { en: 'Fair turns this week', pa: 'ਇਸ ਹਫ਼ਤੇ ਦੀਆਂ ਬਰਾਬਰ ਵਾਰੀਆਂ' },
+  'drawer.fault.none': { en: 'No fault', pa: 'ਕੋਈ ਖ਼ਰਾਬੀ ਨਹੀਂ' },
+  'drawer.close': { en: 'Close details', pa: 'ਵੇਰਵੇ ਬੰਦ ਕਰੋ' },
+  'map.feederStrip': { en: 'Feeders on the map', pa: 'ਨਕਸ਼ੇ ਉੱਤੇ ਫੀਡਰ' },
+  'map.details': { en: 'Details', pa: 'ਵੇਰਵੇ' },
+  'map.credit.osmCarto': { en: '© OpenStreetMap © CARTO', pa: '© OpenStreetMap © CARTO' },
+  'settings.theme.dark': { en: 'Dark', pa: 'ਗੂੜ੍ਹਾ' },
+  'settings.theme.light': { en: 'Light', pa: 'ਹਲਕਾ' },
 } as const satisfies Record<string, Entry>;
 
 export type TranslationKey = keyof typeof STRINGS;

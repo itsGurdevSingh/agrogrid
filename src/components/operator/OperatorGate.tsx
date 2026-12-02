@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
+import Link from "next/link";
+import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
 import {
   INITIAL_PIN_GATE_STATE,
   deserializePinGateState,
@@ -68,6 +70,19 @@ export interface OperatorGateProps {
   children: ReactNode;
 }
 
+/** Link back to the Overview screen, shown on the PIN form and the unlocked panel (Req 15.10: English only). */
+function BackToOverview() {
+  return (
+    <Link
+      href="/"
+      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border bg-surface px-3 text-base font-semibold text-foreground hover:bg-surface-2"
+    >
+      <ChevronLeftIcon size={20} />
+      Back to Overview
+    </Link>
+  );
+}
+
 /** PIN gate for the Operator_Panel. The PIN is a demo credential with no real security. */
 export function OperatorGate({ children }: OperatorGateProps) {
   // null on the server and during hydration.
@@ -82,7 +97,12 @@ export function OperatorGate({ children }: OperatorGateProps) {
     return <p className="text-muted">Loading…</p>;
   }
   if (storedUnlocked || unlockedInMemory) {
-    return <>{children}</>;
+    return (
+      <div className="space-y-6">
+        <BackToOverview />
+        {children}
+      </div>
+    );
   }
   return <PinForm onUnlock={() => { setUnlockedInMemory(true); writeUnlocked(); }} />;
 }
@@ -132,13 +152,14 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
 
   return (
     <section className="mx-auto w-full max-w-md space-y-4" aria-labelledby="operator-gate-title">
+      <BackToOverview />
       <h1 id="operator-gate-title" className="text-3xl font-extrabold">
         Operator access
       </h1>
 
       <p
         role="note"
-        className="rounded-lg border-2 border-accent bg-surface p-3 text-base text-accent"
+        className="rounded-lg border border-border bg-surface-2 p-3 text-base text-foreground"
       >
         Demo credential: the PIN is for demonstration only and provides no real security.
       </p>
@@ -160,12 +181,12 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
           disabled={locked}
           aria-invalid={error !== null}
           aria-describedby="operator-pin-status"
-          className="h-14 w-full rounded-lg border-2 border-border bg-surface px-4 text-2xl tracking-widest text-foreground disabled:opacity-60"
+          className="h-14 w-full rounded-lg border border-muted bg-surface-2 px-4 text-2xl tracking-widest text-foreground disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={locked || pin.length === 0}
-          className="h-14 w-full rounded-lg border-2 border-accent bg-accent px-4 text-xl font-extrabold text-on-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-14 w-full rounded-lg border border-primary bg-primary px-4 text-xl font-extrabold text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           Unlock
         </button>
@@ -173,12 +194,12 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
 
       <div id="operator-pin-status" aria-live="polite" className="space-y-2">
         {error !== null && (
-          <p role="alert" className="text-lg font-bold text-danger">
+          <p role="alert" className="text-lg font-bold text-foreground">
             {error}
           </p>
         )}
         {locked && (
-          <p className="text-lg font-bold text-danger">
+          <p className="text-lg font-bold text-foreground">
             PIN entry is blocked. Try again in {remaining} second{remaining === 1 ? "" : "s"}.
           </p>
         )}

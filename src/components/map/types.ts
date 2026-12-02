@@ -43,12 +43,22 @@ export interface MapProps {
   watchlistIds?: ReadonlySet<FeederId>;
   /** Called after the user confirms the pin action in a popup (or list row). */
   onPin?: (feederId: FeederId) => void;
+  /** Called when the Details button in a popup is pressed. The button is hidden without it. */
+  onDetails?: (feederId: FeederId) => void;
   /** Called when a feeder boundary, line or marker is tapped. */
   onFeederTap?: (feederId: FeederId) => void;
   /** Called when the map is tapped outside any feeder shape. GeoJSON order [lng, lat]. */
   onMapTap?: (coord: Coord) => void;
   /** Called when the Locate Me control is pressed. */
   onLocate?: () => void;
+  /**
+   * When false the map renders without its built-in search, controls, locate card
+   * and credit. The parent supplies them and drives `youPosition` and `simulatePinArmed`.
+   * Defaults to true.
+   */
+  chrome?: boolean;
+  /** Called on every map pan, zoom or tap (used to collapse the OSM credit). */
+  onInteract?: () => void;
   /** Tailwind classes for the map container (must give it a height). */
   className?: string;
 }

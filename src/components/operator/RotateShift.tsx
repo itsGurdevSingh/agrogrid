@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FaultIcon } from "@/components/icons";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useSubstation } from "@/hooks/useSubstation";
 import { formatTime } from "@/lib/format-time";
@@ -56,7 +57,7 @@ export function RotateShift() {
   }
 
   return (
-    <section aria-labelledby="rotate-shift-heading" className="rounded-lg border-2 border-border p-4">
+    <section aria-labelledby="rotate-shift-heading" className="rounded-lg border border-border bg-surface p-4">
       <h2 id="rotate-shift-heading" className="text-lg font-semibold">
         Rotate Shift
       </h2>
@@ -64,7 +65,7 @@ export function RotateShift() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 min-h-12 rounded-md bg-accent px-5 text-base font-semibold text-on-accent hover:opacity-90 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent"
+        className="mt-3 min-h-12 rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         Rotate Shift
       </button>
@@ -74,9 +75,9 @@ export function RotateShift() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="rotate-dialog-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-(--z-sheet) flex items-center justify-center bg-black/80 p-4"
         >
-          <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border-2 border-border bg-surface p-5 text-foreground shadow-xl">
+          <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-5 text-foreground">
             <h3 id="rotate-dialog-title" className="text-lg font-bold">
               Confirm rotation
             </h3>
@@ -93,7 +94,7 @@ export function RotateShift() {
               <tbody>
                 {SLOTS.map((slot, i) => (
                   <tr key={slot} className="border-t border-border">
-                    <th scope="row" className="py-1 pr-2 font-medium">
+                    <th scope="row" className="py-1 pr-2 font-medium tabular-nums">
                       {slotLabel(slot)}
                     </th>
                     <td className="py-1 pr-2">{nameOf(rotation.slots[i])}</td>
@@ -106,17 +107,25 @@ export function RotateShift() {
             {hasFault && (
               <div
                 role="alert"
-                className="mt-3 rounded-md border-2 border-accent bg-surface p-3 text-sm font-medium text-foreground"
+                className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-surface-2 p-3 text-sm font-medium text-foreground"
               >
-                Warning: {faulted.map(nameOf).join(", ")} {faulted.length === 1 ? "has" : "have"} an
-                unresolved fault. The unresolved fault will keep the feeder in FAULT status after the
-                rotation. Confirm to rotate anyway.
+                <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0">
+                  <FaultIcon size={18} />
+                </span>
+                <span>
+                  Warning: {faulted.map(nameOf).join(", ")} {faulted.length === 1 ? "has" : "have"} an
+                  unresolved fault. The unresolved fault will keep the feeder in FAULT status after
+                  the rotation. Confirm to rotate anyway.
+                </span>
               </div>
             )}
 
             {error !== null && (
-              <p role="alert" className="mt-3 text-sm font-medium text-danger">
-                {error}
+              <p role="alert" className="mt-3 flex items-start gap-2 text-sm font-medium text-foreground">
+                <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0">
+                  <FaultIcon size={18} />
+                </span>
+                <span>{error}</span>
               </p>
             )}
 
@@ -124,14 +133,14 @@ export function RotateShift() {
               <button
                 type="button"
                 onClick={cancel}
-                className="min-h-12 rounded-md border border-border px-5 text-base font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-accent"
+                className="min-h-12 rounded-lg border border-muted px-5 text-base font-medium text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirm}
-                className="min-h-12 rounded-md bg-accent px-5 text-base font-semibold text-on-accent hover:opacity-90 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent"
+                className="min-h-12 rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
                 {hasFault ? "Rotate anyway" : "Confirm rotation"}
               </button>

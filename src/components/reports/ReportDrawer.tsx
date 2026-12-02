@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   CameraIcon,
@@ -13,6 +13,7 @@ import {
   TransformerIcon,
 } from "@/components/icons";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useModalA11y } from "@/hooks/useModalA11y";
 import { usePreviewUrl } from "@/hooks/usePreviewUrl";
 import { validateMedia } from "@/lib/media";
 import {
@@ -55,9 +56,6 @@ const TAG_ICON: Record<IssueTag, typeof FaultIcon> = {
   OTHER: LinemanIcon,
 };
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 /** Id at submit time. Kept here so src/lib stays free of randomness. */
 function newReportId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -87,7 +85,6 @@ function ReportDrawerForm({
 }: ReportDrawerProps) {
   const { t } = useLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   const [tag, setTag] = useState<IssueTag | undefined>(undefined);
   const [notes, setNotes] = useState("");
@@ -103,40 +100,7 @@ function ReportDrawerForm({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Move focus in, restore it to the trigger on close.
-  useEffect(() => {
-    const trigger = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    return () => {
-      if (trigger && trigger.isConnected) trigger.focus();
-    };
-  }, []);
-
-  const onKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onCloseRef.current();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const root = dialogRef.current;
-    if (!root) return;
-    const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (items.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || !root.contains(active))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || !root.contains(active))) {
-      event.preventDefault();
-      first.focus();
-    }
-  }, []);
+  useModalA11y({ open: true, onClose, containerRef: dialogRef });
 
   const onPickFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0];
@@ -184,10 +148,7 @@ function ReportDrawerForm({
   };
 
   return createPortal(
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center lg:items-stretch lg:justify-end"
-      onKeyDown={onKeyDown}
-    >
+    <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center lg:items-stretch lg:justify-end">
       <div
         className="absolute inset-0 bg-black/60"
         data-testid="report-backdrop"
@@ -199,7 +160,7 @@ function ReportDrawerForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-drawer-title"
-        className="relative z-10 flex max-h-[92vh] w-full flex-col rounded-t-2xl border-2 border-border bg-surface text-foreground shadow-lg lg:max-h-none lg:max-w-md lg:rounded-none lg:rounded-l-2xl"
+        className="relative z-10 flex max-h-[92vh] w-full flex-col rounded-t-2xl border border-border bg-surface text-foreground lg:max-h-none lg:max-w-md lg:rounded-none lg:rounded-l-2xl"
       >
         <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-start justify-between gap-2 p-4 pb-2">
@@ -207,11 +168,10 @@ function ReportDrawerForm({
               {t("report.title", { feeder: feederName })}
             </h2>
             <button
-              ref={closeRef}
               type="button"
               onClick={onClose}
               aria-label={t("report.close")}
-              className="flex min-h-12 min-w-12 items-center justify-center rounded-lg border-2 border-border"
+              className="flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-border"
             >
               <CloseIcon size={24} />
             </button>
@@ -233,9 +193,9 @@ function ReportDrawerForm({
                         setTag(value);
                         setTagError(false);
                       }}
-                      className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border-2 p-3 text-center text-base font-semibold ${
+                      className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border p-3 text-center text-base font-semibold ${
                         selected
-                          ? "border-accent bg-accent text-on-accent"
+                          ? "border-foreground bg-primary text-on-primary"
                           : "border-border bg-background text-foreground"
                       }`}
                     >
@@ -246,7 +206,7 @@ function ReportDrawerForm({
                 })}
               </div>
               {tagError && (
-                <p id="report-tag-error" role="alert" className="mt-2 text-base font-semibold text-danger">
+                <p id="report-tag-error" role="alert" className="mt-2 text-base font-semibold text-foreground">
                   {t("report.tag.required")}
                 </p>
               )}
@@ -262,7 +222,7 @@ function ReportDrawerForm({
                 maxLength={MAX_NOTES_LENGTH}
                 rows={4}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border-2 border-border bg-background p-3 text-lg text-foreground"
+                className="w-full rounded-lg border border-border bg-background p-3 text-lg text-foreground"
               />
               <p className="mt-1 text-sm text-muted">{t("report.notes.count", { n: notes.length })}</p>
             </div>
@@ -276,14 +236,14 @@ function ReportDrawerForm({
                       src={previewUrl}
                       controls
                       aria-label={t("report.media.preview")}
-                      className="max-h-64 w-full rounded-lg border-2 border-border"
+                      className="max-h-64 w-full rounded-lg border border-border"
                     />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={previewUrl}
                       alt={t("report.media.preview")}
-                      className="max-h-64 w-full rounded-lg border-2 border-border object-contain"
+                      className="max-h-64 w-full rounded-lg border border-border object-contain"
                     />
                   )}
                   <button
@@ -292,14 +252,14 @@ function ReportDrawerForm({
                       setFile(null);
                       setMediaError(null);
                     }}
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-border px-4 text-lg font-semibold"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-border px-4 text-lg font-semibold"
                   >
                     <CloseIcon size={20} />
                     {t("report.media.remove")}
                   </button>
                 </div>
               ) : (
-                <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border p-4 text-center focus-within:outline focus-within:outline-2 focus-within:outline-accent">
+                <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-4 text-center focus-within:outline focus-within:outline-2 focus-within:outline-foreground">
                   <CameraIcon size={40} />
                   <span className="text-base font-semibold">{t("report.media.hint")}</span>
                   <input
@@ -311,7 +271,7 @@ function ReportDrawerForm({
                 </label>
               )}
               {mediaError && (
-                <p role="alert" className="mt-2 text-base font-semibold text-danger">
+                <p role="alert" className="mt-2 text-base font-semibold text-foreground">
                   {t(mediaError)}
                 </p>
               )}
@@ -322,20 +282,20 @@ function ReportDrawerForm({
 
           <div className="sticky bottom-0 space-y-3 border-t-2 border-border bg-surface p-4">
             {saveError && (
-              <p role="alert" className="text-base font-semibold text-danger">
+              <p role="alert" className="text-base font-semibold text-foreground">
                 {t(saveError)}
               </p>
             )}
             <button
               type="submit"
               disabled={saving}
-              className="flex min-h-14 w-full items-center justify-center rounded-lg border-2 border-accent bg-accent px-4 text-lg font-bold text-on-accent disabled:opacity-60"
+              className="flex min-h-14 w-full items-center justify-center rounded-lg border border-foreground bg-primary px-4 text-lg font-bold text-on-primary disabled:opacity-60"
             >
               {saving ? t("report.sending") : t("report.submit")}
             </button>
             <a
               href={buildTelHref(linemanPhone)}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-accent px-4 text-lg font-semibold text-accent"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-foreground px-4 text-lg font-semibold text-foreground"
             >
               <PhoneIcon size={22} />
               {t("report.urgent")}

@@ -3,15 +3,15 @@
 import { useState } from "react";
 import { BellToggle } from "@/components/BellToggle";
 import { ContactSheet } from "@/components/ContactSheet";
-import { LinemanIcon, MakeUpPowerIcon } from "@/components/icons";
+import { MakeUpPowerIcon } from "@/components/icons";
 import { PinButton } from "@/components/PinButton";
-import { ReportDrawer } from "@/components/reports/ReportDrawer";
-import { StatusBadge } from "@/components/StatusBadge";
-import { ZoomToFeederButton } from "@/components/ZoomToFeederButton";
+import { StatusPill } from "@/components/StatusPill";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { formatRemaining, localizeNumerals, remainingTime } from "@/lib/clock";
 import type { CompensationWindow, Feeder, FeederId, FeederStatus } from "@/lib/types";
+
+const BLOCK_MS = 8 * 60 * 60 * 1000;
 
 export interface FeederCardProps {
   feeder: Feeder;
@@ -24,6 +24,8 @@ export interface FeederCardProps {
   /** Projected start of the next turn (QUEUED countdown target). */
   nextStartMs?: number;
   compensation?: CompensationWindow;
+  /** Short fault text for the bottom row when status is FAULT. */
+  faultSummary?: string;
   /** Hide the bell, e.g. where the parent places its own. */
   showBell?: boolean;
   /** Hide the Contact Lineman button and sheet. Defaults to true. */
@@ -32,24 +34,19 @@ export interface FeederCardProps {
   showPin?: boolean;
   /** Parent handler for pinning (to show its own notice). Defaults to saving directly. */
   onPin?: (feederId: FeederId) => void;
-  /** When set, shows a "Zoom" button that fits the map to this feeder's zone. */
+  /** @deprecated Zoom moved to the map FeederStrip; accepted and ignored. */
   onZoom?: (feederId: FeederId) => void;
-  /** When set, shows a "View details" button. Keeps selection reachable by keyboard. */
+  /** When set, shows a "View details" button that opens the detail drawer. */
   onSelect?: (feederId: FeederId) => void;
 }
 
-const ACCENT_BAR: Record<FeederStatus, string> = {
-  ACTIVE: "bg-status-active",
-  QUEUED: "bg-status-queued",
-  FAULT: "bg-status-fault",
-  COMPENSATION: "bg-status-compensation",
-};
-
 /**
- * Compact, scannable feeder card. Top: name, status pill, bell. Middle: big
- * countdown with a short label and the queue turn chip. Bottom: make-up power
- * chip (if any), lineman name and a Contact Lineman button. The status also
- * shows as a colored left accent bar. The phone number lives in ContactSheet.
+ * Fixed-height, three-row feeder card.
+ * Top: name and transformer id | status pill, pin, bell.
+ * Middle: large shift window and countdown (or make-up badge).
+ * Bottom: turn and lineman name (or fault summary) | Details, Contact Lineman.
+ * Report issue lives in the detail drawer. The phone number lives only in
+ * ContactSheet. Long text truncates so the height never changes.
  */
 export function FeederCard({
   feeder,
@@ -59,101 +56,129 @@ export function FeederCard({
   activeEndMs,
   nextStartMs,
   compensation,
+  faultSummary,
   showBell = true,
   showContact = true,
   showPin = true,
   onPin,
-  onZoom,
   onSelect,
 }: FeederCardProps) {
   const { lang, t } = useLanguage();
   const { formatTime } = useFormatTime();
   const [contactOpen, setContactOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportSaved, setReportSaved] = useState(false);
 
   let timerLabel: string | null = null;
   let targetMs: number | undefined;
+  let windowStart: number | undefined;
+  let windowEnd: number | undefined;
   if (status === "ACTIVE") {
     timerLabel = t("feeder.timer.left");
     targetMs = activeEndMs;
+    if (activeEndMs !== undefined) {
+      windowStart = activeEndMs - BLOCK_MS;
+      windowEnd = activeEndMs;
+    }
   } else if (status === "COMPENSATION") {
     timerLabel = t("feeder.timer.makeUpLeft");
     targetMs = compensation?.endMs;
+    windowStart = compensation?.startMs;
+    windowEnd = compensation?.endMs;
   } else if (status === "QUEUED") {
     timerLabel = t("feeder.timer.startsIn");
     targetMs = nextStartMs;
+    if (nextStartMs !== undefined) {
+      windowStart = nextStartMs;
+      windowEnd = nextStartMs + BLOCK_MS;
+    }
   }
 
-  const timerText =
+  const windowText =
+    windowStart !== undefined && windowEnd !== undefined
+      ? `${formatTime(windowStart)} - ${formatTime(windowEnd)}`
+      : t("time.placeholder");
+
+  const countdown =
     timerLabel !== null && targetMs !== undefined
-      ? nowMs === null
-        ? t("time.placeholder")
-        : formatRemaining(remainingTime(nowMs, targetMs), lang)
+      ? `${timerLabel} ${
+          nowMs === null ? t("time.placeholder") : formatRemaining(remainingTime(nowMs, targetMs), lang)
+        }`
       : null;
+
+  const turnText =
+    queuePosition !== undefined
+      ? t("feeder.turn", { n: localizeNumerals(String(queuePosition), lang) })
+      : null;
+  const bottomText =
+    status === "FAULT" && faultSummary
+      ? faultSummary
+      : [turnText, feeder.lineman.name].filter(Boolean).join(" · ");
+
+  const buttonClass =
+    "inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg border px-3 text-base font-bold";
 
   return (
     <article
       aria-label={feeder.name[lang]}
       data-status={status}
-      className="relative overflow-hidden rounded-xl border-2 border-border bg-surface py-3 pl-5 pr-4"
+      className="flex h-[11rem] flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface p-4"
     >
-      <span
-        aria-hidden="true"
-        data-testid="status-accent-bar"
-        className={`absolute inset-y-0 left-0 w-2 ${ACCENT_BAR[status]}`}
-      />
-
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 flex-1 truncate text-xl font-bold">{feeder.name[lang]}</h3>
-        <StatusBadge status={status} />
-        {showBell && <BellToggle feederId={feeder.id} feederName={feeder.name} />}
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-lg font-bold leading-tight">{feeder.name[lang]}</h3>
+          <p className="truncate text-base leading-tight text-muted">
+            {t("icon.transformer")} {feeder.transformers[0]?.id ?? ""}
+          </p>
+        </div>
+        <StatusPill status={status} />
+        {showPin && <PinButton compact feederId={feeder.id} feederName={feeder.name} onPin={onPin} />}
+        {showBell && <BellToggle compact feederId={feeder.id} feederName={feeder.name} />}
       </div>
 
-      {(timerText !== null || queuePosition !== undefined) && (
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-2">
-          {timerText !== null && (
-            <div>
-              <p className="text-base text-muted">{timerLabel}</p>
-              <p
-                data-testid="feeder-timer"
-                aria-live="off"
-                className="font-bold tabular-nums"
-                style={{ fontSize: "max(32px, 2.25rem)", lineHeight: 1.1 }}
-              >
-                {timerText}
-              </p>
-            </div>
-          )}
-          {queuePosition !== undefined && (
-            <span
-              data-testid="feeder-turn"
-              className="inline-flex min-h-8 items-center rounded-full border-2 border-border px-3 text-base font-semibold"
-            >
-              {t("feeder.turn", { n: localizeNumerals(String(queuePosition), lang) })}
-            </span>
-          )}
-        </div>
-      )}
-
-      {compensation && (
+      <div className="flex min-w-0 items-center justify-between gap-2">
         <p
-          data-testid="feeder-compensation"
-          className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border-2 border-status-compensation px-3 py-0.5 text-base font-semibold text-status-compensation"
+          data-testid="feeder-window"
+          className="truncate text-2xl font-bold tabular-nums leading-tight"
         >
-          <MakeUpPowerIcon size={20} aria-hidden="true" />
-          <span>{t("feeder.makeUp")}:</span>
-          <span className="tabular-nums">
-            {formatTime(compensation.startMs)} - {formatTime(compensation.endMs)}
+          {windowText}
+        </p>
+        {status === "COMPENSATION" ? (
+          <span
+            data-testid="feeder-compensation"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-0.5 text-base font-semibold"
+          >
+            <MakeUpPowerIcon size={20} aria-hidden="true" />
+            <span>{t("feeder.makeUp")}</span>
           </span>
-        </p>
-      )}
+        ) : (
+          countdown !== null && (
+            <p
+              data-testid="feeder-timer"
+              aria-live="off"
+              className="min-w-0 shrink truncate text-base font-semibold tabular-nums text-muted"
+            >
+              {countdown}
+            </p>
+          )
+        )}
+      </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex min-w-0 items-center gap-1.5 text-base">
-          <LinemanIcon size={20} aria-hidden="true" />
-          <span className="truncate font-semibold">{feeder.lineman.name}</span>
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <p data-testid="feeder-turn" className="min-w-0 flex-1 truncate text-base tabular-nums text-muted">
+          {bottomText}
         </p>
+        {onSelect && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(feeder.id);
+            }}
+            aria-label={t("feeder.details.aria", { feeder: feeder.name[lang] })}
+            className={`${buttonClass} border-muted bg-surface text-foreground`}
+          >
+            {t("feeder.details")}
+          </button>
+        )}
         {showContact && (
           <button
             type="button"
@@ -161,68 +186,16 @@ export function FeederCard({
               e.stopPropagation();
               setContactOpen(true);
             }}
-            className="min-h-12 min-w-12 rounded-lg border-2 border-accent bg-accent px-4 text-base font-bold text-on-accent"
+            className={`${buttonClass} border-primary bg-primary text-on-primary`}
           >
             {t("contact.button")}
           </button>
         )}
       </div>
 
-      {(showPin || onZoom || onSelect) && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {onZoom && <ZoomToFeederButton feederId={feeder.id} feederName={feeder.name} onZoom={onZoom} />}
-          {showPin && <PinButton feederId={feeder.id} feederName={feeder.name} onPin={onPin} />}
-          {onSelect && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(feeder.id);
-              }}
-              aria-label={t("feeder.details.aria", { feeder: feeder.name[lang] })}
-              className="min-h-12 min-w-12 rounded-lg border-2 border-border bg-surface px-4 text-lg font-bold text-foreground"
-            >
-              {t("feeder.details")}
-            </button>
-          )}
-        </div>
-      )}
-
-      {status === "FAULT" && (
-        <div className="mt-3">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setReportSaved(false);
-              setReportOpen(true);
-            }}
-            className="flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-danger bg-danger px-4 text-lg font-bold text-on-accent"
-          >
-            {t("report.button")}
-          </button>
-          {reportSaved && (
-            <p role="status" className="mt-2 text-base font-semibold text-status-active">
-              {t("report.saved")}
-            </p>
-          )}
-          {/* Portaled, but React still bubbles its events to the clickable wrapper. */}
-          <div onClick={(e) => e.stopPropagation()}>
-            <ReportDrawer
-              open={reportOpen}
-              onClose={() => setReportOpen(false)}
-              feederId={feeder.id}
-              feederName={feeder.name[lang]}
-              linemanPhone={feeder.lineman.phone}
-              onSaved={() => setReportSaved(true)}
-            />
-          </div>
-        </div>
-      )}
-
       {showContact && (
         // The sheet is portaled, but React still bubbles its events to ancestors.
-        <div onClick={(e) => e.stopPropagation()}>
+        <div className="contents" onClick={(e) => e.stopPropagation()}>
           <ContactSheet
             open={contactOpen}
             onClose={() => setContactOpen(false)}

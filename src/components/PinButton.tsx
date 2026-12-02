@@ -19,6 +19,8 @@ interface PinButtonProps {
    * its own notice. Without it the button saves and shows a short message.
    */
   onPin?: (feederId: FeederId) => void;
+  /** Icon-only (the label stays in aria-label), for fixed-height cards. */
+  compact?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ interface PinButtonProps {
  * with label and icon. Tapping an already pinned feeder reports that it is
  * already saved and changes nothing. 48x48 minimum touch target.
  */
-export function PinButton({ feederId, feederName, pinned, onPin }: PinButtonProps) {
+export function PinButton({ feederId, feederName, pinned, onPin, compact = false }: PinButtonProps) {
   const { lang, t } = useLanguage();
   const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
   const [message, setMessage] = useState<string | null>(null);
@@ -52,19 +54,19 @@ export function PinButton({ feederId, feederName, pinned, onPin }: PinButtonProp
         aria-pressed={isPinned}
         aria-label={label}
         title={label}
-        className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border-2 px-3 text-lg font-bold ${
+        className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border text-lg font-bold ${compact ? "px-0" : "px-3"} ${
           isPinned
-            ? "border-accent bg-accent text-on-accent"
-            : "border-accent bg-surface text-accent"
+            ? "border-primary bg-primary text-on-primary"
+            : "border-muted bg-surface text-foreground"
         }`}
       >
         <span aria-hidden="true" className="inline-flex">
           <MapPinIcon size={24} fill={isPinned ? "currentColor" : "none"} />
         </span>
-        <span>{t(isPinned ? "pin.pinned" : "pin.pin")}</span>
+        {!compact && <span>{t(isPinned ? "pin.pinned" : "pin.pin")}</span>}
       </button>
       {message && (
-        <p role="status" className="basis-full text-base font-semibold">
+        <p role="status" className={compact ? "sr-only" : "basis-full text-base font-semibold"}>
           {message}
         </p>
       )}

@@ -1,5 +1,5 @@
-import { DashboardScreen } from "./DashboardScreen";
+import { OverviewScreen } from "./OverviewScreen";
 
 export default function Home() {
-  return <DashboardScreen />;
+  return <OverviewScreen />;
 }

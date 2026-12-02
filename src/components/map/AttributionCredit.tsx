@@ -13,7 +13,7 @@ export function AttributionCredit({ className = "" }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t("map.attribution.link")}
-      className={`inline-flex min-h-12 items-center rounded-full border border-border bg-surface/85 px-4 text-sm font-semibold text-foreground underline shadow-lg backdrop-blur-md ${className}`}
+      className={`inline-flex min-h-12 items-center rounded-full border border-border bg-surface/85 px-4 text-sm font-semibold text-foreground underline ${className}`}
     >
       {t("map.attribution.text")}
     </a>

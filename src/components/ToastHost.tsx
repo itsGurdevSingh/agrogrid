@@ -44,7 +44,7 @@ export function ToastHost() {
       role="region"
       aria-label={t("toast.region")}
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-toast) flex flex-col items-center gap-2 p-4"
     >
       {toasts.map((alert) => {
         const { title, body } = alertText(alert, lang, undefined, formatTime);
@@ -53,16 +53,16 @@ export function ToastHost() {
             key={alert.id}
             role="status"
             data-testid="toast"
-            className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border-2 border-accent bg-surface p-4 shadow-lg"
+            className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border border-foreground bg-surface p-4"
           >
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold">{title}</p>
-              <p className="text-base">{body}</p>
+              <p className="text-base tabular-nums">{body}</p>
             </div>
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((a) => a.id !== alert.id))}
-              className="min-h-12 min-w-12 rounded-lg border-2 border-border px-3 font-semibold"
+              className="min-h-12 min-w-12 rounded-lg border border-border px-3 font-semibold"
             >
               {t("toast.dismiss")}
             </button>

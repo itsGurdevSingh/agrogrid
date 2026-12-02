@@ -14,6 +14,8 @@ The UI splits into three areas under the App Router:
 
 The latest revision (Requirements 18-32) adds: an app shell, a 12-column Dashboard, an inline SVG icon set, a Settings store and page, a pure `formatTime` helper, a CSS-variable theme mechanism applied before first paint, redesigned map controls with attribution, map search (local plus Nominatim), Locate Me with a simulated pin, a Contact_Sheet, a field-report drawer backed by an IndexedDB repository, and operator review of reports with an Unknown-to-Known fault upgrade. New decision-heavy logic stays in pure `src/lib` modules. Side-effecting code (IndexedDB, `fetch`, geolocation, `BroadcastChannel`) lives in `src/services` or `src/store` and receives its dependencies by injection so it can be tested without a browser.
 
+**Third revision (Requirements 33-39).** The visual language becomes strictly monochrome (CSS variable tokens, hairline borders, an 8px status dot inside a pill as the only status color), the navigation becomes a fixed 240px Sidebar with a four-entry mobile bottom bar, and the screens are consolidated: Overview replaces the Dashboard, All Feeders, My Feeders, and Fair Schedule screens, a slide-over Feeder_Detail_Drawer carries the detail content, and the map moves to `/map` with a CARTO or OpenStreetMap tile source chosen by a pure helper. The redirects, operator table layout, and segmented Settings controls are covered under "Architecture additions (Requirements 33-39)". Where this section's text about the five-entry rail, the Dashboard, or the in-page map conflicts with that later section, the later section wins.
+
 Because this version of Next.js enforces `ssr: false` only inside Client Components (see `node_modules/next/dist/docs/01-app/02-guides/lazy-loading.md`, "Skipping SSR"), every Leaflet-using component is itself marked `'use client'` and is imported into pages via `next/dynamic` from a small client-only wrapper, never from a Server Component directly.
 
 ## Architecture
@@ -103,13 +105,13 @@ graph TD
     DASH --> SUM
 ```
 
-**Theme mechanism (R21, R23).** The active theme is the `data-theme="night" | "day"` attribute on `<html>`. `globals.css` defines the palette as CSS custom properties under `:root[data-theme="night"]` and `:root[data-theme="day"]`, and Tailwind colors reference those variables (for example `bg-surface`, `text-fg`, `border-border`). `layout.tsx` renders a small inline `<script>` in `<head>` that reads the stored preferences key (`agrogrid.preferences.v1`), validates the theme value inline, and sets `data-theme` (and `lang`) on `<html>` before first paint. An invalid or missing value yields `night`. `<html>` carries `suppressHydrationWarning` because the attribute is set before React hydrates. The preferences store updates the attribute on every change, so no reload is needed. Leaflet tiles use a CSS filter on the tile pane in night mode (`.agrogrid-map[data-theme] .leaflet-tile-pane`) and no filter in day mode, while Feeder lines and zones use theme-aware stroke variables.
+**Theme mechanism (R21, R23).** The active theme is the `data-theme="night" | "day"` attribute on `<html>` (stored values stay `night` and `day`; Settings labels them Dark and Light per R23.8 and R38.4). `globals.css` defines the palette as CSS custom properties under `:root[data-theme="night"]` and `:root[data-theme="day"]`, and Tailwind colors reference those variables (for example `bg-surface`, `text-fg`, `border-border`). The palette values are now the monochrome tokens of R33; see "Design tokens" below. `layout.tsx` renders a small inline `<script>` in `<head>` that reads the stored preferences key (`agrogrid.preferences.v1`), validates the theme value inline, and sets `data-theme` (and `lang`) on `<html>` before first paint. An invalid or missing value yields `night`. `<html>` carries `suppressHydrationWarning` because the attribute is set before React hydrates. The preferences store updates the attribute on every change, so no reload is needed. Leaflet tiles use a CSS filter on the tile pane in night mode (`.agrogrid-map[data-theme] .leaflet-tile-pane`) and no filter in day mode, while Feeder lines and zones use theme-aware stroke variables.
 
 **Preferences (R21, R22).** `preferencesStore` follows the existing `persistedStore.ts` pattern: validated read from `localStorage`, write within 1 second, `storage` event listener for cross-tab propagation. It owns `{ timeFormat, language, theme }`. The existing `languageStore` becomes a thin selector over `preferencesStore` (the old `agrogrid.language` key is read once as a migration source if the preferences key is absent). All times flow through `useFormatTime()`, a hook that binds `formatTime` to the current preferences.
 
-**App shell (R18).** `AppShell` is rendered by `layout.tsx` for all routes except `/operator`. At `min-width: 1024px` it shows `NavRail` on the left. Below that it shows `BottomBar`, fixed to the bottom, and the content wrapper adds bottom padding equal to the bar height plus the safe-area inset so the last row remains reachable. Entries are Dashboard (`/`), All Feeders (`/feeders`), My Feeders (`/my-feeders`), Fair Schedule (`/fairness`), Settings (`/settings`). The active entry uses `aria-current="page"`, a label, and a highlight. The header (`AppHeader`) keeps the Notification Bell and no longer holds the language toggle. A separate small "Operator" link sits in the header overflow area, outside the five main entries.
+**App shell (R18, amended; see "Architecture additions (Requirements 33-39)").** `AppShell` is rendered by `layout.tsx` for all routes except `/operator`. At `min-width: 768px` (`md:`) it shows the fixed 240px `Sidebar`; below that it shows a 56px `MobileTopBar` and a 64px `BottomBar`. Both navigations have exactly four entries: Overview (`/`), Live Map (`/map`), Operator (`/operator`), Settings (`/settings`). The earlier five-entry `NavRail` and the `lg` breakpoint are superseded.
 
-**Dashboard (R19).** `src/app/page.tsx` renders a 12-column CSS grid (`grid-cols-12`, collapsing to one column below 640px). Layout: four `SummaryTile`s (each `col-span-3` on large screens, two per row on medium, one per row on small), a `FeederCard` list in Queue_Order, and the `DetailStage` with the map and, for a selected Feeder, its Fault and Lineman card and report list. Tile numbers come from the pure `summary.ts`. Selecting a card stores `selectedFeederId` in component state only.
+**Overview (R19, amended).** `src/app/page.tsx` renders `OverviewScreen` (the former `DashboardScreen`): a three-column KPI strip, an optional "My Saved Feeders" grid, and an "All Substation Feeders" grid. The four-tile `SummaryRow`, the 12-column grid, and the `DetailStage` are superseded by the KPI strip and the Feeder_Detail_Drawer. Selecting a card opens the drawer and stores `selectedFeederId` in component state only.
 
 **Icons (R20).** `src/components/icons/` holds one inline SVG component per icon (feeder, tubewell, transformer, power line, lineman, bell, make-up power, fault, map pin, location, settings, and the four statuses). Each takes `title?: string`. With a title it renders `role="img"` and `<title>`; without one it renders `aria-hidden="true"`. No external icon font or image is requested.
 
@@ -124,6 +126,278 @@ graph TD
 **Field reports (R29-R31).** `ReportDrawer` is a controlled form. Previews use `URL.createObjectURL`; a `usePreviewUrl(file)` hook revokes the URL on file replacement, close, submit, and unmount. `src/lib/media.ts` validates type and size. `src/services/report-repository.ts` wraps IndexedDB (database `agrogrid-reports`, object store `reports` keyed by `id`, index `byFeeder`). Metadata and the media `Blob` are stored in the same record. After every write or clear, the repository posts `{ type: 'reports-changed' }` on a `BroadcastChannel('agrogrid-reports')`. Where `BroadcastChannel` is missing it writes a timestamp to `localStorage` key `agrogrid.reports.ping`, which other tabs observe through the `storage` event. `useReports()` subscribes to either signal and reloads. `ReportList` creates object URLs for stored blobs and revokes them on unmount or when the entry leaves the view.
 
 **Operator review and upgrade (R32).** `substationStore` gains `upgradeFaultToKnown(feederId, reason, etaMs, nowMs)`, which calls the pure `upgradeFault` in `src/lib/fault-upgrade.ts`, replaces the fault in state, appends an `operatorLog` entry with action `FAULT_UPGRADED_TO_KNOWN`, and passes the old and new derived state through the existing transition diff so that FAULT and SCHEDULE_CHANGE alert events are raised for subscribed Feeders only.
+
+## Architecture additions (Requirements 33-39)
+
+This revision restyles the existing application and reshuffles its screens. It adds no new state store, no new persisted key, and no new service. Stores, `src/lib` engines, the report repository, and the Nominatim client are unchanged. New code is limited to presentational components, one CSS token layer, and three small pure helpers (`tileSource`, `resolveLegacyRoute`, an extended `summarize`).
+
+```mermaid
+graph TD
+    subgraph "src/lib (pure)"
+        TS[tile-source.ts - tileSource]
+        RR[routes.ts - resolveLegacyRoute, NAV_PATHS]
+        SUM2[summary.ts - summarize + activeFeederId]
+        FS[schedule-engine.fairnessSchedule - reused]
+    end
+    subgraph "Shell"
+        LAY[layout.tsx - theme init script]
+        SB[Sidebar md+]
+        TB[MobileTopBar below md]
+        BB[BottomBar below md]
+    end
+    subgraph "Overview /"
+        OV[OverviewScreen]
+        KPI[KpiStrip + KpiCard x3]
+        FC[FeederCard fixed 3 rows]
+        SP[StatusPill]
+        FDD[FeederDetailDrawer]
+    end
+    subgraph "Live Map /map"
+        MS[MapScreen]
+        MV[MapView -> MapClient/SafeMapContainer]
+        FST[FeederStrip]
+        CR[MapCredit + InfoButton]
+    end
+    OV --> KPI --> SUM2
+    OV --> FC --> SP
+    FC -->|onSelect| FDD
+    FDD --> FS
+    FDD --> FLC[FaultLinemanCard content]
+    FDD --> CS[ContactSheet]
+    FDD --> RD[ReportDrawer + ReportList]
+    MS --> MV --> TS
+    MS --> FST
+    MV --> CR
+    MV -->|Details| FDD
+    LAY --> SB
+    LAY --> TB
+    LAY --> BB
+```
+
+### Design tokens (R16, R23, R33)
+
+`globals.css` is rewritten so the palette is exactly the steering table. Token names that existing components already use keep working; new names are added.
+
+| CSS variable | Night (`data-theme="night"`) | Day (`data-theme="day"`) | Tailwind utility |
+|---|---|---|---|
+| `--background` | `#09090B` | `#FFFFFF` | `bg-background` |
+| `--surface` | `#111113` | `#FAFAFA` | `bg-surface` |
+| `--surface-2` (new) | `#18181B` | `#F4F4F5` | `bg-surface-2` |
+| `--border` | `#27272A` | `#E4E4E7` | `border-border` |
+| `--foreground` | `#FAFAFA` | `#09090B` | `text-foreground`, `text-fg` |
+| `--muted` | `#A1A1AA` | `#52525B` | `text-muted`, `border-muted` |
+| `--subtle` (new) | `#71717A` | `#71717A` | `text-subtle` |
+| `--primary` / `--on-primary` (new) | `#FFFFFF` / `#09090B` | `#09090B` / `#FFFFFF` | `bg-primary text-on-primary` |
+| `--dot-active` (new) | `#22C55E` | `#22C55E` | `bg-dot-active` |
+| `--dot-fault` (new) | `#EF4444` | `#EF4444` | `bg-dot-fault` |
+| `--dot-compensation` (new) | `#F59E0B` | `#F59E0B` | `bg-dot-compensation` |
+| `--dot-queued` (new) | `#71717A` | `#71717A` | `bg-dot-queued` |
+
+Compatibility aliases keep unmigrated class names from breaking the build while components are converted: `--accent: var(--primary)`, `--on-accent: var(--on-primary)`, `--danger: var(--foreground)`, and `--status-active|queued|fault|compensation` pointing at the matching `--dot-*` value. After migration, no component may use `bg-status-*`, `text-status-*`, `border-status-*`, `bg-danger`, or `border-danger` on a surface, because those would be colored surfaces or text (R16.2, R33.4). A grep check in the test suite (see Testing Strategy) enforces this. The aliases are removed once the grep check passes with them removed.
+
+Rules the CSS and components follow:
+
+- `--border` is always a `1px solid` hairline (`border border-border`). The previous `border-2` card borders are replaced.
+- `--subtle` is used only on text of 18px or larger, on icons, and on decoration (R16.4). The base font is 18px, so `text-subtle` is allowed on body-size text only for large labels such as `text-lg`; small labels use `text-muted`.
+- Focus ring: `:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }`. The yellow accent is removed.
+- **Interactive control outlines.** The hairline `--border` (`#27272A` on `#09090B`) is far below the 4.5:1 contrast R16.3 and R23.4 require for "interface component boundaries". The design resolves this by role: `--border` is used only for decorative containers (cards, table rules, separators). Every interactive control (button, input, segmented control, toggle) has a boundary of `border-muted` (`#A1A1AA` on `#09090B` is about 8.2:1; `#52525B` on `#FFFFFF` is about 7.6:1) or a `--primary` fill. This reading keeps both the hairline card rule and the contrast rule satisfiable. If the requirement is meant to cover card edges too, R16.3 and R23.4 must be relaxed for decorative borders; flagged for the next requirements pass.
+- Shadows: `shadow-lg` on drawers and sheets is removed; the surface and hairline provide separation.
+- `StatusPill`, map zone strokes, and the Status_Pill-style label inside `.agrogrid-zone-label` are the only users of `--dot-*`.
+- The hardcoded blue `#2563eb` / `#1e3a8a` / `#ffffff` in the You_Marker CSS is replaced: ring and dot use `var(--foreground)` with a `var(--background)` border, and the "You" label uses `bg-primary text-on-primary`.
+- `viewport.themeColor` and `colorScheme` in `layout.tsx` stay `#09090B` and `dark` (the default theme); a runtime `theme-color` update for Daylight Mode is not required for the MVP.
+
+Tailwind v4 mapping is declared in the existing `@theme inline` block (no `tailwind.config`): `--color-surface-2`, `--color-subtle`, `--color-primary`, `--color-on-primary`, `--color-dot-active|fault|compensation|queued` are added next to the existing `--color-*` entries. Theme switching stays on `data-theme`; no `dark:` variants are used.
+
+### Z-index scale
+
+Seven layers, defined once as CSS variables in `globals.css` and consumed with Tailwind v4 arbitrary-property classes (for example `z-(--z-drawer)`). The existing literal values for the Contact_Sheet, Report_Drawer (`z-50`), and Toast_Banner (`z-[60]`) are kept.
+
+| Layer | Variable | Value | Used by |
+|---|---|---|---|
+| Map internals | (Leaflet) | 200-700 inside an isolated stacking context | Leaflet panes |
+| Map chrome | `--z-map-chrome` | 10 | Map_Controls, search, FeederStrip, credit, Info_Button, locate card |
+| App chrome | `--z-chrome` | 30 | Sidebar, MobileTopBar, BottomBar |
+| Detail drawer | `--z-drawer` | 40 | FeederDetailDrawer, NotificationDrawer backdrop |
+| Sheets and modals | `--z-sheet` | 50 | ContactSheet, ReportDrawer, operator confirm dialogs |
+| Toast | `--z-toast` | 60 | ToastHost |
+
+The Live_Map container has `isolate` (`isolation: isolate`) so Leaflet's own panes (which use z-indexes up to 700) cannot climb above the Sidebar or drawers (R35.2). Because the Contact_Sheet and Report_Drawer open from inside the Feeder_Detail_Drawer, they sit one layer above it. This is consistent with R34.9 and R35.2 ("below the drawer and any modal" refers to the map layers).
+
+### App shell: Sidebar, top bar, bottom bar (R18, R37)
+
+- `src/components/shell/nav-items.ts` exports `NAV_ITEMS` with four entries: `{ href: '/', labelKey: 'nav.overview', Icon: HomeIcon }`, `{ href: '/map', labelKey: 'nav.map', Icon: MapPinIcon }`, `{ href: '/operator', labelKey: 'nav.operator', Icon: LinemanIcon }`, `{ href: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon }`. `OPERATOR_ITEM` is folded into the list. `RAIL_WIDTH_PX` becomes `SIDEBAR_WIDTH_PX = 240`, and `BOTTOM_BAR_HEIGHT_PX` becomes 64. New constant `TOP_BAR_HEIGHT_PX = 56`. `isActivePath` is unchanged.
+- `Sidebar.tsx` (replaces `NavRail.tsx`): `hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-border bg-surface` and `z-(--z-chrome)`. Header: the Active_Substation name (translation key `shell.substation`, single substation per A10) with the Notification Bell at its right. Entries are 48px-tall links with icon, text label, `aria-current="page"` and, for the active entry, `bg-surface-2` plus a 2px left bar in `--foreground`, so the active state is not color-only (R18.4).
+- `MobileTopBar.tsx` (replaces `AppHeader.tsx`): `md:hidden fixed inset-x-0 top-0 h-14 border-b border-border bg-background z-(--z-chrome)` with the current page title (from a `pathname -> titleKey` lookup) and the Notification Bell with its Unread_Badge. The operator link that lived in the header overflow is removed because Operator is now a main entry.
+- `BottomBar.tsx`: `md:hidden fixed inset-x-0 bottom-0 h-16 border-t border-border bg-background z-(--z-chrome)` with four equal 48px-minimum entries, each with icon and label.
+- `AppShell.tsx` content wrapper: `md:pl-60` beside the Sidebar; inner workspace `mx-auto max-w-6xl px-6 py-6` (R18.10, R37.3). On mobile it adds `pt-14` and `pb-[calc(4rem+env(safe-area-inset-bottom))]` so the last row clears the bottom bar (R18.8). `/operator` still renders without the shell (English-only panel, own layout); `OperatorGate` renders a "Back to Overview" link so the panel is not a dead end. This keeps R37.3 true for farmer-facing screens.
+- Touch targets: the shell uses 48px targets, which satisfies the 44px minimum in R37.4 and the 48px minimum in R18.5.
+
+### Status pill and feeder card (R16.7-16.9, R19.8, R19.12)
+
+`StatusPill` replaces `StatusBadge`: `inline-flex h-8 items-center gap-2 rounded-full border border-border bg-surface-2 px-3 text-base font-semibold text-foreground`, containing an 8px dot `span` (`h-2 w-2 rounded-full bg-dot-*`, `aria-hidden`), the existing status icon (kept so status is never color-only, R16.8), and the translated status label. `StatusBadge` becomes a re-export during migration and is then deleted.
+
+`FeederCard` keeps its file and prop interface (`feeder, status, nowMs, queuePosition, activeEndMs, nextStartMs, compensation, onPin, onSelect, showBell, showContact, showPin`) and is rebuilt as a fixed three-row card. `onZoom` is removed because the zoom control moves to the map FeederStrip. The card root is `rounded-lg border border-border bg-surface p-4 h-[11rem] flex flex-col justify-between` (11rem at the 18px root is 198px; this is tall enough for three rows with a 48px bottom row, and Punjabi text is clamped with `truncate` so it cannot grow the card). Colored left accent bar and `border-status-*` make-up chip are removed.
+
+```text
+Row 1: [FeederIcon] Name (truncate) / Transformer_ID (text-muted, small)      [StatusPill][Pin 48px][Bell 48px]
+Row 2: Block window "06:00 - 14:00" (tabular-nums, text-3xl)   | countdown (tabular-nums, 32px) OR Make-up power badge
+Row 3: Queue turn "Turn 2" OR fault summary (Cause known/not known yet)     [Details][Contact Lineman]
+```
+
+- Row 1: the Transformer_ID shown is the first Transformer_ID in `feeder.transformers`. R20.2 forbids raw Transformer_IDs outside search results; the requirements (R19.8) put it on the card, so the card shows it as the label "Transformer" plus the ID, and R20.2 is read as covering IDs outside the feeder card and search. Flagged for the next requirements pass.
+- Row 2 left: the block window uses `formatTime` on the Feeder's current or next block start and end. The window shown is the active block for ACTIVE and COMPENSATION (compensation uses the Compensation_Window), and the next block for QUEUED. Row 2 right: the timer logic is unchanged from the current card (`timerLabel`, `targetMs`, `formatRemaining`). When a Compensation_Window exists, a monochrome badge (`border border-border rounded-full`, `MakeUpPowerIcon`, "Make-up power" label, time range) replaces the countdown if the status is not COMPENSATION and shares the row when it is.
+- Row 3 left: `Turn n`, or when `status === 'FAULT'`, the fault category label ("Cause known" or "Cause not known yet"), followed by the Lineman name (decision D3). Row 3 right: `Details` (calls `onSelect`) and `Contact Lineman`, both 48px high with `border-muted`.
+- Report field issue button: moves into the Feeder_Detail_Drawer (R34.6). R29.1 also asks for it on the card; the card shows no extra row, so the requirement is satisfied by the drawer and flagged. The `ReportDrawer` mount inside `FeederCard` is removed.
+- Card activation: the whole card is a `button`-like region only through the `Details` button and a click handler on the root (pointer convenience, as today). Keyboard users use `Details`.
+- The card never renders `feeder.lineman.phone`. `ContactSheet` is mounted inside the card as today, with the existing `stopPropagation` wrapper.
+
+**Decision D3 (Lineman name on card).** R9.9 and R28.1 require the Lineman name on every card; R19.8 fixes three rows and lists no Lineman name. The design puts the name in Row 3 left next to the queue position or fault summary: `Turn 2 · <name>`. For FAULT the left text is `<fault summary> · <name>`. Text truncates with an ellipsis and exposes the full text through `title`. This satisfies both requirements without a fourth row.
+
+### KPI strip (R19.2-19.5)
+
+`KpiStrip` replaces `SummaryRow`. It is a `grid grid-cols-3 gap-4` (stays three columns at 360px because each KPI card has `min-w-0` and truncates; values use `text-xl` on mobile and `text-3xl` at `md:`), with three `KpiCard`s of identical height (`h-28`): `rounded-lg border border-border bg-surface p-4`.
+
+| Card | Content |
+|---|---|
+| Active Feeder | Feeder name and its `StatusPill`; or "No feeder is running" when `summary.activeFeederId` is undefined |
+| Next in Queue | Name of `summary.next.feederId` and `formatRemaining(next.startMs - now)`; or a dash when absent |
+| System Status | `summary.faults` with the fault icon and label, and `summary.makeUpWindows` with the make-up icon and label |
+
+`summarize` in `src/lib/summary.ts` gains `activeFeederId?: FeederId` (the first feeder in queue order whose status is `ACTIVE`; the existing `running` count is kept). The existing `next` rule (first `QUEUED` feeder in queue order) is unchanged. `SummaryTile.tsx` is deleted.
+
+### Overview composition (R19, R4, R18.9)
+
+`OverviewScreen` (renamed from `DashboardScreen`, same row-building `useMemo` over `getEffectiveStatuses`, `getQueueOrder`, `projectedStartTime`, `resolveBlockForTime`) renders, top to bottom:
+
+1. `KpiStrip`.
+2. "My Saved Feeders" section, only when the Watchlist is non-empty: `grid grid-cols-1 md:grid-cols-2 gap-4` with the saved feeders' cards in queue order.
+3. "All Substation Feeders": the same grid with all four cards in queue order.
+
+Both sections reuse one `FeederCard` component and the same rows array, so there is no second source of truth. Clicking a card or `Details` calls `openFeeder(id)`, which sets `selectedId` and renders `<FeederDetailDrawer feederId={selectedId} onClose=... />`. The opener element is stored in a ref so focus can return to it (R34.8).
+
+**Pinning methods relocated (R4, R27).** The three pinning methods now live as follows:
+
+| Method | Location | Implementation |
+|---|---|---|
+| Tap feeder on the map | `/map` | `MapScreen` handles `onPin` from the popup (`addFeeder` from `watchlistStore`, no confirmation per R27.6) |
+| Locate Me / Simulate field pin | `/map` | existing `useLocate`, `identifyFeeder`, `LocateCard`, `YouMarker` |
+| Search | `/map` (required) and Overview (optional) | `MapSearch` on the map; on Overview a compact `PinSearch` box using `searchItems` and `addFeeder` is optional and may be omitted from the first implementation |
+
+Each `FeederCard` also has a one-tap `PinButton`, so Overview can pin and unpin directly. `PinTools.tsx` (the My Feeders panel with all three methods) is deleted. Its pure helper `resolveMapTap` moves to `src/lib/geo.ts` as an export (no logic change) because `/map` now uses it. The "empty watchlist instructions" requirement (R4.15) changes to: when the Watchlist is empty, Overview shows a one-line hint under "All Substation Feeders" ("Tap the pin on a feeder, or use Live Map to find your field") and the "My Saved Feeders" section is omitted (R19.1). The three-method instruction text stays on `/map` in a small collapsible help line.
+
+### Feeder detail drawer (R34)
+
+`src/components/dashboard/FeederDetailDrawer.tsx` (replaces `DetailStage`). It composes existing content; it does not copy logic.
+
+```mermaid
+graph TD
+    D[FeederDetailDrawer - portal, focus trap] --> H[Header: name, StatusPill, close button]
+    D --> F[FairnessWeek - fairnessSchedule rows for this feeder]
+    D --> L[FaultLinemanCard content]
+    D --> C[Lineman contact card: name, Copy Number, Call Lineman]
+    D --> R[Report field issue button -> ReportDrawer]
+    D --> P[ReportList feederId]
+```
+
+- Container: portal to `document.body`; `fixed inset-0 z-(--z-drawer)`; backdrop `bg-background/80` (opacity of a token, not a new color); panel `fixed inset-y-0 right-0 w-full md:max-w-md border-l border-border bg-surface overflow-y-auto`. Below `md` it is `inset-0` full-screen (R34.1). It does not change the URL (R34.2).
+- Focus and dismissal: a shared hook `useModalA11y({ open, onClose, containerRef, returnFocusRef })` is extracted from the Tab-key focus trap, Escape handler, outside-tap handler, and focus-return code currently duplicated in `ContactSheet.tsx` (line 82) and `ReportDrawer.tsx` (line 121). `ContactSheet`, `ReportDrawer`, and `FeederDetailDrawer` all use it, which removes the duplication and keeps behavior identical. While the drawer is open, body scroll is locked (`overflow: hidden` on `<body>`, restored on close).
+- **Fairness week.** `FairnessWeek` calls `fairnessSchedule(rotation, rotationDayFor(now), 7)` and renders the one row for this feeder (`assignments[feederId]` per day) as seven cells with the day label, block window via `formatTime`, a day/night icon with label (Blocks A and B are day, Block C night, `IDLE` labelled), and today marked with text, not color (R7.2, R34.3). The cell markup is extracted from `FairnessScreen.tsx` before that screen is deleted so the table cells are not rewritten.
+- **Fault diagnostics.** When `faults` has an unresolved fault for the feeder, the drawer renders `FaultLinemanCard`'s fault body (category label, reason and ETA when Known, "under investigation" when Unknown, lost minutes, Make_Up_Power window). `FaultLinemanCard` is split: `FaultDetails` (fault body, no Lineman part) is exported and used by the drawer, and `FaultLinemanCard` keeps composing `FaultDetails` plus the Lineman block for any other caller. No fault: the drawer shows a "No fault" line.
+- **Lineman contact card.** A card with the Lineman name and two actions rendered inside the drawer: Copy Number and Call Lineman. This reuses `ContactSheet`'s copy logic through an extracted `useCopyNumber(phone)` hook (clipboard, 2-second "Copied", manual-copy fallback) so `ContactSheet` and the drawer share it. The drawer shows the phone number (R34.5 requires the contact card; R9.5 and R19.9 only forbid it on the Feeder_Card). The `tel:` link uses `telHref` from `src/lib/tel.ts`.
+- **Reports.** `Report field issue` button (visible while the status is FAULT, R29.1) opens the existing `ReportDrawer`; `ReportList feederId={id}` renders the feed newest first (R31.1). `ReportDrawer` and the Contact_Sheet render at `--z-sheet`, above the drawer.
+- Every time goes through `useFormatTime` (R34.10).
+
+### Live Map route (R35, R24-R27)
+
+`src/app/map/page.tsx` (server component) renders `MapScreen` (client component) which dynamically imports `MapView` through the existing `next/dynamic` wrapper with `{ ssr: false }` (`MapView.tsx` already does this, satisfying R35.11). `SafeMapContainer` inside `MapClient.tsx` is kept unchanged: it imperatively creates and destroys the Leaflet map so React strict-mode double mount is safe. The change to `MapClient` is limited to (a) the tile layer, (b) the credit/overlay chrome, (c) the layout classes, and (d) `Details` in the popup.
+
+**Container.** `MapScreen` wraps the map in `relative isolate h-[calc(100vh-7.5rem)] overflow-hidden rounded-lg border border-border` (R35.2). On mobile the 56px top bar and 64px bottom bar plus 24px of workspace padding on each side make `7.5rem` (135px at the 18px root) a close fit: 56 + 64 + 15 spare. This is a requirement-given height; if scroll appears at 360px the workspace padding for `/map` is reduced with a `px-0 py-0` override on mobile, without changing the class string above.
+
+**Tile source (pure).** New `src/lib/tile-source.ts`:
+
+```ts
+export type Theme = 'night' | 'day';
+export interface TileSource {
+  kind: 'carto' | 'osm';
+  /** Leaflet URL template. For CARTO it includes ?key=<encoded key>. */
+  url: string;
+  /** Value for the `.agrogrid-tiles` CSS filter. 'none' for CARTO. */
+  filter: string;
+  /** Credit to show: both providers for CARTO, OpenStreetMap only for the fallback. */
+  credit: 'osm-carto' | 'osm';
+  /** CARTO credit never collapses; the OSM credit collapses into the Info_Button. */
+  creditCollapsible: boolean;
+  subdomains: string[]; // ['a','b','c'] for OSM; [] for CARTO (single host)
+}
+export function tileSource(theme: Theme, cartoKey: string | undefined): TileSource;
+```
+
+Rules: a key counts as set when `cartoKey?.trim()` is non-empty. With a key, `kind: 'carto'`, `url: https://basemaps.cartocdn.com/rastertiles/{dark_all|light_all}/{z}/{x}/{y}.png?key=<encodeURIComponent(key.trim())>` where `dark_all` is used for `night` and `light_all` for `day`, `filter: 'none'`, `credit: 'osm-carto'`, `creditCollapsible: false`. Without a key, `kind: 'osm'`, `url: https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`, `filter: 'grayscale(1)'` for `day` and `'grayscale(1) invert(1)'` for `night` (R35.5), `credit: 'osm'`, `creditCollapsible: true`.
+
+`MapClient` calls `tileSource(theme, process.env.NEXT_PUBLIC_CARTO_KEY)`. Next.js inlines `NEXT_PUBLIC_*` at build time, so the value is read once per build (R35.3). The `TileLayer` gets `key={source.url}` so a theme change swaps tiles, and the filter is applied through the CSS variable `--tile-filter` set inline on the map container from `source.filter`, replacing the hard-coded rule in `globals.css` (`filter: var(--tile-filter)` on `.agrogrid-tiles` stays). `theme` comes from `usePreferences()`.
+
+**Credit.**
+- CARTO: `MapCredit` renders a small, always visible, non-collapsing line at the bottom-right: `© OpenStreetMap © CARTO`, each part a link (`https://www.openstreetmap.org/copyright`, `https://carto.com/attributions`) with `target="_blank" rel="noopener noreferrer"`. `text-muted` on `bg-background/90`. No Info_Button.
+- OSM fallback: the existing `AttributionCredit` and `InfoButton` with `attributionReducer` are kept (reveal on `appear`, collapse after `ATTRIBUTION_REVEAL_MS` or on interaction, `infoPressed` reveals again). Selected by `source.creditCollapsible`.
+- The old `OSM_ATTRIBUTION` string passed to `TileLayer` is removed, and `.leaflet-control-attribution` is hidden with `display: none` in CSS as a second guard (R24.1).
+- Tile errors: the existing tile-error fallback list is kept, and `MapCredit` or `InfoButton` stays mounted outside the fallback so the credit remains available (R24.10).
+- Both credit variants have `text-muted` on a 90% `--background` backdrop, which gives at least 4.5:1 in both themes (R24.9).
+
+**Overlays** (all `absolute`, `z-(--z-map-chrome)`, monochrome, 48px targets):
+- Top-left: `MapSearch` (Local_Search on keystroke, Place_Search on submit, unchanged logic), then `Locate Me` and `Simulate field pin` as buttons beside it (R35.7).
+- Top-right (or right-center): `MapControls` zoom in, zoom out. Locate Me is moved to the search cluster and is not duplicated.
+- `FeederStrip`: new `src/components/map/FeederStrip.tsx`. Below `md`, `absolute inset-x-0 bottom-8 flex gap-2 overflow-x-auto px-3` (horizontal, compact); at `md:` and up, `absolute right-3 top-20 bottom-12 flex w-44 flex-col gap-2 overflow-y-auto` (vertical, on the side). One 48px button per feeder in queue order: feeder name, an 8px status dot with a status icon, and the label. Activating it calls the existing `fitBounds` through the `MapHandle` with the zone bounds (the `ringBounds` helper in `MapClient.tsx` is exported from `src/lib/geo.ts` as `zoneBounds(feeder)` so the strip and the map share it). The old `ZoomToFeederButton` on the card is deleted.
+- Bottom-left or bottom-right: credit (above).
+
+**Popup.** `FeederPopupBody` shows the feeder name, `StatusPill`, queue position and start time, the Pin button (pinned state with label and icon), the Bell, and a new `Details` button. `Details` calls `onDetails(feederId)` on `MapScreen`, which opens `FeederDetailDrawer` (R35.10). Popup chrome uses tokens: `background: var(--surface)`, `border: 1px solid var(--border)`, no shadow.
+
+**Zone styling (R27).** `agrogrid-status-*` classes continue to set `--agrogrid-c` but now to the `--dot-*` variables. Fill opacity stays at the current low value so tiles remain readable. The tooltip label becomes `surface` with a 1px `--border`, the feeder name, an 8px dot in `--agrogrid-c`, the status icon and the status text. Saved and selected strokes use `var(--foreground)` with a thicker weight instead of the accent. Hover and press highlight keep the `agrogrid-hover` class.
+
+### Redirects (R18.9, R35.12, R39.5)
+
+The old routes `/feeders`, `/my-feeders`, `/fairness` redirect to `/`. Redirects are implemented in `next.config.ts` with `redirects()` returning `{ source, destination: '/', permanent: false }` for each, because it runs before rendering, needs no component, and works for direct loads and links. Before writing it, `node_modules/next/dist/docs/` is read for the `redirects` config reference in this Next.js version (AGENTS.md rule). `permanent: false` (307) is used so browsers do not cache the redirect while the layout is still evolving. The old page files and their screens are then deleted: `src/app/feeders/*`, `src/app/my-feeders/*`, `src/app/fairness/*`. If the version's docs show that `redirects()` is unavailable or behaves differently, the fallback is a `page.tsx` per route that calls `redirect('/')` from `next/navigation`.
+
+`src/lib/routes.ts` holds a pure list `LEGACY_ROUTES = ['/feeders', '/my-feeders', '/fairness']` and `resolveLegacyRoute(path: string): '/' | null`. `next.config.ts` builds its `redirects()` from the same list (import via a relative path, since `next.config.ts` cannot use the `@/` alias), so there is one source of truth and a test can check both. `resolveLegacyRoute` strips a trailing slash and any query string or hash before matching.
+
+"Preserve prior content" (R39.5) maps as: All Feeders board -> Overview "All Substation Feeders"; My Feeders -> Overview "My Saved Feeders"; Fair Schedule -> `FairnessWeek` in the drawer; map embedded in All Feeders -> `/map`.
+
+### Operator panel layout (R36)
+
+`src/app/operator/page.tsx` keeps `OperatorGate` and the same component set. The two-column layout of cards stays (`grid gap-6 lg:grid-cols-2 lg:items-start`). Changes are in each component, all token-only:
+
+| Component | Change |
+|---|---|
+| `PowerControls` | A `<table>` with one row per feeder: name, `StatusPill`, toggle. Header row uses `text-muted`. Rows separated by `border-b border-border`. Toggle is a 48px button with `border-muted`, text "Switch on" or "Switch off" (never color-only). The Overload_Warning is an inline `border border-muted bg-surface-2` panel with a fault icon and a text heading, not a colored banner (R36.2) |
+| `FaultForm` | `rounded-lg border border-border bg-surface p-4` card; inputs `bg-surface-2 border-muted`; validation messages `text-foreground` with a fault icon and `role="alert"` |
+| `OperatorReports` | Rows of a table: feeder, tag, notes, time (`formatTime`, `tabular-nums`), media, `Mark as Known` button. Reuses `ReportList` with `actions` today; it stays on `ReportList` and wraps each entry in a table-like row, since a real table would break inline media layout. The requirement says "rows in a monochrome table", so the list is `role="table"` with `role="row"` and `role="cell"` roles for assistive technology |
+| `RotateShift`, `ClockControl`, `ResetControl` | Sections with `border border-border bg-surface` and `h2` headings; no colored backgrounds |
+| `ActionLog` | `<table>`; timestamp column `tabular-nums` via `formatTime` (R36.6) |
+
+The `StatusPill` is the only status indicator in the operator tables (R36.7). Operator text stays English only.
+
+### Settings layout (R38)
+
+`SettingsScreen` renders `mx-auto w-full max-w-xl` with three `SegmentedControl` fieldsets (a new `src/components/SegmentedControl.tsx`). `SegmentedControl` is a `role="radiogroup"` with one `button role="radio"` per option, `aria-checked`, roving arrow-key navigation, each at least 48px tall. Selected: `bg-primary text-on-primary` plus a check icon; unselected: `bg-surface text-foreground border-muted`. Selection is shown by fill, icon, and `aria-checked`, so it does not rely on color alone (R38.5). The three controls:
+
+| Control | Options (labels from the Translation_Layer) | Stored value |
+|---|---|---|
+| Time format | "12-hour AM/PM" (default), "24-hour" | `12h`, `24h` |
+| Language | "English", "ਪੰਜਾਬੀ" | `en`, `pa` |
+| Theme | "Dark", "Light" | `night`, `day` |
+
+All three call `setPreference` from `preferencesStore` (unchanged), which already persists within 1 second, applies in under 200 ms, and syncs across tabs.
+
+### Translation additions (R15, R20)
+
+New keys (English and Punjabi, both non-empty, enforced by the existing key-completeness test): `nav.overview`, `nav.map`, `shell.substation`, `kpi.active`, `kpi.next`, `kpi.system`, `kpi.noneActive`, `kpi.faults`, `kpi.makeUp`, `overview.saved`, `overview.all`, `overview.emptyHint`, `drawer.fairness`, `drawer.fault.none`, `drawer.close`, `map.title`, `map.feederStrip`, `map.details`, `map.credit.osmCarto`, `settings.theme.dark`, `settings.theme.light`, `shell.backToOverview`, and the page-title keys for the mobile top bar. The keys `nav.dashboard`, `nav.allFeeders`, `nav.myFeeders`, `nav.fairness`, `dashboard.*`, and the `summary.*` tile keys are removed when their components are deleted. The legal credit text `© OpenStreetMap © CARTO` is a proper-noun string and is kept in the Translation_Layer with identical English and Punjabi values so R15.3 still holds.
+
+### Files removed or replaced
+
+Deleted: `components/shell/NavRail.tsx`, `components/AppHeader.tsx` (split into `Sidebar` header and `MobileTopBar`), `components/StatusBadge.tsx` (after migration), `components/ZoomToFeederButton.tsx`, `components/dashboard/DetailStage.tsx`, `components/dashboard/SummaryRow.tsx`, `components/dashboard/SummaryTile.tsx`, `app/feeders/*`, `app/my-feeders/*`, `app/fairness/*`. Renamed: `app/DashboardScreen.tsx` to `app/OverviewScreen.tsx`. Added: `components/shell/{Sidebar,MobileTopBar}.tsx`, `components/StatusPill.tsx`, `components/SegmentedControl.tsx`, `components/dashboard/{KpiStrip,KpiCard,FeederDetailDrawer,FairnessWeek}.tsx`, `components/map/{FeederStrip,MapCredit}.tsx`, `app/map/{page.tsx,MapScreen.tsx}`, `hooks/{useModalA11y,useCopyNumber}.ts`, `lib/{tile-source,routes}.ts`.
+
+### Build verification (R39)
+
+`npm run typecheck` (`tsc --noEmit`) and `npm run build` (`next build`) must exit with zero errors. Overflow checks at 390px and 1280px use a Playwright smoke script (`scripts/check-overflow.mjs`, not part of `npm test`) that loads `/`, `/map`, `/settings`, and `/operator` and asserts `document.documentElement.scrollWidth <= window.innerWidth`. At 360px (R16.10) the same script runs with an extra width. Redirect checks load `/feeders`, `/my-feeders`, `/fairness` and assert the final URL path is `/`.
 
 ### Cross-tab synchronization (Requirement 14)
 
@@ -677,6 +951,30 @@ For any point and any set of feeders, `identifyFeeder` SHALL return `{ kind: 'in
 
 **Validates: Requirements 26.3, 26.4**
 
+### Property 54: Tile source selects CARTO when a key is present, matching the theme
+
+For any theme (`night` or `day`) and any non-blank CARTO key string, `tileSource` SHALL return `kind: 'carto'`, a URL built from the `dark_all` endpoint when the theme is `night` and the `light_all` endpoint when the theme is `day`, with the trimmed, URL-encoded key present in the URL, `filter: 'none'`, and `creditCollapsible: false`.
+
+**Validates: Requirements 35.4**
+
+### Property 55: Tile source falls back to OpenStreetMap when no key is present, with theme-correct filter
+
+For any theme and any CARTO key value that is `undefined`, empty, or composed entirely of whitespace, `tileSource` SHALL return `kind: 'osm'`, the fixed OpenStreetMap URL template, `filter` equal to the grayscale-only filter when the theme is `day` and the grayscale-and-inverted filter when the theme is `night`, and `creditCollapsible: true`.
+
+**Validates: Requirements 35.5**
+
+### Property 56: Legacy route resolution is normalization-stable and exhaustive
+
+For any path string equal to one of the legacy routes with any combination of a trailing slash, a query string, or a hash fragment appended, `resolveLegacyRoute` SHALL return `/`; for any path string that does not normalize to one of the legacy routes, `resolveLegacyRoute` SHALL return `null`.
+
+**Validates: Requirements 18.9, 35.12, 39.5**
+
+### Property 57: Zone bounds contain every boundary point of the feeder
+
+For any feeder with a non-empty GeoJSON boundary polygon, the bounds returned by `zoneBounds` SHALL contain every coordinate of every ring of that boundary, and SHALL be the smallest such axis-aligned box (no edge can move inward without excluding a point).
+
+**Validates: Requirements 35.9**
+
 ## Error Handling
 
 - **Seed/stored-data validation failures** (Requirements 1.10, 4.10, 14.5): every `localStorage` read and the seed loader run input through `validation.ts`. Validators never throw; they return a result object. On `{ ok: false }` for the substation store, the app falls back to `Seed_Data` and shows a one-time reset notice. For the Watchlist/Subscriptions, only the offending entries are dropped silently per Requirement 4.10, keeping the rest.
@@ -695,6 +993,9 @@ For any point and any set of feeders, `identifyFeeder` SHALL return `{ kind: 'in
 - **Malformed stored reports** (Requirement 30.8): `sanitizeReports` drops only the individual malformed or orphaned entries; the UI never sees an invalid entry and never loses the valid ones.
 - **Media decode failures** (Requirement 31.7): the inline image/video element's `onError` handler swaps in a "media cannot be shown" message while still rendering the rest of the Field_Report entry.
 - **Fault upgrade validation** (Requirement 32.3): `upgradeFault` returns `{ ok: false; error }` for an empty reason or missing ETA without mutating the fault; the Operator_Panel surfaces the same message style used for Known_Fault logging in Requirement 12.
+- **Missing or blank CARTO key** (Requirement 35.5): `tileSource` treats `undefined`, empty, and whitespace-only key values identically and never throws; the Live_Map always has a usable tile source, falling back to OpenStreetMap with the theme-correct CSS filter.
+- **Legacy routes** (Requirements 18.9, 35.12, 39.5): `resolveLegacyRoute` and the `next.config.ts` `redirects()` entries built from the same `LEGACY_ROUTES` list ensure `/feeders`, `/my-feeders`, and `/fairness` always resolve to `/`, including with a trailing slash or a query string, so no stale bookmark or link produces a 404 or a dead screen.
+- **Interactive-control contrast vs. hairline borders** (Requirements 16.3, 23.4, 33.4): resolved by role, per "Design tokens" above — decorative borders use `--border`, interactive-control boundaries use `--border-muted` or a `--primary` fill, so the 1px-hairline rule and the 4.5:1 contrast rule do not conflict.
 
 ## Testing Strategy
 
@@ -719,6 +1020,13 @@ For any point and any set of feeders, `identifyFeeder` SHALL return `{ kind: 'in
 - Report_Drawer: required Issue_Tag validation, 500-character notes limit, preview creation and revocation call counts for close/replace/submit, Call Lineman tel link, drawer-stays-open on FAULT clearing mid-edit (Requirement 29).
 - Report repository: IndexedDB add/list/clear against a fake-indexeddb implementation, cross-tab change notification via a mocked `BroadcastChannel` and via the `localStorage` ping fallback, quota-exceeded and unavailable rejection paths (Requirement 30).
 - Operator report review and upgrade: Mark as Known hidden for Known/resolved faults, validation reuse from Requirement 12, operator log entry shape, alert events limited to subscribed feeders (Requirement 32).
+- Design-token hygiene: a repository-wide grep/lint check that no component class name matches `bg-status-`, `text-status-`, `border-status-`, `bg-danger`, or `border-danger`, enforcing the token migration described under "Design tokens" (Requirements 16.2, 33.4).
+- Shell and Overview: Sidebar/BottomBar/MobileTopBar render exactly four entries with 48px targets and `aria-current` highlighting; KpiStrip renders all three cards from `summarize` fixtures including the "no feeder active" and "no next feeder" cases; Overview section order and the empty-watchlist hint; FeederCard's fixed three-row content for each status including FAULT with an unresolved fault (Requirements 18, 19, 37).
+- FeederDetailDrawer: opens without changing the URL, traps focus, closes on Escape/outside-tap/close button and returns focus to the opener, renders the 7-day fairness row, fault diagnostics, Lineman contact card, Report Field Issue button and feed, each wired to the same fixtures used for the deleted screens it replaces (Requirement 34).
+- Live_Map: `tileSource` branch coverage (key present/absent/blank, both themes) wired into a `TileLayer` snapshot; CARTO credit always visible and non-collapsing; OSM credit collapse/reveal timing via fake timers (reusing the existing `attributionReducer` tests); FeederStrip activates `fitBounds` with the right feeder's zone bounds; popup Details opens the drawer (Requirements 24, 35).
+- Operator layout: table roles and `tabular-nums` timestamps rendered via `formatTime`, Overload_Warning shown as a bordered panel rather than a colored banner (Requirement 36).
+- Settings: SegmentedControl keyboard roving and `aria-checked`, selection shown by fill/icon/aria rather than color alone, each control writing through the existing `setPreference` path (Requirement 38).
+- Build verification: `tsc --noEmit` and `next build` exit 0 in CI; the overflow smoke script asserts no horizontal scroll at 360px, 390px, and 1280px on `/`, `/map`, `/settings`, `/operator`; redirect smoke test asserts `/feeders`, `/my-feeders`, `/fairness` resolve to `/` (Requirement 39).
 
 **Property-based tests** implement each Correctness Property above as a single property test using **fast-check** (TypeScript/JavaScript PBT library), configured for a minimum of 100 runs per property. Each test file tags its test with a comment referencing the design property, for example:
 
@@ -730,6 +1038,6 @@ test.prop([blockArb, outageArb])('compensation duration equals overlap minutes',
 });
 ```
 
-Custom fast-check arbitraries are defined once in `src/lib/__testing__/arbitraries.ts` for: timestamps within a multi-day range, `RotationSequence` values (all permutations of 4 feeder ids across the 4 slots), `Outage`/block interval pairs (including deliberately midnight-crossing and deliberately invalid-reversed variants), GeoJSON polygons with a guaranteed-interior point generator, feeder/landmark/transformer name strings with case-mutation, `AlertEvent`/subscription-set generators, partial/malformed `Preferences`-shaped objects, time zone offsets, `FieldReportMeta` values with mutated/missing fields, candidate file `{ type, size }` pairs spanning both sides of `MAX_MEDIA_BYTES` and the image/video/other type boundary, and `Fault` values in each category/resolved combination.
+Custom fast-check arbitraries are defined once in `src/lib/__testing__/arbitraries.ts` for: timestamps within a multi-day range, `RotationSequence` values (all permutations of 4 feeder ids across the 4 slots), `Outage`/block interval pairs (including deliberately midnight-crossing and deliberately invalid-reversed variants), GeoJSON polygons with a guaranteed-interior point generator, feeder/landmark/transformer name strings with case-mutation, `AlertEvent`/subscription-set generators, partial/malformed `Preferences`-shaped objects, time zone offsets, `FieldReportMeta` values with mutated/missing fields, candidate file `{ type, size }` pairs spanning both sides of `MAX_MEDIA_BYTES` and the image/video/other type boundary, `Fault` values in each category/resolved combination, `Theme` and CARTO-key-shaped strings (present, empty, whitespace-only, with surrounding whitespace) for `tileSource`, path strings built from the legacy-route set with optional trailing slash/query/hash for `resolveLegacyRoute`, and feeder boundary polygons for `zoneBounds`.
 
 All tests run through a single command, `npm test` (Vitest, configured for both unit and property tests), satisfying Requirement 17.5.

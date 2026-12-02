@@ -5,16 +5,16 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/hooks/useLanguage";
 import { NAV_ITEMS, isActivePath } from "./nav-items";
 
-/** Five-tab bar fixed to the bottom on screens narrower than lg. */
+/** Four-entry bar fixed to the bottom on screens narrower than md. */
 export function BottomBar() {
   const { t } = useLanguage();
   const pathname = usePathname();
   return (
     <nav
       aria-label={t("nav.bottom.label")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-(--z-chrome) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid h-[68px] grid-cols-5">
+      <ul className="grid h-16 grid-cols-4">
         {NAV_ITEMS.map(({ href, labelKey, Icon }) => {
           const active = isActivePath(pathname, href);
           return (
@@ -22,12 +22,12 @@ export function BottomBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-xs font-bold leading-tight ${
-                  active ? "bg-accent text-on-accent" : "text-foreground"
+                className={`flex h-full min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-xs font-semibold leading-tight ${
+                  active ? "bg-surface-2 text-foreground" : "text-muted"
                 }`}
               >
                 <Icon size={24} />
-                <span className="line-clamp-2 max-w-full break-words">{t(labelKey)}</span>
+                <span className="max-w-full truncate">{t(labelKey)}</span>
               </Link>
             </li>
           );

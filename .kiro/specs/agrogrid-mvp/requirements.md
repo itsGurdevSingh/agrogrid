@@ -8,6 +8,8 @@ This MVP runs on pre-seeded demo data with no backend. Feeder state, operator ac
 
 This revision adds a global UI/UX overhaul (left navigation rail on large screens, bottom bar on mobile, a 12-column dashboard with summary tiles and compact Feeder cards, plain farmer-friendly wording, and custom SVG icons), a Settings page (time format, language, theme), a redesigned map (custom controls, compliant OpenStreetMap credit, search, Locate Me, Feeder zone interaction), progressive Lineman contact, and device-local Farmer field issue reports that the Operator_Panel can use to upgrade an Unknown_Fault to a Known_Fault. Where a new requirement conflicts with an earlier one, the earlier requirement has been amended in place.
 
+This second revision locks in a strict monochrome design system, replaces the Navigation_Rail and Dashboard with a fixed 240px Sidebar plus Overview screen, consolidates the All Feeders board and My Feeders watchlist into Overview with a Feeder_Detail_Drawer, moves the map to its own route with CARTO basemap support and an API-key fallback, and restates the Operator_Panel and Settings_Page layouts. Requirements 16, 18, 19, 23, and 24 are amended in place to reflect this; their prior text is superseded by the amended text below. All functionality in Requirements 1-32 is retained: Seed_Data, the Schedule_Engine, the Watchlist and its three pinning methods, Alert_Subscriptions and the Notification_Center, the fairness schedule, auto-compensation, Fault transparency and Lineman contact, the Operator_Panel (PIN gate, power control, fault logging, shift rotation, Demo_Clock, action log, reset), bilingual support, and Farmer field issue reporting with device-local storage.
+
 ### Assumptions
 
 The product steering leaves the allocation of four feeders to three blocks undefined. This document makes the following assumptions. They can be changed by editing this section and the requirements that reference it.
@@ -21,6 +23,8 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **A7 (Geocoding):** Place search beyond the local data uses the public Nominatim service. Its usage policy limits the request rate and forbids autocomplete, so the MVP queries Nominatim only on explicit submit.
 - **A8 (Demo_Clock scope):** The Demo_Clock is an operator and demonstration tool. It stays in the Operator_Panel and is not a Farmer preference.
 - **A9 (Plain wording):** The Farmer_App uses the farmer-facing labels in Requirement 20. Internal terms in this document, such as Compensation_Window, do not appear on farmer-facing screens.
+- **A10 (Single substation):** AgroGrid serves exactly one village substation per deployment, so the Sidebar header shows one Active_Substation name and no substation switcher is required.
+- **A11 (CARTO key):** `NEXT_PUBLIC_CARTO_KEY` is an optional build-time environment variable. When present, the Live_Map requests CARTO raster tiles with that key. When absent, the Live_Map falls back to OpenStreetMap tiles with a grayscale CSS filter per the existing Requirement 16/24 behavior.
 
 ## Glossary
 
@@ -64,20 +68,20 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **Translation_Layer**: The single store of all user-visible strings in English and Punjabi.
 - **Night_Theme**: The high-contrast dark theme with large text and large touch targets for outdoor night use.
 - **Demo_Clock**: The time source the application passes into the Schedule_Engine, per assumption A4.
-- **Navigation_Rail**: The compact vertical main navigation shown at viewport widths of 1024 CSS pixels and above.
-- **Bottom_Bar**: The main navigation bar fixed to the bottom of the viewport at widths below 1024 CSS pixels.
-- **Dashboard**: The responsive 12-column home screen of the Farmer_App containing Summary_Tiles, compact Feeder cards, and the Detail_Stage.
-- **Summary_Tile**: A Dashboard tile showing one count or time: Feeders running now, next turn, Feeders with faults, or make-up windows.
-- **Feeder_Card**: The compact card showing one Feeder's status, queue turn, countdown, make-up window, and Lineman name.
-- **Detail_Stage**: The Dashboard area showing the map and the details of the selected Feeder.
+- **Navigation_Rail**: Superseded by Sidebar. Retained only as a historical term; no new requirement references it.
+- **Bottom_Bar**: The main navigation bar fixed to the bottom of the viewport at widths below the Sidebar breakpoint, per the amended Requirement 18.
+- **Dashboard**: Superseded by Overview. Retained only as a historical term; no new requirement references it.
+- **Summary_Tile**: Superseded by the KPI_Strip tiles in the amended Requirement 19.
+- **Feeder_Card**: The compact card showing one Feeder's status, queue turn, countdown, make-up window, and Lineman name, per the amended Requirement 19.
+- **Detail_Stage**: Superseded by the Feeder_Detail_Drawer in the amended Requirement 19 and new Requirement 34.
 - **Make_Up_Power**: The farmer-facing label for a Compensation_Window.
-- **Settings_Page**: The Farmer_App screen, reachable from the main navigation, where the Farmer sets Time_Format, Language, and Theme.
+- **Settings_Page**: The Farmer_App screen, reachable from the Sidebar and Bottom_Bar, where the Farmer sets Time_Format, Language, and Theme.
 - **Preferences**: The three persisted Farmer settings: Time_Format, Language, and Theme.
 - **Time_Format**: The Preferences choice of 12-hour AM/PM (default) or 24-hour display of times.
 - **Format_Time_Helper**: The single pure function `formatTime` in the shared library that renders every displayed time from an instant, a Time_Format, and a language.
-- **Theme**: The Preferences choice of Night Field Mode (dark, default) or Daylight Mode (light).
+- **Theme**: The Preferences choice of Night Field Mode (dark, default) or Daylight Mode (light), persisted using the same two values as the monochrome Dark and Light palettes in the amended Requirement 23.
 - **Map_Controls**: The custom floating zoom, Locate Me, and search controls drawn over the map in place of the default Leaflet controls.
-- **Attribution_Credit**: The compact "© OpenStreetMap" credit linking to https://www.openstreetmap.org/copyright.
+- **Attribution_Credit**: The compact "© OpenStreetMap" credit linking to https://www.openstreetmap.org/copyright, shown when the Live_Map falls back to OpenStreetMap tiles.
 - **Info_Button**: The (i) button into which the Attribution_Credit collapses and that re-reveals it.
 - **Local_Search**: Matching of typed text against Feeder names, Landmark names, and Transformer_IDs held in the Seed_Data.
 - **Place_Search**: A query to the Nominatim service at https://nominatim.openstreetmap.org/search, sent only on explicit submit.
@@ -91,6 +95,15 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **Media_Attachment**: An image or video file chosen by the Farmer for a Field_Report.
 - **Report_Store**: The IndexedDB database holding Field_Report metadata and Media_Attachment Blobs on the device.
 - **Report_Drawer**: The drawer in which a Farmer completes and submits a Field_Report.
+- **Sidebar**: The fixed 240px-wide left navigation panel shown at viewport widths of 768 CSS pixels (`md:`) and above, replacing the Navigation_Rail, per the amended Requirement 18.
+- **Active_Substation**: The name of the single village substation served by this deployment, shown in the Sidebar header per assumption A10.
+- **Overview**: The screen at route "/", replacing the Dashboard, containing the KPI_Strip, the My Saved Feeders section, and the All Substation Feeders section, per the amended Requirement 19.
+- **KPI_Strip**: The 3-column row of uniform-height KPI cards on Overview showing Active Feeder, Next in Queue, and System Status, per the amended Requirement 19.
+- **Feeder_Detail_Drawer**: The slide-over drawer, opened from a Feeder_Card or its Details button, showing one Feeder's 7-day fairness schedule, fault diagnostics, Lineman contact card, Report Field Issue button, and Field_Report feed, per new Requirement 34.
+- **Live_Map**: The screen at route "/map", replacing the map previously embedded in the All Feeders screen and the Dashboard, per new Requirement 35.
+- **Monochrome_Tokens**: The CSS variable design tokens `--background`, `--surface`, `--surface-2`, `--border`, `--foreground`, `--muted`, `--subtle`, and the primary button colors defined in `.kiro/steering/tech.md`, applied via `data-theme` on `<html>`, per the amended Requirement 16.
+- **Status_Pill**: A monochrome pill containing an 8px status dot and a text label that conveys Feeder_Status, per the amended Requirement 16.
+- **Feeder_Strip**: The compact horizontal (mobile) or vertical (desktop) list of feeder-zone shortcuts overlaid on the Live_Map for jumping between zones, per new Requirement 35.
 
 ## Requirements
 
@@ -345,20 +358,23 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 ### Requirement 16: High-Contrast Night Theme and Accessibility
 
-**User Story:** As a Farmer working outdoors at night, I want a high-contrast dark screen with large text and large buttons, so that I can read and use the app easily in the field.
+**User Story:** As a Farmer working outdoors at night, I want a high-contrast, strictly monochrome screen with large text and large buttons, so that I can read and use the app easily in the field.
 
 #### Acceptance Criteria
 
-1. THE Farmer_App SHALL display the Night_Theme on every farmer-facing screen WHILE the Theme preference is Night Field Mode, and SHALL display the Daylight Mode palette WHILE the Theme preference is Daylight Mode.
-2. THE Night_Theme and the Daylight Mode palette SHALL each use a text-to-background contrast ratio of at least 7:1 for body text and at least 4.5:1 for large text and interface component boundaries.
-3. THE Night_Theme and the Daylight Mode palette SHALL each use a base body font size of at least 18 CSS pixels and a size of at least 32 CSS pixels for the live timer of a Feeder.
-4. THE Farmer_App SHALL provide every interactive control with a touch target of at least 48 by 48 CSS pixels.
-5. THE Farmer_App SHALL convey Feeder_Status through both a label and a color or icon, so that status is not conveyed by color alone.
-6. THE Farmer_App SHALL use a distinct color and icon for each of ACTIVE, QUEUED, FAULT, and COMPENSATION.
-7. THE Farmer_App SHALL render all farmer-facing screens without horizontal scrolling at a viewport width of 360 CSS pixels.
-8. THE Farmer_App SHALL load Leaflet map components on the client only.
-9. THE Farmer_App SHALL render the Leaflet map with a presentation matching the selected Theme that keeps Feeder lines and markers distinguishable from the tiles.
-10. IF OpenStreetMap tiles fail to load, THEN THE Farmer_App SHALL continue to display Feeder lines, markers, and a list view of all Feeders.
+1. THE Farmer_App SHALL apply the Monochrome_Tokens defined in `.kiro/steering/tech.md` to every farmer-facing screen through CSS variables switched by `data-theme` on `<html>`, using the Dark palette WHILE the Theme preference is Night Field Mode and the Light palette WHILE the Theme preference is Daylight Mode.
+2. THE Farmer_App SHALL NOT render a colored card background, banner, gradient, or heavy drop shadow on any surface; every card SHALL use a `--surface` background with a 1px solid `--border` hairline border.
+3. THE Dark palette and the Light palette SHALL each use a text-to-background contrast ratio of at least 7:1 for primary text (`--foreground`) and at least 4.5:1 for secondary text (`--muted`), large text, icons, and interface component boundaries.
+4. THE Farmer_App SHALL use `--subtle` only for text of 18 CSS pixels or larger, for icons, and for decorative elements, and SHALL use `--muted` for every small text label, because `--subtle` measures about 4:1 on the Dark canvas.
+5. THE Dark palette and the Light palette SHALL each use a base body font size of at least 18 CSS pixels and a size of at least 32 CSS pixels for the live timer of a Feeder.
+6. THE Farmer_App SHALL provide every interactive control with a touch target of at least 48 by 48 CSS pixels.
+7. THE Farmer_App SHALL convey Feeder_Status only as a Status_Pill: an 8px status dot inside a monochrome pill with a text label, never by color alone and never as a colored card or banner.
+8. THE Farmer_App SHALL use the dot color `#22C55E` for ACTIVE, `#EF4444` for FAULT, `#F59E0B` for COMPENSATION, and `#71717A` for QUEUED, and SHALL use a distinct icon for each of the four Feeder_Status values in addition to the dot.
+9. THE Farmer_App SHALL render every clock, shift window, queue number, and countdown with the CSS property `font-variant-numeric: tabular-nums` so that numeric columns align.
+10. THE Farmer_App SHALL render all farmer-facing screens without horizontal scrolling at a viewport width of 360 CSS pixels and at a viewport width of 390 CSS pixels.
+11. THE Farmer_App SHALL load Leaflet map components on the client only.
+12. THE Farmer_App SHALL render the Leaflet map with a presentation matching the selected Theme that keeps Feeder lines and markers distinguishable from the tiles.
+13. IF map tiles fail to load, THEN THE Farmer_App SHALL continue to display Feeder lines, markers, and a list view of all Feeders.
 
 ### Requirement 17: Quality and Test Coverage of Core Logic
 
@@ -381,33 +397,35 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. WHILE the viewport width is 1024 CSS pixels or more, THE Farmer_App SHALL display the Navigation_Rail on the left edge of every farmer-facing screen.
-2. WHILE the viewport width is below 1024 CSS pixels, THE Farmer_App SHALL display the Bottom_Bar fixed to the bottom of every farmer-facing screen.
-3. THE Navigation_Rail and the Bottom_Bar SHALL each provide entries for the Dashboard, All Feeders, My Feeders, Fair Schedule, and Settings_Page.
-4. THE Navigation_Rail and the Bottom_Bar SHALL each mark the entry of the current screen with a label and a visual highlight.
-5. THE Navigation_Rail and the Bottom_Bar SHALL each give every entry a touch target of at least 48 by 48 CSS pixels and a text label.
-6. THE Farmer_App SHALL keep the Notification Bell visible in the header of every farmer-facing screen, per Requirement 6.
-7. THE Farmer_App SHALL provide a way to open the Operator_Panel that is separate from the Navigation_Rail and the Bottom_Bar entries listed in criterion 3.
+1. WHILE the viewport width is 768 CSS pixels (`md:`) or more, THE Farmer_App SHALL display the fixed 240px-wide Sidebar on the left edge of every farmer-facing screen, with an Active_Substation header above the navigation entries.
+2. WHILE the viewport width is below 768 CSS pixels, THE Farmer_App SHALL display a 56px top bar containing the current page title and the Notification Bell with its Unread_Badge, and SHALL display the 64px Bottom_Bar fixed to the bottom of every farmer-facing screen.
+3. THE Sidebar and the Bottom_Bar SHALL each provide exactly four entries: Overview at route "/", Live Map at route "/map", Operator at the Operator_Panel entry point, and Settings_Page at route "/settings".
+4. THE Sidebar and the Bottom_Bar SHALL each mark the entry of the current screen with a label and a visual highlight that does not rely on color alone.
+5. THE Sidebar and the Bottom_Bar SHALL each give every entry a touch target of at least 48 by 48 CSS pixels and a text label.
+6. THE Farmer_App SHALL keep the Notification Bell visible in the Sidebar header on desktop and in the 56px top bar on mobile, per Requirement 6.
+7. THE Operator entry in the Sidebar and the Bottom_Bar SHALL navigate to the Operator_Panel, which SHALL keep its PIN gate per Requirement 10.
 8. THE Bottom_Bar SHALL NOT cover the last row of screen content, so that all content remains reachable by scrolling.
+9. THE Farmer_App SHALL redirect the routes "/feeders", "/my-feeders", and "/fairness" to "/", because their content is consolidated into Overview and the Feeder_Detail_Drawer per the amended Requirement 19 and new Requirement 34.
+10. THE Farmer_App SHALL apply `max-w-6xl mx-auto px-6 py-6` to the content workspace beside the Sidebar on viewport widths of 768 CSS pixels or more.
 
-### Requirement 19: Dashboard with Summary Tiles and Compact Cards
+### Requirement 19: Overview with KPI Strip and Uniform Feeder Cards
 
 **User Story:** As a Farmer, I want to see the state of the village power at a glance, so that I can decide within seconds whether to run my tubewell.
 
 #### Acceptance Criteria
 
-1. THE Dashboard SHALL arrange its content on a 12-column grid that reflows to one column at viewport widths below 640 CSS pixels.
-2. THE Dashboard SHALL display four Summary_Tiles: Feeders running now, next turn, Feeders with faults, and Make_Up_Power windows.
-3. THE Summary_Tile for Feeders running now SHALL show the count of Feeders whose Feeder_Status is ACTIVE or COMPENSATION.
-4. THE Summary_Tile for next turn SHALL show the name of the Feeder with Queue_Position next after the running Feeder and the time remaining until its Projected_Start_Time.
-5. THE Summary_Tile for Feeders with faults SHALL show the count of Feeders whose Feeder_Status is FAULT.
-6. THE Summary_Tile for Make_Up_Power windows SHALL show the count of Feeders that have a Compensation_Window pending or running.
-7. THE Dashboard SHALL display one Feeder_Card for each of the four Feeders in Queue_Order.
-8. THE Feeder_Card SHALL show the Feeder name, the Feeder_Status label with its icon, the Queue_Position, the live countdown, the Make_Up_Power start time, end time, and minutes when one exists, the Lineman name, the Bell toggle, and the Contact Lineman button.
-9. WHEN a Farmer selects a Feeder_Card, THE Dashboard SHALL show that Feeder in the Detail_Stage with the map centred on its Feeder_Zone, its Fault and Lineman card when a Fault exists, and its Field_Reports.
-10. WHILE no Feeder is selected, THE Detail_Stage SHALL show the map of all four Feeders.
-11. WHEN the shared state changes, THE Dashboard SHALL update the Summary_Tiles and Feeder_Cards within 1 second without a page reload.
-12. THE Feeder_Card SHALL present Feeder_Status, queue turn, countdown, and Make_Up_Power in a fixed order and position that is identical for all four Feeders.
+1. THE Overview screen at route "/" SHALL display, in order from top to bottom, the KPI_Strip, the "My Saved Feeders" section when the Watchlist is non-empty, and the "All Substation Feeders" section.
+2. THE KPI_Strip SHALL arrange exactly three KPI cards of uniform height with hairline borders in a 3-column layout: Active Feeder, Next in Queue, and System Status.
+3. THE KPI card for Active Feeder SHALL show the name and Status_Pill of the Feeder whose Feeder_Status is ACTIVE, or a label stating that no Feeder is active when none is.
+4. THE KPI card for Next in Queue SHALL show the name of the Feeder with Queue_Position next after the running Feeder and the time remaining until its Projected_Start_Time.
+5. THE KPI card for System Status SHALL show the count of Feeders whose Feeder_Status is FAULT and the count of Feeders that have a Compensation_Window pending or running.
+6. THE "My Saved Feeders" section and the "All Substation Feeders" section SHALL each arrange their Feeder_Cards on a grid with the classes `grid-cols-1 md:grid-cols-2 gap-4`.
+7. THE "All Substation Feeders" section SHALL display one Feeder_Card for each of the four Feeders in Queue_Order.
+8. EVERY Feeder_Card SHALL have identical height and SHALL present exactly three rows: a top row with the Feeder name and Transformer_ID on the left and the Status_Pill, Pin to My Feeders control, and Bell toggle on the right; a middle row with the shift Block window rendered in tabular-nums at a large size and the live countdown or Make_Up_Power badge; and a bottom row with the Queue_Position or a Fault summary on the left and the Details button and Contact Lineman button on the right.
+9. THE Feeder_Card SHALL NOT display the Lineman phone number; the phone number SHALL be shown only inside the Contact_Sheet per Requirement 28.
+10. WHEN a Farmer activates a Feeder_Card or its Details button, THE Overview screen SHALL open the Feeder_Detail_Drawer for that Feeder per Requirement 34.
+11. WHEN the shared state changes, THE Overview screen SHALL update the KPI_Strip and all Feeder_Cards within 1 second without a page reload.
+12. THE Feeder_Card SHALL present its three-row anatomy in the same fixed order and position for all four Feeders.
 
 ### Requirement 20: Plain Farmer-Friendly Language and Custom Icons
 
@@ -425,6 +443,10 @@ The product steering leaves the allocation of four feeders to three blocks undef
 8. THE Farmer_App SHALL obtain every label named in this requirement from the Translation_Layer.
 
 ### Requirement 21: Settings Page and Persisted Preferences
+
+#### Note (amended)
+
+Requirement 21 criterion 1 is amended: the Settings_Page is reachable from the Sidebar and the Bottom_Bar at route "/settings" per the amended Requirement 18, rather than from a generic "main navigation." Criteria 2 through 14 are unchanged and are restated by new Requirement 38 using segmented controls centred in a `max-w-xl` container.
 
 **User Story:** As a Farmer, I want one place to choose my time format, language, and screen theme, so that the app looks and reads the way I prefer.
 
@@ -468,13 +490,14 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. WHILE the Theme is Night Field Mode, THE Farmer_App SHALL apply the dark palette to every farmer-facing screen, the Map_Controls, the Contact_Sheet, and the Report_Drawer.
-2. WHILE the Theme is Daylight Mode, THE Farmer_App SHALL apply the light palette to every farmer-facing screen, the Map_Controls, the Contact_Sheet, and the Report_Drawer.
-3. THE Farmer_App SHALL keep a contrast ratio of at least 7:1 between body text and its background in both Themes.
+1. WHILE the Theme is Night Field Mode, THE Farmer_App SHALL apply the Monochrome_Tokens Dark palette to every farmer-facing screen, the Map_Controls, the Contact_Sheet, the Feeder_Detail_Drawer, and the Report_Drawer.
+2. WHILE the Theme is Daylight Mode, THE Farmer_App SHALL apply the Monochrome_Tokens Light palette to every farmer-facing screen, the Map_Controls, the Contact_Sheet, the Feeder_Detail_Drawer, and the Report_Drawer.
+3. THE Farmer_App SHALL keep a contrast ratio of at least 7:1 between primary text (`--foreground`) and its background in both Themes, and at least 4.5:1 for secondary text (`--muted`).
 4. THE Farmer_App SHALL keep a contrast ratio of at least 4.5:1 for large text, icons, and interface component boundaries in both Themes.
-5. THE Farmer_App SHALL convey Feeder_Status through a label and an icon in both Themes, with a distinct color for each of ACTIVE, QUEUED, FAULT, and COMPENSATION.
-6. WHEN the Theme changes, THE Farmer_App SHALL apply the new Theme without a page reload and without a flash of the other Theme at the next start.
+5. THE Farmer_App SHALL convey Feeder_Status only through the Status_Pill defined in the amended Requirement 16, never through a colored card or background, in both Themes.
+6. WHEN the Theme changes, THE Farmer_App SHALL apply the new Theme by switching `data-theme` on `<html>` without a page reload and without a flash of the other Theme at the next start.
 7. THE Farmer_App SHALL present map tiles, Feeder lines, Feeder_Zones, and markers so that they remain distinguishable in both Themes.
+8. THE Settings_Page Theme control SHALL persist the Theme using the same two stored values, "Night Field Mode" (dark) and "Daylight Mode" (light), described by this requirement, so that no additional theme values are introduced.
 
 ### Requirement 24: Map Controls and OpenStreetMap Attribution
 
@@ -482,17 +505,16 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. THE Farmer_App SHALL hide the default Leaflet zoom controls and the default Leaflet attribution control on every map.
-2. THE Farmer_App SHALL provide Map_Controls floating over the map with zoom in, zoom out, and Locate_Me buttons.
+1. THE Farmer_App SHALL hide the default Leaflet zoom controls and the default Leaflet attribution control (`.leaflet-control-attribution`) on every map, including on the Live_Map.
+2. THE Farmer_App SHALL provide Map_Controls floating over the map with zoom in, zoom out, and Locate_Me buttons, rendered with the monochrome tokens and no colored backgrounds.
 3. THE Map_Controls SHALL each have a touch target of at least 48 by 48 CSS pixels and an accessible label from the Translation_Layer.
-4. WHEN a map first appears, THE Farmer_App SHALL display the Attribution_Credit as the text "© OpenStreetMap" linking to https://www.openstreetmap.org/copyright.
-5. WHEN 5 seconds have passed since the Attribution_Credit appeared, THE Farmer_App SHALL collapse the Attribution_Credit into the Info_Button.
-6. WHEN the Farmer first pans, zooms, or taps the map, THE Farmer_App SHALL collapse the Attribution_Credit into the Info_Button.
-7. WHEN the Farmer activates the Info_Button, THE Farmer_App SHALL display the Attribution_Credit again and SHALL collapse the Attribution_Credit again after 5 seconds or on the next map interaction.
-8. THE Info_Button SHALL remain visible and operable by keyboard and touch at all times while the map is displayed.
-9. THE Farmer_App SHALL open the OpenStreetMap copyright link in a new browsing context.
-10. THE Farmer_App SHALL display the Attribution_Credit in every Theme with a contrast ratio of at least 4.5:1 against the map behind it.
-11. IF OpenStreetMap tiles fail to load, THEN THE Farmer_App SHALL keep the Attribution_Credit and the Info_Button available.
+4. WHILE the Live_Map renders CARTO tiles per Requirement 35, THE Farmer_App SHALL display a small, unobtrusive monochrome credit reading "© OpenStreetMap © CARTO" linking to https://www.openstreetmap.org/copyright and https://carto.com/attributions, and SHALL keep this credit visible at all times without collapsing it.
+5. WHILE the Live_Map renders the OpenStreetMap fallback tiles per Requirement 35, THE Farmer_App SHALL display the Attribution_Credit as the text "© OpenStreetMap" linking to https://www.openstreetmap.org/copyright when the map first appears, and SHALL collapse the Attribution_Credit into the Info_Button after 5 seconds or on the Farmer's first pan, zoom, or tap of the map.
+6. WHEN the Farmer activates the Info_Button, THE Farmer_App SHALL display the Attribution_Credit again and SHALL collapse the Attribution_Credit again after 5 seconds or on the next map interaction.
+7. THE Info_Button SHALL remain visible and operable by keyboard and touch at all times while the OpenStreetMap fallback is displayed.
+8. THE Farmer_App SHALL open the OpenStreetMap and CARTO credit links in a new browsing context.
+9. THE Farmer_App SHALL display every map credit in every Theme with a contrast ratio of at least 4.5:1 against the map behind it.
+10. IF map tiles fail to load, THEN THE Farmer_App SHALL keep the applicable credit and the Info_Button, when present, available.
 
 ### Requirement 25: Map Search
 
@@ -637,3 +659,101 @@ The product steering leaves the allocation of four feeders to three blocks undef
 9. WHEN the Substation_Operator upgrades a Fault, THE Operator_Panel SHALL record the upgrade in the operator action log with a timestamp, the Feeder, and the action type.
 10. IF the Fault is already Known or resolved, THEN THE Operator_Panel SHALL NOT offer the Mark as Known action.
 11. FOR ALL Faults, upgrading an Unknown_Fault to a Known_Fault twice with the same reason and ETA SHALL produce the same state as upgrading once (idempotence property).
+
+### Requirement 33: Monochrome Design Token System
+
+**User Story:** As a Farmer, I want every screen to use one consistent, high-contrast visual language, so that I can read status and numbers instantly without relying on color.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL define the Monochrome_Tokens as CSS variables in `src/app/globals.css` and SHALL switch their values through a `data-theme` attribute on `<html>`, not through Tailwind `dark:` variants.
+2. THE Farmer_App SHALL use the Dark values `--background #09090B`, `--surface #111113`, `--surface-2 #18181B`, `--border #27272A`, `--foreground #FAFAFA`, `--muted #A1A1AA`, `--subtle #71717A`, and primary button `#FFFFFF` background with `#09090B` text.
+3. THE Farmer_App SHALL use the Light values `--background #FFFFFF`, `--surface #FAFAFA`, `--surface-2 #F4F4F5`, `--border #E4E4E7`, `--foreground #09090B`, `--muted #52525B`, `--subtle #71717A`, and primary button `#09090B` background with `#FFFFFF` text.
+4. THE Farmer_App components SHALL NOT hardcode any color value outside the Monochrome_Tokens, except the four Feeder_Status dot colors defined in the amended Requirement 16 criterion 8.
+5. THE Border token SHALL always render as a 1px solid line.
+6. THE Operator_Panel SHALL also use the Monochrome_Tokens for all of its surfaces, tables, and controls.
+
+### Requirement 34: Feeder Detail Drawer
+
+**User Story:** As a Farmer, I want to open one feeder and see everything about it without leaving the page I was on, so that I can check faults, the week's fairness, and the lineman's number in one place.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL provide the Feeder_Detail_Drawer as a slide-over panel anchored to the right edge of the viewport on viewport widths of 768 CSS pixels or more, and as a full-screen sheet on viewport widths below 768 CSS pixels.
+2. THE Feeder_Detail_Drawer SHALL open when a Farmer activates a Feeder_Card or its Details button, for the Feeder represented by that card, without changing the current URL.
+3. THE Feeder_Detail_Drawer SHALL display the 7-day day/night fairness schedule for its Feeder, consistent with the fairness schedule in Requirement 7.
+4. THE Feeder_Detail_Drawer SHALL display full fault diagnostics for its Feeder when a Fault is logged: the Known or Unknown category, the reason and ETA when Known, the label stating the cause is under investigation when Unknown, and the lost minutes and Make_Up_Power window.
+5. THE Feeder_Detail_Drawer SHALL display a Lineman contact card with the Lineman name, a Copy Number action, and a Call Lineman action, consistent with Requirement 28.
+6. THE Feeder_Detail_Drawer SHALL display a Report Field Issue button per Requirement 29 and the Field_Report feed for its Feeder per Requirement 31.
+7. WHILE the Feeder_Detail_Drawer is open, THE Farmer_App SHALL trap keyboard focus inside the Feeder_Detail_Drawer.
+8. WHEN a Farmer presses the Escape key, taps outside the Feeder_Detail_Drawer, or activates a close button, THE Farmer_App SHALL close the Feeder_Detail_Drawer and return focus to the control that opened it.
+9. THE Feeder_Detail_Drawer SHALL render above the Sidebar, the Bottom_Bar, and page content, and below any Toast_Banner, in the z-index order defined in Requirement 35 criterion 2.
+10. THE Feeder_Detail_Drawer SHALL apply the Monochrome_Tokens per Requirement 33 and SHALL render every time through the Format_Time_Helper.
+
+### Requirement 35: Live Map Screen
+
+**User Story:** As a Farmer, I want a dedicated full map screen with a clear basemap and quick ways to jump between feeder zones, so that I can see the whole substation and find my field.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL provide the Live_Map at route "/map", reachable from the Sidebar and the Bottom_Bar per the amended Requirement 18.
+2. THE Live_Map SHALL render inside a contained viewport with the classes `h-[calc(100vh-7.5rem)] rounded-lg border overflow-hidden relative`, and SHALL stack its layers in the explicit order: map tiles below Map_Controls and the Feeder_Strip, below the Sidebar and top bar header, below the Feeder_Detail_Drawer and any modal, below any Toast_Banner.
+3. THE Live_Map SHALL read `NEXT_PUBLIC_CARTO_KEY` at build time.
+4. WHERE `NEXT_PUBLIC_CARTO_KEY` is set, THE Live_Map SHALL request CARTO raster tiles from `https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png?key=<NEXT_PUBLIC_CARTO_KEY>` WHILE the Theme is Night Field Mode and from the equivalent `light_all` endpoint WHILE the Theme is Daylight Mode.
+5. WHERE `NEXT_PUBLIC_CARTO_KEY` is not set, THE Live_Map SHALL request OpenStreetMap tiles and SHALL apply a grayscale CSS filter in Daylight Mode and a grayscale-and-inverted CSS filter in Night Field Mode.
+6. THE Live_Map SHALL display the map credit required by the amended Requirement 24 for whichever tile source is active.
+7. THE Live_Map SHALL provide a floating search overlay at the top-left combining Local_Search and Place_Search per Requirements 25, the Locate_Me and Simulate field pin controls per Requirement 26, and the zoom controls per the amended Requirement 24.
+8. THE Live_Map SHALL provide the Feeder_Strip as a compact list of feeder-zone shortcuts, positioned along the bottom of the viewport on viewport widths below 768 CSS pixels and along a side of the viewport on viewport widths of 768 CSS pixels or more.
+9. WHEN a Farmer activates an entry in the Feeder_Strip, THE Live_Map SHALL fly the map to the bounds of the corresponding Feeder_Zone per Requirement 27.
+10. WHEN a Farmer taps a Feeder_Zone on the Live_Map, THE Live_Map SHALL offer the Pin to My Feeders action, the Bell toggle, and a Details action that opens the Feeder_Detail_Drawer for that Feeder.
+11. THE Live_Map SHALL load all Leaflet-dependent components with `next/dynamic` and `{ ssr: false }`.
+12. THE Farmer_App SHALL redirect the former in-page map views previously embedded in the All Feeders screen and the Dashboard to the Live_Map, consistent with the route redirects in the amended Requirement 18.
+
+### Requirement 36: Operator Panel Monochrome Layout
+
+**User Story:** As a Substation_Operator, I want the operator screen laid out as clear rows and tables, so that I can scan feeder state and act quickly without color cues.
+
+#### Acceptance Criteria
+
+1. THE Operator_Panel SHALL present the power toggle for each Feeder, per Requirement 11, as a row in a monochrome table with the Feeder name, its Status_Pill, and the toggle control.
+2. THE Operator_Panel SHALL present the Overload_Warning confirmation per Requirement 11 criterion 4 using the Monochrome_Tokens, without a colored banner.
+3. THE Operator_Panel SHALL present the fault-logging form per Requirement 12, including the Known or Unknown category and the lost-minutes field, inside a monochrome card consistent with Requirement 33.
+4. THE Operator_Panel SHALL present the Rotate Shift control per Requirement 13, the Demo_Clock control per Requirement 14, the operator action log per Requirement 11 criterion 8, and the reset control per Requirement 14 criterion 6 as monochrome sections with hairline borders and no colored backgrounds.
+5. THE Operator_Panel SHALL present the Field_Report review list per Requirement 31 criterion 4 and the Mark as Known action per Requirement 32 as rows in a monochrome table.
+6. THE operator action log table SHALL render every timestamp through the Format_Time_Helper with `tabular-nums`.
+7. THE Operator_Panel SHALL convey Feeder_Status in its table rows only through the Status_Pill defined in the amended Requirement 16.
+
+### Requirement 37: App Shell Header and Workspace Layout
+
+**User Story:** As a Farmer, I want the same predictable header and layout on every screen, so that I always know what substation I am looking at and where the navigation is.
+
+#### Acceptance Criteria
+
+1. THE Sidebar header SHALL display the Active_Substation name per assumption A10.
+2. THE 56px mobile top bar SHALL display the title of the current screen and the Notification Bell with its Unread_Badge, and SHALL have a `border-b` per the existing visual convention in `tech.md`.
+3. THE Farmer_App SHALL apply `max-w-6xl mx-auto px-6 py-6` to the workspace content area on every farmer-facing screen at viewport widths of 768 CSS pixels or more.
+4. THE Farmer_App SHALL keep every touch target in the Sidebar, the top bar, and the Bottom_Bar at least 44 by 44 CSS pixels, and every touch target inside page content at least 48 by 48 CSS pixels per Requirement 16.
+
+### Requirement 38: Settings Page Segmented Controls
+
+**User Story:** As a Farmer, I want the settings screen to be simple and centered with clear choices, so that I can change my preferences in a few taps.
+
+#### Acceptance Criteria
+
+1. THE Settings_Page SHALL render its controls inside a container with the class `max-w-xl` centred horizontally on the viewport.
+2. THE Settings_Page SHALL render the Time_Format control per Requirement 21 criterion 2 as a segmented control with "12-hour AM/PM" selected by default and "24-hour" as the other option.
+3. THE Settings_Page SHALL render the Language control per Requirement 21 criterion 3 as a segmented control with "English" and "ਪੰਜਾਬੀ" options.
+4. THE Settings_Page SHALL render the Theme control per Requirement 21 criterion 4 as a segmented control with "Dark" (Night Field Mode) and "Light" (Daylight Mode) options, persisting the same two Preference values described in the amended Requirement 23.
+5. THE Settings_Page segmented controls SHALL each use the Monochrome_Tokens to indicate the selected option without relying on color alone.
+
+### Requirement 39: Build and Layout Verification
+
+**User Story:** As a developer, I want the application to type-check, build, and render without horizontal scrolling at the target widths, so that the redesign ships without regressions.
+
+#### Acceptance Criteria
+
+1. THE project SHALL pass a TypeScript compiler check (`tsc`) with zero errors before the redesign is considered complete.
+2. THE project SHALL complete a production build (`next build`) with zero errors before the redesign is considered complete.
+3. THE Farmer_App SHALL render every farmer-facing screen and the Operator_Panel without horizontal scrolling at a viewport width of 1280 CSS pixels.
+4. THE Farmer_App SHALL render every farmer-facing screen and the Operator_Panel without horizontal scrolling at a viewport width of 390 CSS pixels.
+5. THE redirected routes "/feeders", "/my-feeders", and "/fairness" SHALL be verified to reach "/" and to preserve access to their prior content through Overview and the Feeder_Detail_Drawer.

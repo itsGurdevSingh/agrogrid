@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { createLeafletContext, LeafletContext, type LeafletContextInterface } from "@react-leaflet/core";
 import { Marker, Polygon, Polyline, Popup, TileLayer, Tooltip, useMapEvents } from "react-leaflet";
 import {
@@ -22,8 +22,10 @@ import type {
 } from "leaflet";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useLocate } from "@/hooks/useLocate";
-import { identifyFeeder } from "@/lib/geo";
+import { identifyFeeder, zoneBounds } from "@/lib/geo";
 import type { Coord, FeederId, FeederStatus } from "@/lib/types";
+import { tileSource } from "@/lib/tile-source";
+import { usePreferences } from "@/store/preferencesStore";
 import { addFeeder } from "@/store/watchlistStore";
 import { LocateCard } from "./LocateCard";
 import { YouMarker } from "./YouMarker";
@@ -72,8 +74,6 @@ const hoverHandlers = {
   mouseout: (e: LeafletEvent) => (e.target as Path).getElement()?.classList.remove(HOVER_CLASS),
 };
 
-const OSM_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
 const DEFAULT_CENTER: LatLngExpression = [31.1, 75.3];
 
 /** GeoJSON [lng, lat] to Leaflet [lat, lng]. */
@@ -92,27 +92,10 @@ function ringCentroid(ring: number[][]): [number, number] {
   return [lat / n, lng / n];
 }
 
-type Bounds = [[number, number], [number, number]];
-
-/** Bounds of GeoJSON rings as [[south, west], [north, east]]. */
-function ringBounds(rings: number[][][]): Bounds | undefined {
-  let s = Infinity;
-  let w = Infinity;
-  let n = -Infinity;
-  let e = -Infinity;
-  for (const ring of rings) {
-    for (const p of ring) {
-      w = Math.min(w, p[0]);
-      e = Math.max(e, p[0]);
-      s = Math.min(s, p[1]);
-      n = Math.max(n, p[1]);
-    }
-  }
-  return Number.isFinite(s) ? [[s, w], [n, e]] : undefined;
-}
-
 function computeBounds(items: MapFeederItem[]): LatLngBoundsExpression | undefined {
-  return ringBounds(items.flatMap(({ feeder }) => feeder.boundary.coordinates));
+  if (items.length === 0) return undefined;
+  const boundary = { ...items[0].feeder.boundary, coordinates: items.flatMap(({ feeder }) => feeder.boundary.coordinates) };
+  return zoneBounds({ boundary });
 }
 
 function MapTapHandler({
@@ -138,22 +121,23 @@ function FeederListFallback({
   watchlistIds,
   onPin,
   onFeederTap,
-}: Pick<MapProps, "items" | "watchlistIds" | "onPin" | "onFeederTap">) {
+  onDetails,
+}: Pick<MapProps, "items" | "watchlistIds" | "onPin" | "onFeederTap" | "onDetails">) {
   const { lang, t } = useLanguage();
   return (
     <div role="region" aria-label={t("map.listView")} className="space-y-3">
-      <p role="status" className="rounded-lg border-2 border-danger p-3 text-lg font-semibold text-danger">
+      <p role="status" className="rounded-lg border border-foreground p-3 text-lg font-semibold text-foreground">
         {t("map.tilesFailed")}
       </p>
       <ul className="space-y-3">
         {items.map((item) => (
           <li
             key={item.feeder.id}
-            className="rounded-xl border-2 border-border bg-surface p-3"
+            className="rounded-xl border border-border bg-surface p-3"
             onClick={() => onFeederTap?.(item.feeder.id)}
             aria-label={item.feeder.name[lang]}
           >
-            <FeederPopupBody item={item} saved={watchlistIds?.has(item.feeder.id) ?? false} onPin={onPin} />
+            <FeederPopupBody item={item} saved={watchlistIds?.has(item.feeder.id) ?? false} onPin={onPin} onDetails={onDetails} />
           </li>
         ))}
       </ul>
@@ -174,13 +158,19 @@ export default function MapClient({
   simulatePinArmed = false,
   onPin,
   onFeederTap,
+  onDetails,
   onMapTap,
   onLocate,
   onZoomToFeeder,
   focusRequest = null,
+  chrome = true,
+  youPosition: youPositionProp = null,
+  onInteract,
   className = "h-96 w-full",
 }: MapProps) {
   const { lang, t } = useLanguage();
+  const { theme } = usePreferences();
+  const tiles = useMemo(() => tileSource(theme, process.env.NEXT_PUBLIC_CARTO_KEY), [theme]);
   const [tilesFailed, setTilesFailed] = useState(false);
   const [interactionCount, setInteractionCount] = useState(0);
   const handleRef = useRef<MapHandle | null>(null);
@@ -192,7 +182,7 @@ export default function MapClient({
 
   const fitFeeder = useCallback((feederId: FeederId): void => {
     const feeder = itemsRef.current.find((i) => i.feeder.id === feederId)?.feeder;
-    const b = feeder ? ringBounds(feeder.boundary.coordinates) : undefined;
+    const b = feeder ? zoneBounds(feeder) : undefined;
     if (b) handleRef.current?.fitBounds(b);
   }, []);
 
@@ -225,7 +215,14 @@ export default function MapClient({
     handleRef.current = handle;
     onReadyRef.current?.(handle);
   }, []);
-  const interact = useCallback(() => setInteractionCount((n) => n + 1), []);
+  const onInteractRef = useRef(onInteract);
+  useEffect(() => {
+    onInteractRef.current = onInteract;
+  }, [onInteract]);
+  const interact = useCallback(() => {
+    setInteractionCount((n) => n + 1);
+    onInteractRef.current?.();
+  }, []);
   const [searchHighlightId, setSearchHighlightId] = useState<FeederId | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -247,7 +244,7 @@ export default function MapClient({
         return;
       }
       const feeder = items.find((i) => i.feeder.id === hit.feederId)?.feeder;
-      const b = feeder ? ringBounds(feeder.boundary.coordinates) : undefined;
+      const b = feeder ? zoneBounds(feeder) : undefined;
       if (b) handleRef.current?.fitBounds(b);
     },
     [items, interact],
@@ -266,11 +263,11 @@ export default function MapClient({
   const [simulatedPin, setSimulatedPin] = useState<Coord | null>(null);
   const [armed, setArmed] = useState(false);
   // A simulated pin replaces the device marker until Locate Me is pressed again.
-  const youPosition = simulatedPin ?? deviceFix;
+  const youPosition = chrome ? (simulatedPin ?? deviceFix) : youPositionProp;
 
   useEffect(() => {
-    if (deviceFix) handleRef.current?.flyTo(deviceFix, LOCATE_ZOOM);
-  }, [deviceFix]);
+    if (chrome && deviceFix) handleRef.current?.flyTo(deviceFix, LOCATE_ZOOM);
+  }, [chrome, deviceFix]);
 
   const identified = useMemo(() => {
     if (!youPosition || items.length === 0) return null;
@@ -307,9 +304,9 @@ export default function MapClient({
 
   if (tilesFailed) {
     return (
-      <div className="relative space-y-3">
-        <FeederListFallback items={items} watchlistIds={watchlistIds} onPin={onPin} onFeederTap={onFeederTap} />
-        <InfoButton interactionCount={interactionCount} />
+      <div className={chrome ? "relative space-y-3" : "relative h-full space-y-3 overflow-y-auto p-3"}>
+        <FeederListFallback items={items} watchlistIds={watchlistIds} onPin={onPin} onFeederTap={onFeederTap} onDetails={onDetails} />
+        {chrome && <InfoButton interactionCount={interactionCount} />}
       </div>
     );
   }
@@ -317,8 +314,10 @@ export default function MapClient({
   const tap = (id: FeederId) => (e?: LeafletMouseEvent) => {
     interact();
     // Zones cover the map, so an armed simulate tap on a shape still places the pin.
-    if (armed && e) {
-      placeSimulatedPin([e.latlng.lng, e.latlng.lat]);
+    if (e && (armed || (!chrome && simulatePinArmed))) {
+      const coord: Coord = [e.latlng.lng, e.latlng.lat];
+      if (chrome) placeSimulatedPin(coord);
+      else onMapTap?.(coord);
       return;
     }
     onFeederTap?.(id);
@@ -326,14 +325,16 @@ export default function MapClient({
   const identifiedId = identified?.item.feeder.id ?? null;
 
   return (
-    <div className="relative">
+    <div className={chrome ? "relative isolate" : "relative isolate h-full w-full"}>
     <div
-      className={`agrogrid-map ${simulatePinArmed || armed ? "agrogrid-map-armed" : ""} overflow-hidden rounded-xl border-2 border-border ${className}`}
+      className={`agrogrid-map isolate ${simulatePinArmed || armed ? "agrogrid-map-armed" : ""} ${chrome ? "overflow-hidden rounded-xl border border-border" : ""} ${className}`}
+      style={{ "--tile-filter": tiles.filter } as CSSProperties}
     >
       <SafeMapContainer bounds={bounds} ariaLabel={t("map.title")} onReady={handleReady}>
         <TileLayer
-          url={OSM_URL}
-          attribution={OSM_ATTRIBUTION}
+          key={tiles.url}
+          url={tiles.url}
+          subdomains={tiles.subdomains.length > 0 ? tiles.subdomains : "abc"}
           className="agrogrid-tiles"
           eventHandlers={{ tileerror: () => setTilesFailed(true) }}
         />
@@ -356,7 +357,7 @@ export default function MapClient({
           const marker = ring.length > 0 ? ringCentroid(ring) : DEFAULT_CENTER;
           const popup = (
             <Popup>
-              <FeederPopupBody item={item} saved={saved} onPin={onPin} onZoom={zoomToFeeder} />
+              <FeederPopupBody item={item} saved={saved} onPin={onPin} onZoom={zoomToFeeder} onDetails={onDetails} />
             </Popup>
           );
           return (
@@ -407,14 +408,16 @@ export default function MapClient({
         })}
       </SafeMapContainer>
     </div>
+    {chrome && (
+      <>
     <MapControls
-      className="absolute right-3 top-3 z-[1000]"
+      className="absolute right-3 top-3 z-(--z-map-chrome)"
       onZoomIn={() => handleRef.current?.zoomIn()}
       onZoomOut={() => handleRef.current?.zoomOut()}
       onLocate={handleLocate}
     />
     <LocateCard
-      className="absolute bottom-3 left-16 right-3 z-[1000] sm:right-auto sm:max-w-md"
+      className="absolute bottom-3 left-16 right-3 z-(--z-map-chrome) sm:right-auto sm:max-w-md"
       locating={locate.status === "locating"}
       failed={locate.denied || locate.unavailable}
       armed={armed}
@@ -425,11 +428,13 @@ export default function MapClient({
     />
     <MapSearch
       feeders={searchFeeders}
-      className="absolute left-3 right-20 top-3 z-[1000]"
+      className="absolute left-3 right-20 top-3 z-(--z-map-chrome)"
       onSelectLocal={selectLocal}
       onSelectPlace={selectPlace}
     />
-    <InfoButton className="absolute bottom-3 left-3 z-[1000]" interactionCount={interactionCount} />
+    <InfoButton className="absolute bottom-3 left-3 z-(--z-map-chrome)" interactionCount={interactionCount} />
+      </>
+    )}
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { upgradeFaultToKnown } from "@/store/substationStore";
 const inputClass =
   "min-h-12 w-full rounded border border-border bg-surface px-3 text-base text-foreground";
 const buttonClass =
-  "min-h-12 rounded-lg border-2 border-accent px-4 text-base font-semibold text-foreground";
+  "min-h-12 rounded-lg border border-primary px-4 text-base font-semibold text-foreground";
 
 /** Epoch ms from a `datetime-local` value (local time); NaN when blank or invalid. */
 function fromLocalInput(value: string): number {
@@ -77,7 +77,7 @@ export function OperatorReports() {
         </h2>
         <span
           data-testid="reports-pending-count"
-          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full bg-accent px-3 text-base font-bold text-on-accent"
+          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full bg-primary px-3 text-base font-bold text-on-primary"
           aria-label={`${pendingCount} reports on active Unknown faults`}
         >
           {pendingCount}
@@ -88,30 +88,43 @@ export function OperatorReports() {
       </p>
 
       {message !== null && (
-        <p role="status" className="font-medium text-status-active">
+        <p role="status" className="font-medium text-foreground">
           {message}
         </p>
       )}
 
       {upgradableFeeders.length > 0 && (
-        <ul className="space-y-2">
-          {upgradableFeeders.map((id) => (
-            <li
-              key={id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-border bg-surface p-3"
-            >
-              <span className="text-base">{nameOf(id)}: Unknown fault</span>
-              <button
-                type="button"
-                className={buttonClass}
-                onClick={() => open(id)}
-                aria-label={`Mark fault on ${nameOf(id)} as Known`}
+        <div role="table" aria-label="Unknown faults awaiting review" className="space-y-2">
+          <div role="rowgroup" className="sr-only">
+            <div role="row">
+              <span role="columnheader">Fault</span>
+              <span role="columnheader">Action</span>
+            </div>
+          </div>
+          <div role="rowgroup" className="space-y-2">
+            {upgradableFeeders.map((id) => (
+              <div
+                key={id}
+                role="row"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3"
               >
-                Mark as Known
-              </button>
-            </li>
-          ))}
-        </ul>
+                <span role="cell" className="text-base">
+                  {nameOf(id)}: Unknown fault
+                </span>
+                <span role="cell">
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    onClick={() => open(id)}
+                    aria-label={`Mark fault on ${nameOf(id)} as Known`}
+                  >
+                    Mark as Known
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {activeTarget !== null && (
@@ -119,7 +132,7 @@ export function OperatorReports() {
           onSubmit={onSubmit}
           noValidate
           aria-labelledby="mark-known-heading"
-          className="space-y-3 rounded-lg border-2 border-accent bg-surface p-4"
+          className="space-y-3 rounded-lg border border-primary bg-surface p-4"
         >
           <h3 id="mark-known-heading" className="text-lg font-bold">
             Mark {nameOf(activeTarget)} fault as Known
@@ -153,12 +166,12 @@ export function OperatorReports() {
             />
           </div>
           {error !== null && (
-            <p id="mark-known-error" role="alert" className="text-sm font-medium text-danger">
+            <p id="mark-known-error" role="alert" className="text-sm font-medium text-foreground">
               {error}
             </p>
           )}
           <div className="flex gap-3">
-            <button type="submit" className={`${buttonClass} bg-accent text-on-accent`}>
+            <button type="submit" className={`${buttonClass} bg-primary text-on-primary`}>
               Save as Known
             </button>
             <button type="button" className={buttonClass} onClick={close}>

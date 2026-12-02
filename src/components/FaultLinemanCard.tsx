@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ContactSheet } from "@/components/ContactSheet";
 import { LinemanIcon, MakeUpPowerIcon } from "@/components/icons";
 import { ReportDrawer } from "@/components/reports/ReportDrawer";
-import { StatusBadge } from "@/components/StatusBadge";
+import { StatusPill } from "@/components/StatusPill";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { buildTelHref } from "@/lib/tel";
@@ -18,32 +18,20 @@ export interface FaultLinemanCardProps {
   compensation?: CompensationWindow;
 }
 
-/** Fault details, make-up window and a Contact Lineman button (phone is in the sheet). */
-export function FaultLinemanCard({ feeder, fault, compensation }: FaultLinemanCardProps) {
-  const { lang, t } = useLanguage();
+export interface FaultDetailsProps {
+  fault: Fault;
+  compensation?: CompensationWindow;
+}
+
+/** Fault body without the Lineman part: category, reason and ETA (or investigation note), lost time, make-up window. */
+export function FaultDetails({ fault, compensation }: FaultDetailsProps) {
+  const { t } = useLanguage();
   const { formatTime } = useFormatTime();
-  const [contactOpen, setContactOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportSaved, setReportSaved] = useState(false);
   const known = fault.category === "KNOWN";
 
   return (
-    <section
-      aria-label={t("fault.title", { feeder: feeder.name[lang] })}
-      className="relative overflow-hidden rounded-xl border-2 border-border bg-surface py-3 pl-5 pr-4"
-    >
-      <span
-        aria-hidden="true"
-        data-testid="status-accent-bar"
-        className="absolute inset-y-0 left-0 w-2 bg-status-fault"
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xl font-bold">{t("fault.title", { feeder: feeder.name[lang] })}</h3>
-        <StatusBadge status="FAULT" />
-      </div>
-
-      <p data-testid="fault-category" className="mt-2 text-lg font-bold text-status-fault">
+    <div>
+      <p data-testid="fault-category" className="mt-2 text-lg font-bold">
         {t(known ? "fault.causeKnown" : "fault.causeUnknown")}
       </p>
 
@@ -58,14 +46,20 @@ export function FaultLinemanCard({ feeder, fault, compensation }: FaultLinemanCa
           {fault.etaMs !== undefined && (
             <div className="mt-1">
               <dt className="text-muted">{t("fault.eta")}</dt>
-              <dd data-testid="fault-eta" className="font-semibold tabular-nums">
+              <dd
+                data-testid="fault-eta"
+                className="font-semibold tabular-nums"
+              >
                 {formatTime(fault.etaMs)}
               </dd>
             </div>
           )}
         </dl>
       ) : (
-        <p data-testid="fault-investigation" className="mt-1 text-base font-semibold">
+        <p
+          data-testid="fault-investigation"
+          className="mt-1 text-base font-semibold"
+        >
           {t("fault.underInvestigation")}
         </p>
       )}
@@ -73,15 +67,52 @@ export function FaultLinemanCard({ feeder, fault, compensation }: FaultLinemanCa
       {compensation && (
         <p
           data-testid="fault-compensation"
-          className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border-2 border-status-compensation px-3 py-0.5 text-base font-semibold text-status-compensation"
+          className="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-0.5 text-base font-semibold text-foreground"
         >
           <MakeUpPowerIcon size={20} aria-hidden="true" />
           <span>{t("feeder.makeUp")}:</span>
           <span className="tabular-nums">
-            {formatTime(compensation.startMs)} - {formatTime(compensation.endMs)}
+            {formatTime(compensation.startMs)} -{" "}
+            {formatTime(compensation.endMs)}
+          </span>
+          <span className="tabular-nums text-muted">
+            (
+            {t("time.remainingFormat", {
+              h: Math.floor(fault.lostMinutes / 60),
+              m: fault.lostMinutes % 60,
+            })}
+            )
           </span>
         </p>
       )}
+    </div>
+  );
+}
+
+/** Fault details, make-up window and a Contact Lineman button (phone is in the sheet). */
+export function FaultLinemanCard({
+  feeder,
+  fault,
+  compensation,
+}: FaultLinemanCardProps) {
+  const { lang, t } = useLanguage();
+  const [contactOpen, setContactOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportSaved, setReportSaved] = useState(false);
+
+  return (
+    <section
+      aria-label={t("fault.title", { feeder: feeder.name[lang] })}
+      className="rounded-xl border border-border bg-surface p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xl font-bold">
+          {t("fault.title", { feeder: feeder.name[lang] })}
+        </h3>
+        <StatusPill status="FAULT" />
+      </div>
+
+      <FaultDetails fault={fault} compensation={compensation} />
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="inline-flex min-w-0 items-center gap-1.5 text-base">
@@ -94,7 +125,7 @@ export function FaultLinemanCard({ feeder, fault, compensation }: FaultLinemanCa
             e.stopPropagation();
             setContactOpen(true);
           }}
-          className="min-h-12 rounded-lg border-2 border-accent bg-accent px-4 text-base font-bold text-on-accent"
+          className="min-h-12 rounded-lg border border-foreground bg-primary px-4 text-base font-bold text-on-primary"
         >
           {t("contact.button")}
         </button>
@@ -108,12 +139,15 @@ export function FaultLinemanCard({ feeder, fault, compensation }: FaultLinemanCa
             setReportSaved(false);
             setReportOpen(true);
           }}
-          className="flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-danger bg-danger px-4 text-lg font-bold text-on-accent"
+          className="flex min-h-12 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-lg font-bold text-on-primary"
         >
           {t("report.button")}
         </button>
         {reportSaved && (
-          <p role="status" className="mt-2 text-base font-semibold text-status-active">
+          <p
+            role="status"
+            className="mt-2 text-base font-semibold text-foreground"
+          >
             {t("report.saved")}
           </p>
         )}

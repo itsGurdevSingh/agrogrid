@@ -26,14 +26,14 @@ function DrawerPlaceholder({ open, onClose }: NotificationDrawerSlotProps) {
     <div
       role="dialog"
       aria-label={t("notif.drawer.title")}
-      className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border-2 border-border bg-surface p-4 shadow-lg"
+      className="absolute right-0 top-full z-(--z-drawer) mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t("notif.drawer.title")}</h2>
         <button
           type="button"
           onClick={onClose}
-          className="min-h-12 min-w-12 rounded-lg border-2 border-border px-3 font-semibold"
+          className="min-h-12 min-w-12 rounded-lg border border-border px-3 font-semibold"
         >
           {t("common.close")}
         </button>
@@ -64,14 +64,14 @@ export function NotificationBell({ renderDrawer }: NotificationBellProps) {
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border-2 border-accent text-accent hover:bg-accent hover:text-background"
+        className="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-foreground text-foreground hover:bg-surface-2"
       >
         <Bell aria-hidden="true" size={28} />
         {unread > 0 && (
           <span
             data-testid="unread-badge"
             aria-hidden="true"
-            className="absolute -right-2 -top-2 inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-danger px-1.5 text-sm font-bold text-on-accent"
+            className="absolute -right-2 -top-2 inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-sm font-bold text-on-primary"
           >
             {badgeText}
           </span>

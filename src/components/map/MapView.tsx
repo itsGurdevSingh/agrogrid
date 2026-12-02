@@ -27,13 +27,12 @@ export type MapViewProps = Omit<MapProps, "items" | "watchlistIds"> & {
   watchlistIds?: ReadonlySet<string>;
 };
 
-/** Store-connected map: derives status, queue position and projected start from the shared state. */
-export function MapView({ watchlistIds, ...rest }: MapViewProps) {
+/** Display items (status, queue position, projected start) from the shared state; null until the clock is ready. */
+export function useMapItems(): MapFeederItem[] | null {
   const snapshot = useSubstation();
   const nowMs = useNow();
-  const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
 
-  const items = useMemo<MapFeederItem[] | null>(() => {
+  return useMemo<MapFeederItem[] | null>(() => {
     if (nowMs === null) return null;
     const statuses = getEffectiveStatuses(snapshot, nowMs);
     const order = getQueueOrder(snapshot, nowMs);
@@ -50,6 +49,12 @@ export function MapView({ watchlistIds, ...rest }: MapViewProps) {
       ];
     });
   }, [snapshot, nowMs]);
+}
+
+/** Store-connected map: derives status, queue position and projected start from the shared state. */
+export function MapView({ watchlistIds, ...rest }: MapViewProps) {
+  const items = useMapItems();
+  const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
 
   const saved = useMemo(
     () => watchlistIds ?? new Set<string>(watchlist),

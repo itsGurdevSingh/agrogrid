@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { FaultIcon } from "@/components/icons";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useSubstation } from "@/hooks/useSubstation";
 import { formatDateTime } from "@/lib/format-time";
@@ -62,11 +63,11 @@ export function ClockControl() {
   }
 
   return (
-    <section aria-labelledby="clock-heading" className="rounded-lg border border-border p-4">
+    <section aria-labelledby="clock-heading" className="rounded-lg border border-border bg-surface p-4">
       <h2 id="clock-heading" className="mb-1 text-xl font-bold">
         Demo clock
       </h2>
-      <p className="mb-3 text-muted" aria-live="polite">
+      <p className="mb-3 tabular-nums text-muted" aria-live="polite">
         Current mode:{" "}
         {clock.mode === "device"
           ? "Device time"
@@ -77,7 +78,7 @@ export function ClockControl() {
         type="button"
         onClick={switchToDeviceTime}
         disabled={clock.mode === "device"}
-        className="mb-4 min-h-12 min-w-12 rounded-lg border border-border px-4 py-2 font-bold disabled:opacity-50"
+        className="mb-4 min-h-12 min-w-12 rounded-lg border border-muted bg-transparent px-4 py-2 font-bold text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50"
       >
         Use device time
       </button>
@@ -89,7 +90,7 @@ export function ClockControl() {
             type="datetime-local"
             value={fixedValue}
             onChange={(e) => setFixedText(e.target.value)}
-            className="min-h-12 rounded border border-border bg-surface px-3 text-foreground"
+            className="min-h-12 rounded-lg border border-muted bg-surface-2 px-3 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -101,17 +102,20 @@ export function ClockControl() {
             step="any"
             value={speedValue}
             onChange={(e) => setSpeedText(e.target.value)}
-            className="min-h-12 rounded border border-border bg-surface px-3 text-foreground"
+            className="min-h-12 rounded-lg border border-muted bg-surface-2 px-3 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
           />
         </label>
         {error ? (
-          <p role="alert" className="font-bold text-danger">
-            {error}
+          <p role="alert" className="flex items-start gap-2 font-bold text-foreground">
+            <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0">
+              <FaultIcon size={18} />
+            </span>
+            <span>{error}</span>
           </p>
         ) : null}
         <button
           type="submit"
-          className="min-h-12 min-w-12 rounded-lg bg-accent px-4 py-2 font-bold text-on-accent"
+          className="min-h-12 min-w-12 rounded-lg bg-primary px-4 py-2 font-bold text-on-primary hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           Set fixed time
         </button>

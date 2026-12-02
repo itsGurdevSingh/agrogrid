@@ -1,7 +1,7 @@
 "use client";
 
 import { BellToggle } from "@/components/BellToggle";
-import { StatusBadge } from "@/components/StatusBadge";
+import { StatusPill } from "@/components/StatusPill";
 import { useLanguage } from "@/hooks/useLanguage";
 import { localizeNumerals } from "@/lib/clock";
 import type { FeederId } from "@/lib/types";
@@ -43,18 +43,18 @@ export function LocateCard({
     <div
       role="status"
       aria-live="polite"
-      className={`space-y-2 rounded-xl border-2 border-border bg-surface/95 p-3 text-base text-foreground shadow-lg backdrop-blur-md ${className}`}
+      className={`space-y-2 rounded-xl border border-border bg-surface/95 p-3 text-base text-foreground ${className}`}
     >
       {locating && <p className="font-semibold">{t("locate.finding")}</p>}
 
       {failed && (
         <>
-          <p className="font-semibold text-danger">{t("locate.unavailable")}</p>
+          <p className="font-semibold text-foreground">{t("locate.unavailable")}</p>
           <button
             type="button"
             onClick={onSimulate}
             aria-pressed={armed}
-            className="min-h-12 w-full rounded-lg border-2 border-accent bg-surface px-3 text-lg font-bold text-accent"
+            className="min-h-12 w-full rounded-lg border border-foreground bg-surface px-3 text-lg font-bold text-foreground"
           >
             {t("locate.simulate")}
           </button>
@@ -70,21 +70,21 @@ export function LocateCard({
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-muted">{t("locate.result.status")}:</span>
-            <StatusBadge status={result.item.status} />
+            <StatusPill status={result.item.status} />
             <span>
               <span className="text-muted">{t("locate.result.queue")}: </span>
-              <span className="font-bold">{localizeNumerals(String(result.item.queuePosition), lang)}</span>
+              <span className="font-bold tabular-nums">{localizeNumerals(String(result.item.queuePosition), lang)}</span>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {saved ? (
-              <p className="min-h-12 content-center font-bold text-accent">{t("zone.pinned")}</p>
+              <p className="min-h-12 content-center font-bold text-foreground">{t("zone.pinned")}</p>
             ) : (
               <button
                 type="button"
                 onClick={() => onPin(feeder.id)}
                 aria-label={t("zone.pin.aria", { feeder: name })}
-                className="min-h-12 min-w-12 rounded-lg border-2 border-accent bg-surface px-3 text-lg font-bold text-accent"
+                className="min-h-12 min-w-12 rounded-lg border border-foreground bg-surface px-3 text-lg font-bold text-foreground"
               >
                 {t("zone.pin")}
               </button>

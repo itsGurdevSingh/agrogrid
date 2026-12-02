@@ -44,7 +44,7 @@ export function InfoButton({ interactionCount = 0, className = "" }: InfoButtonP
         dispatch("infoPressed");
         bumpReveal();
       }}
-      className={`inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface/85 text-foreground shadow-lg backdrop-blur-md hover:bg-accent hover:text-on-accent focus-visible:outline-2 focus-visible:outline-accent ${className}`}
+      className={`inline-flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface/85 text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-foreground ${className}`}
     >
       <Icon>
         <circle cx="12" cy="12" r="9" />

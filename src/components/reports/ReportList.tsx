@@ -78,17 +78,17 @@ function ReportCard({ report, tr, lang, formatDateTimeMs, showFeederName, action
   return (
     <li
       data-testid="report-card"
-      className="flex flex-col gap-2 rounded-xl border-2 border-border bg-surface p-3"
+      className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-accent px-3 py-0.5 text-base font-bold">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground px-3 py-0.5 text-base font-bold">
           <FaultIcon size={18} aria-hidden="true" />
           {tag}
         </span>
         {meta.faultResolved && (
           <span
             data-testid="report-resolved"
-            className="inline-flex items-center rounded-full border-2 border-status-compensation px-3 py-0.5 text-base font-semibold text-status-compensation"
+            className="inline-flex items-center rounded-full border border-border px-3 py-0.5 text-base font-semibold text-foreground"
           >
             {tr("reports.resolved")}
           </span>

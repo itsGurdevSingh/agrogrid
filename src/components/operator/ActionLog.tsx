@@ -53,14 +53,14 @@ export function ActionLog() {
               {entries.map((e, i) => (
                 <tr
                   key={`${e.atMs}-${e.feederId}-${e.action}-${i}`}
-                  className={`border-b border-border ${e.overload ? "bg-accent/20" : ""}`}
+                  className={`border-b border-border ${e.overload ? "bg-surface-2" : ""}`}
                 >
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTimestamp(e.atMs)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatTimestamp(e.atMs)}</td>
                   <td className="py-2 pr-3">{e.feederId}</td>
                   <td className="py-2">
                     {actionLabel(e.action)}
                     {e.overload ? (
-                      <span className="ml-2 rounded bg-accent px-2 py-0.5 text-sm font-bold text-on-accent">
+                      <span className="ml-2 rounded bg-primary px-2 py-0.5 text-sm font-bold text-on-primary">
                         OVERLOAD OVERRIDE
                       </span>
                     ) : null}

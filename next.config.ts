@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
+import { LEGACY_ROUTES } from "./src/lib/routes";
+
 const nextConfig: NextConfig = {
   /* config options here */
+  async redirects() {
+    return LEGACY_ROUTES.map((source) => ({
+      source,
+      destination: "/",
+      permanent: false,
+    }));
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

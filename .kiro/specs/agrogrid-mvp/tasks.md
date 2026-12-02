@@ -756,14 +756,250 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
 - [x] 33. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [-] 34. Final verification and commit
+- [x] 34. Final verification and commit
   - Run `npx tsc --noEmit`, `npx eslint src`, and `npm run build`, and fix any failure until all three pass
   - Stage `.kiro/` together with the code changes and commit with a Conventional Commit message in the imperative mood and under 60 characters, for example `feat: add dashboard, settings, map search, reports`
   - Do not stage `.env*` files
   - _Requirements: 17.5_
 
+- [x] 35. Monochrome design tokens (Requirements 16, 23, 33)
+  - [x] 35.1 Rewrite the token layer in `src/app/globals.css`
+    - Read the Tailwind v4 / Next.js CSS guides in `node_modules/next/dist/docs/` first
+    - Define the Monochrome_Tokens exactly as in the design token table under `:root[data-theme="night"]` and `:root[data-theme="day"]`, including new `--surface-2`, `--subtle`, `--primary`, `--on-primary`, `--dot-active|fault|compensation|queued`
+    - Extend the `@theme inline` block with `--color-surface-2`, `--color-subtle`, `--color-primary`, `--color-on-primary`, `--color-dot-*`
+    - Add temporary compatibility aliases (`--accent`, `--on-accent`, `--danger`, `--status-*`) pointing at the new tokens
+    - Add the z-index variables `--z-map-chrome` 10, `--z-chrome` 30, `--z-drawer` 40, `--z-sheet` 50, `--z-toast` 60
+    - Set `:focus-visible` to a 2px `--foreground` outline, make borders 1px solid, and remove drawer/sheet shadows
+    - Keep `.agrogrid-tiles { filter: var(--tile-filter) }`, hide `.leaflet-control-attribution`, and replace the blue You_Marker colors and zone/popup/tooltip colors with token variables
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.9, 23.1, 23.2, 23.3, 23.4, 24.1, 33.1, 33.2, 33.3, 33.4, 33.5_
+
+- [x] 36. Pure helpers: tile source, legacy routes, zone bounds, summary (Requirements 19, 35, 39)
+  - [x] 36.1 Implement `src/lib/tile-source.ts`
+    - Export `Theme`, `TileSource`, and `tileSource(theme, cartoKey)` per the design: CARTO `dark_all`/`light_all` with the trimmed, URL-encoded key when the key is non-blank, otherwise OpenStreetMap with `grayscale(1)` (day) or `grayscale(1) invert(1)` (night)
+    - No React or browser imports; never throws
+    - _Requirements: 35.3, 35.4, 35.5_
+
+  - [ ]* 36.2 Write property test for the CARTO branch
+    - **Property 54: Tile source selects CARTO when a key is present, matching the theme**
+    - **Validates: Requirements 35.4**
+
+  - [ ]* 36.3 Write property test for the OpenStreetMap fallback
+    - **Property 55: Tile source falls back to OpenStreetMap when no key is present, with theme-correct filter**
+    - **Validates: Requirements 35.5**
+
+  - [x] 36.4 Implement `src/lib/routes.ts`
+    - Export `LEGACY_ROUTES = ['/feeders', '/my-feeders', '/fairness']` and `resolveLegacyRoute(path)` returning `'/'` or `null` after stripping a trailing slash, query string, and hash
+    - _Requirements: 18.9, 35.12, 39.5_
+
+  - [ ]* 36.5 Write property test for legacy route resolution
+    - **Property 56: Legacy route resolution is normalization-stable and exhaustive**
+    - **Validates: Requirements 18.9, 35.12, 39.5**
+
+  - [x] 36.6 Add `zoneBounds` and `resolveMapTap` to `src/lib/geo.ts`
+    - Export `zoneBounds(feeder)` returning the smallest axis-aligned box containing every boundary ring coordinate; replace the private `ringBounds` helper in `MapClient.tsx` with an import
+    - Move `resolveMapTap` from `PinTools.tsx` into `geo.ts` unchanged and update its importers
+    - _Requirements: 27.4, 35.9_
+
+  - [ ]* 36.7 Write property test for zone bounds
+    - **Property 57: Zone bounds contain every boundary point of the feeder**
+    - **Validates: Requirements 35.9**
+
+  - [x] 36.8 Extend `summarize` in `src/lib/summary.ts`
+    - Add `activeFeederId?: FeederId`, the first feeder in queue order whose status is ACTIVE; keep existing fields and the `next` rule unchanged
+    - _Requirements: 19.2, 19.3, 19.4, 19.5_
+
+  - [ ]* 36.9 Write unit tests for `summarize` and `tileSource`/`resolveLegacyRoute` examples
+    - Cover no active feeder, no next feeder, blank/whitespace keys, and each legacy route with trailing slash and query
+    - _Requirements: 19.3, 19.4, 35.5, 18.9_
+
+- [x] 37. Shared accessibility hooks (Requirements 28, 29, 34)
+  - [x] 37.1 Extract `src/hooks/useModalA11y.ts`
+    - Implement `useModalA11y({ open, onClose, containerRef, returnFocusRef })` with Tab focus trap, Escape, outside-tap close, focus return, and body scroll lock
+    - Refactor `ContactSheet.tsx` and `ReportDrawer.tsx` to use it with no behavior change
+    - _Requirements: 28.8, 28.9, 34.7, 34.8_
+
+  - [x] 37.2 Extract `src/hooks/useCopyNumber.ts`
+    - Implement `useCopyNumber(phone)` with clipboard copy, a "Copied" state shown at least 2 seconds, and a manual-copy fallback; refactor `ContactSheet.tsx` to use it
+    - _Requirements: 28.5, 28.6, 34.5_
+
+- [x] 38. Translation keys (Requirements 15, 18, 19, 34, 35)
+  - [x] 38.1 Append translation keys to `src/lib/translate.ts`
+    - Append English and non-empty Punjabi values for: `nav.overview`, `nav.map`, `shell.substation`, `shell.backToOverview`, mobile page-title keys, `kpi.*`, `overview.saved`, `overview.all`, `overview.emptyHint`, `drawer.fairness`, `drawer.fault.none`, `drawer.close`, `map.title`, `map.feederStrip`, `map.details`, `map.credit.osmCarto` (identical in both languages), `settings.theme.dark`, `settings.theme.light`
+    - Append only; removal of obsolete keys happens in task 46.2
+    - _Requirements: 15.3, 15.4, 18.3, 19.2, 34.3, 35.7, 38.4_
+
+- [x] 39. StatusPill (Requirements 16, 23)
+  - [x] 39.1 Create `src/components/StatusPill.tsx`
+    - Pill with an 8px `bg-dot-*` dot (`aria-hidden`), the existing status icon, and the translated label, using `border border-border bg-surface-2` and `h-8`
+    - Turn `StatusBadge.tsx` into a re-export of `StatusPill` during migration
+    - _Requirements: 16.7, 16.8, 23.5_
+
+  - [ ]* 39.2 Write unit tests for StatusPill
+    - Assert dot class, icon, and label for each of the four statuses so status never relies on color alone
+    - _Requirements: 16.7, 16.8_
+
+- [x] 40. App shell: Sidebar, top bar, bottom bar (Requirements 18, 37)
+  - [x] 40.1 Create `nav-items.ts` and `Sidebar.tsx` under `src/components/shell/`
+    - `NAV_ITEMS` with four entries (Overview `/`, Live Map `/map`, Operator `/operator`, Settings `/settings`), `SIDEBAR_WIDTH_PX = 240`, `TOP_BAR_HEIGHT_PX = 56`, `BOTTOM_BAR_HEIGHT_PX = 64`; keep `isActivePath`
+    - `Sidebar` is `hidden md:flex fixed inset-y-0 left-0 w-60`, with the substation name and Notification Bell in the header, 48px entries, `aria-current="page"`, and an active highlight using `bg-surface-2` plus a 2px left bar
+    - _Requirements: 18.1, 18.3, 18.4, 18.5, 18.6, 18.7, 37.1, 37.4_
+
+  - [x] 40.2 Create `MobileTopBar.tsx` and update `BottomBar.tsx`
+    - `MobileTopBar`: `md:hidden fixed inset-x-0 top-0 h-14 border-b`, page title from a pathname lookup, Notification Bell with Unread_Badge
+    - `BottomBar`: `md:hidden h-16`, four 48px entries from `NAV_ITEMS`
+    - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.6, 37.2, 37.4_
+
+  - [x] 40.3 Wire the shell in `AppShell.tsx` and `layout.tsx`
+    - Render Sidebar, MobileTopBar, and BottomBar; add `md:pl-60`, workspace `mx-auto max-w-6xl px-6 py-6`, mobile `pt-14` and bottom padding of 4rem plus the safe-area inset
+    - Skip the shell for `/operator`; delete `NavRail.tsx` and `AppHeader.tsx` and fix their imports
+    - _Requirements: 18.1, 18.2, 18.8, 18.10, 37.3_
+
+  - [ ]* 40.4 Write unit tests for the shell
+    - Assert exactly four entries in Sidebar and BottomBar, `aria-current`, 48px target classes, and the top bar bell
+    - _Requirements: 18.3, 18.4, 18.5, 37.2, 37.4_
+
+- [x] 41. KPI strip (Requirement 19)
+  - [x] 41.1 Create `KpiCard.tsx` and `KpiStrip.tsx` under `src/components/dashboard/`
+    - `grid grid-cols-3 gap-4` of three `h-28` cards (Active Feeder with StatusPill or "no feeder running", Next in Queue with countdown, System Status with fault and make-up counts) driven by `summarize` and `useNow`
+    - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.11_
+
+  - [ ]* 41.2 Write unit tests for KpiStrip
+    - Cover the no-active and no-next cases and the three-column class
+    - _Requirements: 19.2, 19.3, 19.4_
+
+- [x] 42. Uniform FeederCard (Requirements 9, 19, 27, 28)
+  - [x] 42.1 Rebuild `src/components/FeederCard.tsx` as a fixed three-row card
+    - Root `rounded-lg border border-border bg-surface p-4 h-[11rem]` with the three rows from the design (name and Transformer label, StatusPill, Pin, Bell; block window and countdown or Make-up power badge; `Turn n · name` or fault summary, Details, Contact Lineman)
+    - Remove `onZoom` and the in-card `ReportDrawer`, never show the phone number, truncate long Punjabi text, use `tabular-nums` for times
+    - Update all call sites to drop `onZoom`
+    - _Requirements: 9.9, 19.8, 19.9, 19.10, 19.12, 27.5, 27.7, 27.8, 28.1_
+
+  - [ ]* 42.2 Write unit tests for FeederCard
+    - Assert the three rows for each status, no phone number, Details calling `onSelect`, and the Contact Lineman sheet
+    - _Requirements: 9.9, 19.8, 19.9, 19.12_
+
+- [x] 43. Overview at `/` (Requirements 4, 19)
+  - [x] 43.1 Rename `DashboardScreen.tsx` to `OverviewScreen.tsx` and rebuild it
+    - Render `KpiStrip`, the "My Saved Feeders" section only when the Watchlist is non-empty, and "All Substation Feeders", both as `grid grid-cols-1 md:grid-cols-2 gap-4` from one rows array in Queue_Order
+    - Show the empty-watchlist hint under All Substation Feeders; keep `selectedId` in component state; update `src/app/page.tsx`
+    - Delete `SummaryRow.tsx` and `SummaryTile.tsx` once unused
+    - _Requirements: 4.15, 19.1, 19.6, 19.7, 19.10, 19.11_
+
+- [x] 44. Feeder detail drawer (Requirements 7, 9, 28, 29, 31, 34)
+  - [x] 44.1 Create `src/components/dashboard/FairnessWeek.tsx`
+    - Extract the table-cell markup from `FairnessScreen.tsx` and render the 7-day row for one feeder from `fairnessSchedule`, with day/night/idle icon and text and today marked by text
+    - _Requirements: 7.1, 7.2, 34.3_
+
+  - [x] 44.2 Split `FaultDetails` out of `FaultLinemanCard.tsx`
+    - Export `FaultDetails` (category, reason and ETA or "under investigation", lost minutes, Make-up power) and have `FaultLinemanCard` compose it plus the Lineman block
+    - _Requirements: 9.2, 9.3, 9.4, 9.8, 34.4_
+
+  - [x] 44.3 Create `FeederDetailDrawer.tsx`
+    - Portal drawer using `useModalA11y` and `z-(--z-drawer)`: full-screen below `md`, right-anchored `md:max-w-md` above, no URL change
+    - Contains header with StatusPill and close, `FairnessWeek`, `FaultDetails` or a "no fault" line, a Lineman contact card (name, Copy Number via `useCopyNumber`, Call Lineman via `telHref`), the Report field issue button while in FAULT opening `ReportDrawer` at `--z-sheet`, and `ReportList`
+    - Render every time through `useFormatTime`
+    - _Requirements: 28.4, 28.7, 29.1, 29.2, 31.1, 31.3, 34.1, 34.2, 34.3, 34.4, 34.5, 34.6, 34.7, 34.8, 34.9, 34.10_
+
+  - [x] 44.4 Wire the drawer into `OverviewScreen.tsx`
+    - Open on card activation or Details, store the opener ref for focus return, and drop the `DetailStage` usage
+    - _Requirements: 19.10, 34.2, 34.8_
+
+  - [ ]* 44.5 Write unit tests for the drawer
+    - Cover open without URL change, focus trap, Escape/outside/close returning focus, fairness row, fault branches, contact actions, and reports feed
+    - _Requirements: 34.2, 34.3, 34.4, 34.5, 34.6, 34.7, 34.8_
+
+- [x] 45. Live Map route (Requirements 24-27, 35)
+  - [x] 45.1 Update `MapClient.tsx`, `FeederPopupBody.tsx`, and `types.ts` for the new tile source and popup
+    - Use `tileSource(theme, process.env.NEXT_PUBLIC_CARTO_KEY)`, key the `TileLayer` by URL, set `--tile-filter` on the container, remove the OSM attribution string, and accept `onDetails`
+    - Popup shows name, StatusPill, queue position, start time, Pin, Bell, and a Details button; zone strokes use `--dot-*` and saved/selected strokes use `--foreground`
+    - _Requirements: 24.1, 27.1, 27.2, 27.9, 35.3, 35.4, 35.5, 35.10_
+
+  - [x] 45.2 Create `MapCredit.tsx` and `FeederStrip.tsx` under `src/components/map/`
+    - `MapCredit`: always-visible "© OpenStreetMap © CARTO" with both links opening in a new context, or the existing collapsible credit and Info_Button when `creditCollapsible`, staying mounted during tile fallback
+    - `FeederStrip`: 48px buttons in queue order with dot, icon, and label, horizontal at the bottom below `md` and vertical on the side at `md`, calling `fitBounds` with `zoneBounds`
+    - _Requirements: 24.4, 24.5, 24.6, 24.7, 24.8, 24.9, 24.10, 35.6, 35.8, 35.9_
+
+  - [x] 45.3 Create `src/app/map/page.tsx` and `MapScreen.tsx`
+    - Read the Next.js docs for `next/dynamic` in Client Components first
+    - Contained viewport `relative isolate h-[calc(100vh-7.5rem)] overflow-hidden rounded-lg border border-border`, overlays at `z-(--z-map-chrome)`
+    - Move the existing MapSearch, Locate Me, Simulate field pin, LocateCard, YouMarker, and pin wiring from `FeedersBoard.tsx`/`MyFeedersScreen.tsx` into `MapScreen`, add `FeederStrip` and `MapCredit`, and open `FeederDetailDrawer` from popup Details
+    - _Requirements: 4.2, 4.3, 4.4, 4.5, 25.1, 25.3, 26.1, 26.8, 35.1, 35.2, 35.7, 35.8, 35.9, 35.10, 35.11_
+
+  - [ ]* 45.4 Write unit tests for the Live_Map screen
+    - Cover credit variants for CARTO and OSM, FeederStrip calling `fitBounds`, popup Details opening the drawer, and the contained viewport classes
+    - _Requirements: 24.4, 24.5, 35.2, 35.9, 35.10_
+
+- [x] 46. Redirects and removal of obsolete screens (Requirements 18, 35, 39)
+  - [x] 46.1 Add redirects in `next.config.ts`
+    - Read the `redirects` reference in `node_modules/next/dist/docs/`; build `redirects()` from `LEGACY_ROUTES` (relative import) with `destination: '/'` and `permanent: false`
+    - If unsupported, fall back to per-route pages calling `redirect('/')`
+    - _Requirements: 18.9, 35.12, 39.5_
+
+  - [x] 46.2 Delete obsolete screens and components after their content has moved
+    - Confirm Overview, the drawer, and `/map` cover the former content, then delete `src/app/feeders/*`, `src/app/my-feeders/*`, `src/app/fairness/*`, `PinTools.tsx`, `ZoomToFeederButton.tsx`, `DetailStage.tsx`, `StatusBadge.tsx` (migrating remaining imports to `StatusPill`), and tests that target them
+    - Remove obsolete translation keys (`nav.dashboard`, `nav.allFeeders`, `nav.myFeeders`, `nav.fairness`, `dashboard.*`, `summary.*`) and keep the key-completeness test passing
+    - _Requirements: 18.9, 39.5_
+
+- [x] 47. Operator panel layout (Requirements 33, 36)
+  - [x] 47.1 Convert `PowerControls.tsx` to a monochrome table
+    - Rows with feeder name, StatusPill, and a 48px "Switch on/off" button with `border-muted`; Overload_Warning as a bordered `bg-surface-2` panel with fault icon and heading
+    - _Requirements: 36.1, 36.2, 36.7_
+
+  - [x] 47.2 Restyle `FaultForm.tsx`, `RotateShift.tsx`, `ClockControl.tsx`, and `ResetControl.tsx`
+    - Hairline cards and sections with `bg-surface` and `border-border`, inputs `bg-surface-2 border-muted`, validation messages with icon and `role="alert"`, no colored backgrounds
+    - _Requirements: 36.3, 36.4, 33.6_
+
+  - [x] 47.3 Convert `ActionLog.tsx` to a table and add table roles to `OperatorReports.tsx`
+    - Timestamps through `useFormatTime` with `tabular-nums`; reports use `role="table"`, `role="row"`, `role="cell"` with the Mark as Known action in each row
+    - _Requirements: 36.5, 36.6_
+
+  - [x] 47.4 Add the back link in `OperatorGate.tsx` and tidy `operator/page.tsx`
+    - Add a "Back to Overview" link, keep `grid gap-6 lg:grid-cols-2 lg:items-start`, and keep text English-only
+    - _Requirements: 15.10, 36.4, 33.6_
+
+- [x] 48. Settings segmented layout (Requirements 21, 38)
+  - [x] 48.1 Create `src/components/SegmentedControl.tsx`
+    - `role="radiogroup"` with `role="radio"` buttons, `aria-checked`, arrow-key roving, 48px height; selected uses `bg-primary text-on-primary` plus a check icon, unselected uses `bg-surface border-muted`
+    - _Requirements: 38.5_
+
+  - [x] 48.2 Rebuild `SettingsScreen.tsx` with segmented controls
+    - Container `mx-auto w-full max-w-xl`; Time_Format (12h default, 24h), Language (English, ਪੰਜਾਬੀ), Theme (Dark, Light) writing through `setPreference`; no Demo_Clock control
+    - _Requirements: 21.2, 21.3, 21.4, 21.5, 21.14, 38.1, 38.2, 38.3, 38.4_
+
+  - [ ]* 48.3 Write unit tests for SegmentedControl and Settings
+    - Cover keyboard roving, `aria-checked`, selection not relying on color, and each control calling `setPreference`
+    - _Requirements: 38.2, 38.3, 38.4, 38.5_
+
+- [x] 49. Token hygiene sweep (Requirements 16, 33)
+  - [x] 49.1 Sweep farmer components and pages
+    - In `src/components` (except operator) and `src/app` (except operator), replace `bg-status-*`, `text-status-*`, `border-status-*`, `bg-danger`, `border-danger`, hardcoded hex or rgb colors (except the four dot colors), gradients, `shadow-*`, and `border-2` card borders with tokens; ensure every clock, window, queue number, and countdown has `tabular-nums`
+    - _Requirements: 16.2, 16.9, 33.4_
+
+  - [x] 49.2 Sweep operator components and page
+    - Apply the same replacements under `src/components/operator` and `src/app/operator`
+    - _Requirements: 33.4, 33.6, 36.7_
+
+  - [x] 49.3 Add the token-hygiene test
+    - Create `src/lib/__tests__/token-hygiene.test.ts` that reads `src/**/*.tsx` and fails on `bg-status-`, `text-status-`, `border-status-`, `bg-danger`, `border-danger`, `gradient`, `shadow-`, or hex colors outside `globals.css`
+    - _Requirements: 16.2, 33.4_
+
+  - [x] 49.4 Remove the compatibility aliases from `globals.css`
+    - Delete `--accent`, `--on-accent`, `--danger`, and `--status-*` aliases and confirm `npx tsc --noEmit` and the hygiene test still pass
+    - _Requirements: 33.4_
+
+- [x] 50. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [-] 51. Final verification and commit
+  - Run `npx tsc --noEmit`, `npx eslint src`, and `npm run build`, and fix failures until all pass
+  - Smoke check routes `/`, `/map`, `/settings`, `/operator` and redirects `/feeders`, `/my-feeders`, `/fairness` to `/` (use `next start` in the background and `Invoke-WebRequest`, then stop it)
+  - Check layouts at 1280px and 390px: use a headless browser only if one is already installed; otherwise inspect the CSS classes (`max-w-6xl`, `md:pl-60`, `grid-cols-1 md:grid-cols-2`, mobile bar paddings) and report that it was an inspection
+  - Stage `.kiro/` together with the code changes, never `.env*`, and commit with `refactor(ui): apply minimal monochrome design system and uniform layout`
+  - _Requirements: 39.1, 39.2, 39.3, 39.4, 39.5_
+
 ## Notes
 
+- Tasks 35-51 cover Requirements 33-39 and the design's "Architecture additions (Requirements 33-39)"; Properties 54-57 map to sub-tasks 36.2, 36.3, 36.5, and 36.7
 - Tasks 16-34 cover Requirements 18-32; Properties 36-53 each map to exactly one optional sub-task (Properties 42 and 44 sit under task 27)
 - Tasks marked with `*` are optional and can be skipped for faster MVP
 - Each task references specific requirements for traceability
@@ -813,7 +1049,19 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 33, "tasks": ["31.4", "31.6", "32.2"] },
     { "id": 34, "tasks": ["31.5", "31.7", "31.8", "31.9", "32.4"] },
     { "id": 35, "tasks": ["33"] },
-    { "id": 36, "tasks": ["34"] }
+    { "id": 36, "tasks": ["34"] },
+    { "id": 37, "tasks": ["35.1", "36.1", "36.4", "36.6", "36.8", "38.1"] },
+    { "id": 38, "tasks": ["36.2", "36.3", "36.5", "36.7", "36.9", "37.1", "39.1", "48.1"] },
+    { "id": 39, "tasks": ["37.2", "39.2", "40.1", "41.1", "44.1", "44.2", "45.1", "45.2", "47.1", "48.2"] },
+    { "id": 40, "tasks": ["40.2", "41.2", "42.1", "44.3", "47.2", "47.3", "47.4", "48.3"] },
+    { "id": 41, "tasks": ["40.3", "42.2", "43.1", "45.3"] },
+    { "id": 42, "tasks": ["40.4", "44.4", "45.4"] },
+    { "id": 43, "tasks": ["44.5", "46.1"] },
+    { "id": 44, "tasks": ["46.2"] },
+    { "id": 45, "tasks": ["49.1", "49.2"] },
+    { "id": 46, "tasks": ["49.3", "49.4"] },
+    { "id": 47, "tasks": ["50"] },
+    { "id": 48, "tasks": ["51"] }
   ]
 }
 ```
