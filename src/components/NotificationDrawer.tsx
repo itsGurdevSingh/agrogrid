@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAlerts } from "@/hooks/useAlerts";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
 import { sortedReverseChronological } from "@/lib/alerts";
@@ -21,6 +22,7 @@ import { DRAWER_PANEL_CLASS, type NotificationDrawerSlotProps } from "./Notifica
  * Requirements: 6.5, 6.9, 6.10, 6.11, 6.12, 6.13, 6.16
  */
 export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProps) {
+  const substationId = useSubstationId();
   const { alerts, unread } = useAlerts();
   const { lang, t } = useLanguage();
   const { formatTime } = useFormatTime();
@@ -28,8 +30,8 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
 
   // Opening the drawer marks all alerts read (also covers alerts arriving while open).
   useEffect(() => {
-    if (open && unread > 0) markAllRead();
-  }, [open, unread]);
+    if (open && unread > 0) markAllRead(substationId);
+  }, [open, unread, substationId]);
 
   if (!open) return null;
 
@@ -100,7 +102,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
           </ul>
           <button
             type="button"
-            onClick={clearAlerts}
+            onClick={() => clearAlerts(substationId)}
             className="mt-3 min-h-12 w-full rounded-lg border border-foreground px-3 font-semibold text-foreground"
           >
             {t("notif.clear")}

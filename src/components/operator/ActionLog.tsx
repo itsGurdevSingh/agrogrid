@@ -1,5 +1,6 @@
 "use client";
 
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { formatDateTime } from "@/lib/format-time";
@@ -25,7 +26,8 @@ function actionLabel(action: string): string {
 
 /** Operator action log, newest first (Req 11.8). */
 export function ActionLog() {
-  const { state } = useSubstation();
+  const substationId = useSubstationId();
+  const { state } = useSubstation(substationId);
   const { timeFormat } = useFormatTime();
   // Operator text is English-only, so the language is forced to 'en'; the time format follows the preference.
   const formatTimestamp = (ms: number): string =>

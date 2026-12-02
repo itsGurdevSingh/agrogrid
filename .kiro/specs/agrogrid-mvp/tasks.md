@@ -1041,8 +1041,357 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Re-check at 320px, 390px, 768px and 1280px with screenshots outside the repo, run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): add breathing room and fit popups on mobile` (`git add -A`, no `.env*`)
   - _Requirements: 16.7, 39.3_
 
+- [x] 59. Multi-substation seed data and identifiers (Requirement 40)
+  - [x] 59.1 Add substation types and restructure the seed
+    - In `src/lib/types.ts` add `DemoSubstation`, `SeedVillage`, and `AreaSelection` per the design
+    - In `src/lib/seed.ts` add `SEED_SUBSTATIONS` (at least three: Ludhiana, Jagraon, Samrala areas; each with name, district, coord, PIN_Codes, at least two Villages, four Feeders, own rotation, own demo clock, own Lineman records), `DEFAULT_SUBSTATION_ID`, `getSubstation`, and `loadSubstationSeed(id)`
+    - Prefix every Feeder, Landmark, and Transformer id with its substation id (`${substationId}-F1` and so on); the default substation keeps the earlier seed data unchanged apart from the prefix
+    - Include one PIN_Code served by two substations and one served by exactly one
+    - Add a cross-substation uniqueness pass that returns an error naming the duplicated id and every affected substation
+    - Keep temporary compatibility exports (`SEED_FEEDERS`, `SEED_ROTATION`, `SEED_DEMO_CLOCK`, `loadSeed`) aliased to the default substation so the app still compiles; they are removed in task 76
+    - _Requirements: 40.1, 40.2, 40.3, 40.4, 40.5, 40.6, 40.7, 40.9, 40.10_
+
+  - [x] 59.2 Fix existing tests and fixtures broken by prefixed ids
+    - Update existing test files and `src/lib/__testing__/arbitraries.ts` that hard-code `F1`-`F4` or import the old seed constants so `npm test` passes again
+    - Do not change test intent
+    - _Requirements: 40.7_
+
+  - [x] 59.3 Write new fast-check arbitraries for area and substations
+    - Create `src/lib/__testing__/arbitraries-area.ts` with generators for `DemoSubstation` (with controllable id-collision injection), PIN_Code strings mixing ASCII and Gurmukhi digits and whitespace, India-Post-shaped response bodies (well-formed and malformed), `PinLookupResult`, coordinate pairs, partial or malformed `AreaSelection` objects, and status/compensation/fault combinations for summaries and rows
+    - _Requirements: 52.2, 52.3, 52.4, 52.5_
+
+  - [ ]* 59.4 Write property test for substation serialization round trip
+    - **Property 58: Demo_Substation serialization round trip**
+    - **Validates: Requirements 40.11**
+
+  - [ ]* 59.5 Write property test for duplicate feeder ids
+    - **Property 59: Duplicate feeder ids across Demo_Substations are detected**
+    - **Validates: Requirements 40.10**
+
+  - [ ]* 59.6 Write unit tests for the multi-substation seed
+    - Every substation has exactly four feeders, all ids are unique and prefixed, and each rotation satisfies the daily-bijection and four-day fairness rules
+    - _Requirements: 52.7, 40.4, 40.5_
+
+- [x] 60. Legacy feeder id migration (Requirement 40)
+  - [x] 60.1 Implement `src/lib/migrate.ts`
+    - Export `migrateLegacyFeederId(id)` mapping `F1`-`F4` to the default-substation prefixed ids and returning every other string unchanged; pure and total
+    - _Requirements: 40.8_
+
+  - [x] 60.2 Write unit tests for migration
+    - Cover `F1`-`F4`, already-prefixed ids, unknown ids, the empty string, and applying the function twice
+    - _Requirements: 40.8, 52.1_
+
+  - [ ]* 60.3 Write property test for migration
+    - **Property 70: Legacy feeder id migration is total and idempotent**
+    - **Validates: Requirements 40.8**
+
+- [x] 61. PIN_Code pure library (Requirements 43, 44)
+  - [x] 61.1 Implement `src/lib/pincode.ts`
+    - Export `toAsciiDigits`, `normalizePinCode`, `validatePinCode`, `PinLookupResult`, `parsePinLookupResponse`, `serializePinLookupResult`, and `parsePinLookupResult`
+    - The parser reads only post office name, district, and state, de-duplicates names, and returns null for error, "no records", and malformed bodies without throwing
+    - _Requirements: 43.2, 43.3, 43.4, 44.3, 44.4, 44.14_
+
+  - [x] 61.2 Write unit tests for PIN_Code parsing and validation
+    - Cover Gurmukhi numerals, spaces, leading zero, wrong length, and the India Post success, error, "no records", and malformed response shapes, plus the serializer round trip on a fixed example
+    - _Requirements: 52.1, 52.6_
+
+  - [ ]* 61.3 Write property test for PIN_Code normalization
+    - **Property 60: PIN_Code normalization is idempotent and numeral-system independent**
+    - **Validates: Requirements 43.3, 52.2**
+
+  - [ ]* 61.4 Write property test for PIN_Code validity
+    - **Property 61: PIN_Code validity is exactly six digits not starting with zero**
+    - **Validates: Requirements 43.4, 52.3**
+
+  - [ ]* 61.5 Write property test for response parsing
+    - **Property 63: PIN lookup response parsing accepts only well-formed success shapes**
+    - **Validates: Requirements 44.3, 44.4, 52.6**
+
+  - [ ]* 61.6 Write property test for PIN_Lookup_Result round trip
+    - **Property 64: PIN lookup result round trip**
+    - **Validates: Requirements 44.14, 52.5**
+
+- [x] 62. Area_Selection pure library (Requirement 47)
+  - [x] 62.1 Implement `src/lib/area.ts`
+    - Export `sanitizeAreaSelection`, `serializeAreaSelection`, and `parseAreaSelection`; an unknown or missing substation yields null, a known substation with invalid fields keeps the substation and drops only the invalid fields; never throws
+    - _Requirements: 47.3, 47.4, 47.6_
+
+  - [ ]* 62.2 Write property test for Area_Selection sanitization
+    - **Property 68: Area_Selection sanitization keeps a known substation and drops only invalid fields**
+    - **Validates: Requirements 47.3, 47.4**
+
+  - [ ]* 62.3 Write property test for Area_Selection round trip
+    - **Property 69: Area_Selection round trip**
+    - **Validates: Requirements 47.6**
+
+- [x] 63. Substation ranking pure library (Requirement 45)
+  - [x] 63.1 Implement `src/lib/substation-rank.ts`
+    - Export `distanceKm` (haversine), `matchingSubstations` (village first, then PIN_Code), and `rankSubstations` (nearest first with a reference position, Seed_Data order otherwise)
+    - _Requirements: 45.1, 45.2, 45.4, 45.5, 45.7, 45.12_
+
+  - [x] 63.2 Write unit tests for ranking
+    - Cover nearest-first order, Seed_Data order without a position, village and PIN_Code matching, no match, a PIN_Code shared by two substations, distance symmetry, and zero distance
+    - _Requirements: 52.1, 52.4_
+
+  - [ ]* 63.3 Write property test for ranking
+    - **Property 66: Ranked substation list is a permutation with non-decreasing, symmetric distances**
+    - **Validates: Requirements 45.4, 45.7, 45.12, 52.4**
+
+  - [ ]* 63.4 Write property test for matching substations
+    - **Property 67: Matching substations reflect village-first, then PIN_Code, membership**
+    - **Validates: Requirements 45.1, 45.2**
+
+- [x] 64. Search, summary, and Feeder_Row pure extensions (Requirements 43, 49, 50)
+  - [x] 64.1 Add `searchVillages` and `VillageHit` to `src/lib/search.ts`
+    - Match village names in English and Punjabi, ignoring case, across all substations; return name, PIN_Code, and serving substation ids; return nothing for empty text; leave existing exports unchanged
+    - _Requirements: 43.8, 43.9_
+
+  - [ ]* 64.2 Write property test for village search
+    - **Property 62: Village search matches the owning substation set**
+    - **Validates: Requirements 43.8**
+
+  - [x] 64.3 Add `nowSummary` and `NowSummary` to `src/lib/summary.ts`
+    - Active list with remaining minutes, next feeder with time until start, fault count, and pending make-up count; keep `summarize` unchanged
+    - _Requirements: 49.5, 49.6, 49.7_
+
+  - [x] 64.4 Implement `src/lib/feeder-row.ts`
+    - Export `TimeChip`, `FeederRowData`, and `deriveFeederRow`; the output never carries Lineman or Transformer data
+    - _Requirements: 50.2, 50.3, 50.4, 50.5, 50.6, 50.7_
+
+  - [ ]* 64.5 Write property test for the Now_Summary active list
+    - **Property 71: Now_Summary active list matches ACTIVE/COMPENSATION feeders with correct remaining time**
+    - **Validates: Requirements 49.5, 49.7**
+
+  - [ ]* 64.6 Write property test for the Now_Summary next feeder
+    - **Property 72: Now_Summary next feeder is the first queued feeder in Queue_Order**
+    - **Validates: Requirements 49.6**
+
+  - [ ]* 64.7 Write property test for the Feeder_Row time chip
+    - **Property 73: Feeder_Row time chip matches status**
+    - **Validates: Requirements 50.3, 50.4, 50.5, 50.6, 50.7**
+
+  - [ ]* 64.8 Write unit tests for `deriveFeederRow`
+    - Assert no output contains a Lineman name, Lineman phone, or Transformer_ID, and cover rest day, fault, make-up badge, and compensation cases
+    - _Requirements: 52.1, 52.8_
+
+- [x] 65. PIN lookup service (Requirement 44)
+  - [x] 65.1 Implement `src/services/pincode.ts`
+    - `createPinLookupClient({ fetch, now, timeoutMs, storage })` with one GET per uncached valid PIN_Code, an 8-second abort, a cache under `agrogrid.pincode.v1.<pin>` read through the pure parser, in-progress de-duplication, Seed_Data fallback, and `not-found`; never rejects; sends only the PIN_Code
+    - _Requirements: 44.1, 44.2, 44.5, 44.6, 44.7, 44.8, 44.9, 44.10, 44.11, 44.12_
+
+  - [ ]* 65.2 Write unit tests for the PIN lookup client
+    - Use an injected fetch for timeout, network failure, error response, cache hit with no request, malformed cache entry, in-progress, and seed fallback
+    - _Requirements: 52.6_
+
+  - [ ]* 65.3 Write property test for cached lookups
+    - **Property 65: Cached PIN lookup never re-fetches**
+    - **Validates: Requirements 44.6, 52.6**
+
+- [x] 66. Area store (Requirement 47)
+  - [x] 66.1 Implement `src/store/areaStore.ts`
+    - Follow the `persistedStore` / `preferencesStore` pattern with key `agrogrid.area.v1`, validated read through `parseAreaSelection` using the known substation ids, write within 1 second, cross-tab `storage` sync; export `AREA_STORAGE_KEY`, `useAreaSelection`, `setAreaSelection`, `clearAreaSelection`
+    - Keep it separate from the preferences store; reset never touches it
+    - _Requirements: 47.1, 47.2, 47.3, 47.5, 47.7, 47.9_
+
+  - [ ]* 66.2 Write unit tests for the area store
+    - Cover restore, discard of an unknown substation, partial field discard, and cross-tab update through a mocked storage event
+    - _Requirements: 47.2, 47.3, 47.4, 47.5_
+
+- [x] 67. Per-substation shared state (Requirements 14, 40, 48)
+  - [x] 67.1 Refactor `src/store/substationStore.ts` to one state per substation
+    - Add `substationStorageKey(id)` (`agrogrid.substation.v1.<id>`), a map of snapshots keyed by id, and `getSnapshot`, `subscribe`, `getServerSnapshot`, `useSubstation`, `powerOn`, `powerOff`, `logFault`, `resolveFault`, `upgradeFaultToKnown`, `rotateShift`, `setClock`, and `resetToSeed` taking `substationId`
+    - Add `peekSubstationSnapshot(id)` that reads without attaching listeners or mutating state
+    - Storage events only affect the substation whose key changed; `setClock` and reset-clock write the shared Demo_Clock to every substation while rotation, faults, compensation, and log stay independent; reset restores only the given substation's seed
+    - Keep temporary no-argument overloads that default to `DEFAULT_SUBSTATION_ID` so the rest of the app compiles; they are removed in task 76
+    - _Requirements: 14.1, 14.3, 14.4, 14.5, 14.6, 14.7, 48.2, 48.8, 48.10, 48.12_
+
+  - [x] 67.2 Add one-time legacy storage migration
+    - In `substationStore.ts`, when the default substation has no per-substation entry, read the legacy `agrogrid.substation.v1` value, rewrite feeder ids with `migrateLegacyFeederId`, validate, and write it under the new key; leave the legacy key untouched; a malformed legacy value loads the seed with the reset notice
+    - _Requirements: 40.8, 14.5_
+
+  - [ ]* 67.3 Write unit tests for the per-substation store
+    - Cover independence of two substations, the shared Demo_Clock, reset of one substation only, peek without side effects, and legacy migration including the malformed case
+    - _Requirements: 14.6, 40.8, 48.2, 48.10, 48.12_
+
+- [x] 68. Make existing stores substation-aware (Requirements 40, 48)
+  - [x] 68.1 Update `src/store/watchlistStore.ts`
+    - Run stored ids through `migrateLegacyFeederId`, validate against the feeder ids of all substations, keep entries of other substations stored, and expose a helper that filters the Watchlist to a given substation
+    - _Requirements: 40.8, 48.4, 48.5, 4.10_
+
+  - [x] 68.2 Update `src/store/subscriptionStore.ts`
+    - Same migration and all-substation validation as the Watchlist, plus a per-substation filter helper
+    - _Requirements: 40.8, 48.4, 48.5_
+
+  - [x] 68.3 Update `src/store/notificationStore.ts`
+    - Consume transitions from the selected substation's store, keep stored alerts of other substations (cap 100), and expose unread count and list filtered to the selected substation's feeders
+    - _Requirements: 48.1, 48.6, 6.15_
+
+  - [x] 68.4 Update `src/services/report-repository.ts`
+    - Migrate legacy feeder ids when listing, validate against all substations' feeder ids, and add `clearForFeeders(feederIds)` so reset deletes only the selected substation's reports
+    - _Requirements: 40.8, 30.10, 48.4_
+
+  - [ ]* 68.5 Write unit tests for the updated stores
+    - Cover legacy id migration, retention of other substations' entries, filtered display helpers, notification filtering, and `clearForFeeders`
+    - _Requirements: 40.8, 48.4, 48.6, 30.10_
+
+- [x] 69. Selected-substation scoping across screens (Requirement 48)
+  - [x] 69.1 Create the selected-substation context and hooks
+    - Create `src/components/SelectedSubstationProvider.tsx` and `src/hooks/useSelectedSubstation.ts` with `useSelectedSubstationId()` (from the Area_Selection) and `useSubstationId()` (context; throws in development, falls back to the default id in production)
+    - _Requirements: 48.1, 48.3_
+
+  - [x] 69.2 Wire the provider in `src/components/shell/AppShell.tsx`
+    - Wrap content in the provider keyed by substation id so drawers and sheets unmount when the substation changes; render `/setup` without Sidebar, top bar, or bottom bar
+    - _Requirements: 41.10, 48.3_
+
+  - [x] 69.3 Add `substationBounds` to `src/lib/geo.ts`
+    - Union of `zoneBounds` over a list of feeders
+    - _Requirements: 48.7_
+
+  - [x] 69.4 Scope the Live_Map
+    - Update `MapScreen.tsx`, `MapView.tsx`, and `MapClient.tsx` to use the selected substation's feeders for zones, `FeederStrip`, Local_Search, zone matching, and the initial fit to `substationBounds`
+    - _Requirements: 48.1, 48.7_
+
+  - [x] 69.5 Scope the operator page and gate
+    - Update `src/app/operator/page.tsx` and `OperatorGate.tsx` to show the selected substation name at the top and pass the id to child components
+    - _Requirements: 48.9_
+
+  - [x] 69.6 Scope operator controls
+    - Update `PowerControls.tsx`, `FaultForm.tsx`, and `RotateShift.tsx` to call the store with the selected substation id
+    - _Requirements: 48.2, 48.9_
+
+  - [x] 69.7 Scope the remaining operator components
+    - Update `ClockControl.tsx`, `ResetControl.tsx` (reset the selected substation and its reports through `clearForFeeders`, leave the Area_Selection unchanged), `ActionLog.tsx`, and `OperatorReports.tsx`
+    - _Requirements: 48.9, 47.9, 30.10_
+
+  - [x] 69.8 Scope the notification UI
+    - Update `NotificationBell`, `NotificationDrawer`, and `ToastHost` to show only the selected substation's alerts, unread count, and toasts
+    - _Requirements: 48.1, 48.6_
+
+  - [x] 69.9 Show the substation name in the Sidebar header
+    - Update `Sidebar.tsx` to show the selected substation's name in the selected language
+    - _Requirements: 48.11, 37.1_
+
+  - [x] 69.10 Update remaining substation store callers
+    - Grep for remaining `useSubstation`, `getSnapshot`, and `SEED_FEEDERS` users (for example `useNow`, `FeedersBoard` remnants, hooks, and services) in files not edited by tasks 69.2-69.9, 74, and 75, and pass the selected substation id
+    - _Requirements: 48.1, 48.2_
+
+  - [ ]* 69.11 Write unit tests for substation scoping
+    - Changing the selected substation closes the drawer and sheets, shows the new feeders, hides but keeps other substations' Watchlist entries, and leaves other substations' state unchanged
+    - _Requirements: 48.3, 48.4, 52.12_
+
+- [x] 70. Append translation keys for area setup and the new Overview
+  - Append English and non-empty Punjabi values to `src/lib/translate.ts` (append only) for: setup step titles and step counter, Back, Next, Skip, Done, Cancel, language step heading in both languages, PIN_Code field label and errors, Find, progress and unavailable messages, PIN not found, village search label and no-result message, Use my location and its error, substation list texts (feeder count, no feeder has power, distance in km, no substation serves this area), My feeders step toggles, Overview header Change link, Now_Summary lines (Power now, Next, Faults, no faults, Make-up power count), rest-day label, drawer sections (Transformers, Landmarks, Add to My feeders, status block), Settings "My area"
+  - _Requirements: 15.3, 15.4, 41.12, 42.2, 43.1, 43.4, 43.10, 43.13, 44.7, 44.8, 44.10, 45.6, 45.8, 46.1, 46.5, 49.1, 49.3, 49.10, 50.3_
+
+- [x] 71. Setup route and flow (Requirements 41-47)
+  - [x] 71.1 Define shared setup types
+    - Create `src/app/setup/types.ts` with the wizard state (`language`, `pinCode`, `villageRef`, `referencePosition`, `substationId`) and the common step props (state, update, next, back, skip, cancel, heading ref)
+    - _Requirements: 41.1, 41.4_
+
+  - [x] 71.2 Build the Language step
+    - Create `src/app/setup/LanguageStep.tsx`: two 48px choices written in their own script, bilingual heading, preselected stored language, applies via `setPreference` immediately
+    - _Requirements: 42.1, 42.2, 42.3, 42.4, 42.5_
+
+  - [x] 71.3 Build the PIN_Code field and results
+    - Create `src/app/setup/PinCodeField.tsx`: six-digit numeric input, Gurmukhi and space normalization, validation message, explicit Find or Enter only, progress state, uses `createPinLookupClient`, lists district, state, and villages, handles seed fallback and not-found
+    - _Requirements: 43.2, 43.3, 43.4, 43.5, 43.6, 43.7, 44.7, 44.8, 44.10, 44.13_
+
+  - [x] 71.4 Build the village-name search
+    - Create `src/app/setup/VillageSearch.tsx`: results within 200 ms of each keystroke using `searchVillages`, none for empty text, no-village message suggesting PIN_Code
+    - _Requirements: 43.8, 43.9, 43.10, 43.11_
+
+  - [x] 71.5 Build the Find your area step
+    - Create `src/app/setup/FindAreaStep.tsx` composing the PIN_Code field, village search, and Use my location (via `useLocate`, 10-second limit, in-memory reference position only); selecting a village or position moves on
+    - _Requirements: 43.1, 43.7, 43.11, 43.12, 43.13, 47.8_
+
+  - [x] 71.6 Build the Choose substation step
+    - Create `src/app/setup/ChooseSubstationStep.tsx`: list from `matchingSubstations` or all substations, order with `rankSubstations`, show name, feeder count, running feeder and remaining time (via `peekSubstationSnapshot`), distance with one decimal, the no-match message, 64px items, never auto-select; selecting stores the Area_Selection and continues
+    - _Requirements: 45.1, 45.2, 45.3, 45.4, 45.5, 45.6, 45.7, 45.8, 45.9, 45.10, 45.11, 48.12_
+
+  - [x] 71.7 Build the My feeders step
+    - Create `src/app/setup/MyFeedersStep.tsx`: four feeders of the chosen substation with Status_Pill, "supplying my tubewells" toggle, Bell toggle with permission offer, toggles reflect existing state, primary button labelled Done or Skip
+    - _Requirements: 46.1, 46.2, 46.3, 46.4, 46.5, 46.6_
+
+  - [x] 71.8 Compose the Setup_Flow page
+    - Create `src/app/setup/page.tsx` and `SetupFlow.tsx`: step counter, Back, Cancel when an Area_Selection exists, focus moves to the step heading, `?step=area` start with the current selection pre-filled, Skip on steps 1-3 stores the default substation with no PIN_Code or village, Skip on the last step leaves Watchlist and subscriptions unchanged, no Sidebar or bottom bar, no horizontal scroll at 320px
+    - _Requirements: 41.1, 41.3, 41.4, 41.5, 41.6, 41.9, 41.10, 41.11, 41.12_
+
+  - [ ]* 71.9 Write unit tests for the Setup_Flow
+    - Cover step order, Back keeping values, Skip behaviors, Cancel keeping the stored selection, focus on the heading, and no auto-select with one result
+    - _Requirements: 41.4, 41.5, 41.6, 41.9, 45.10, 52.11_
+
+- [x] 72. Redirect guard (Requirement 41)
+  - [x] 72.1 Extend the pre-paint script in `src/app/layout.tsx`
+    - After setting theme and language, read `agrogrid.area.v1`; if there is no valid substation id and the path is not `/setup`, set `location.pathname` to `/setup` before paint
+    - _Requirements: 41.2_
+
+  - [x] 72.2 Add the client guard in `AppShell.tsx`
+    - When `useAreaSelection()` is null and the path is not `/setup`, `router.replace('/setup')`; covers in-app navigation and blocked inline scripts
+    - _Requirements: 41.2, 47.3_
+
+  - [ ]* 72.3 Write unit tests for the guard
+    - With no stored selection, `/`, `/map`, `/settings`, and `/operator` reach `/setup`; with one stored, nothing redirects
+    - _Requirements: 41.2, 52.11_
+
+- [x] 73. Settings "My area" entry
+  - Update `src/app/settings/SettingsScreen.tsx` with a "My area" entry showing the current village or PIN_Code and the selected substation name, linking to `/setup?step=area`, 48px target, translated text
+  - _Requirements: 41.7_
+
+- [x] 74. Overview rebuild with Now_Summary and compact Feeder_Rows (Requirements 49, 50)
+  - [x] 74.1 Build `FeederRow`
+    - Create `src/components/FeederRow.tsx`: `li` of at least 72px with Status_Pill (dot, icon, label), one-line ellipsized name, shift window or rest-day label, queue turn, time chip, make-up badge, Bell toggle, decorative chevron; row activation by pointer, touch, Enter, or Space opens the drawer; Bell does not; accessible name with feeder name, status, and shift window; hover and focus use `--surface-2` and a visible ring; no Lineman, Transformer_ID, Pin, Details, or Report button; uses `deriveFeederRow`
+    - _Requirements: 50.1, 50.2, 50.3, 50.4, 50.5, 50.6, 50.7, 50.8, 50.9, 50.10, 50.11, 50.12, 50.13, 50.14, 50.15, 50.16_
+
+  - [x] 74.2 Build `NowSummary`
+    - Create `src/components/dashboard/NowSummary.tsx`: one bordered surface with Power now, Next, and Faults; stacked below `md`, side by side from `md`; times through `useFormatTime`; `tabular-nums`
+    - _Requirements: 49.3, 49.4, 49.5, 49.6, 49.7, 49.11_
+
+  - [x] 74.3 Rebuild `OverviewScreen.tsx`
+    - Header with substation name, village or PIN_Code, and a Change link (48px) to `/setup?step=area`; then `NowSummary`; "My feeders" list (only when the Watchlist holds a feeder of the selected substation); "All feeders" list; one bordered container per list with 1px dividers and no per-row card borders; Queue_Order; empty-watchlist hint; opener ref and focus return for the drawer kept; data scoped to the selected substation
+    - _Requirements: 19.1, 19.3, 19.4, 19.5, 19.6, 19.7, 19.8, 49.1, 49.2, 49.8, 49.9, 49.10, 49.12_
+
+  - [x] 74.4 Remove the superseded KPI strip
+    - Delete `KpiStrip.tsx`, `KpiCard.tsx`, and their tests if nothing else imports them
+    - _Requirements: 19.2_
+
+  - [ ]* 74.5 Write unit tests for `FeederRow` and `NowSummary`
+    - Cover row keyboard activation, Bell not opening the drawer, accessible name, no Lineman data, stacked versus side-by-side classes, and the no-active and no-next cases
+    - _Requirements: 50.10, 50.11, 50.12, 49.4, 49.5, 49.6_
+
+- [x] 75. Feeder_Detail_Drawer additions (Requirement 51)
+  - [x] 75.1 Build the new drawer sections
+    - Create `src/components/dashboard/DrawerStatusBlock.tsx` (shift window, countdown or time until start, queue turn, make-up window with start, end, duration) and `DrawerFeederInfo.tsx` (Transformer_IDs as stored, Landmark names in the selected language)
+    - _Requirements: 51.1, 51.2, 51.7_
+
+  - [x] 75.2 Reorder and extend `FeederDetailDrawer.tsx`
+    - Order: header, status block, make-up power, fault details, Lineman card directly after fault details, actions (Add to My feeders via `PinButton`, Bell), Transformer_IDs and Landmarks, 7-day fairness, Report field issue button (only in FAULT) and Field_Report feed; Escape closes only the Contact_Sheet when it is open; updates within 1 second; scoped to the selected substation; fits the viewport with internal scroll
+    - _Requirements: 51.1, 51.3, 51.4, 51.5, 51.6, 51.8, 51.9, 51.10, 51.11, 28.1, 9.9_
+
+  - [ ]* 75.3 Write unit tests for the drawer additions
+    - Cover section order with and without a fault, Lineman card after fault details, pinned state, report button only in FAULT, and Escape closing only the Contact_Sheet
+    - _Requirements: 51.1, 51.5, 51.6, 51.8, 51.9_
+
+- [x] 76. Remove temporary compatibility shims
+  - Remove the no-argument overloads in `src/store/substationStore.ts` and the legacy `SEED_FEEDERS`, `SEED_ROTATION`, `SEED_DEMO_CLOCK`, and `loadSeed` aliases in `src/lib/seed.ts` once nothing imports them; fix any remaining imports and run `npx tsc --noEmit` until it is clean
+  - Remove obsolete translation keys only if unused, keeping the completeness test passing
+  - _Requirements: 40.7, 48.2_
+
+- [x] 77. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [-] 78. Final verification and commit
+  - Run `npx tsc --noEmit`, `npx eslint src`, `npm test`, and `npm run build`; fix failures until all four pass
+  - With the installed headless Chrome (screenshots outside the repo), load each of these at 320px, 390px, 768px, and 1280px, and for each assert `document.documentElement.scrollWidth <= clientWidth`, listing offending elements if not: every `/setup` step (Language, Find your area with a PIN_Code result list, Choose substation, My feeders), `/` with the Feeder_Detail_Drawer open, `/map`, `/operator` (locked and unlocked with PIN 1234), and `/settings`; also confirm that with no stored selection `/` reaches `/setup` and Skip shows the default substation's Overview
+  - Fix any overflow found and re-run the checks and the four commands above
+  - Stage `.kiro/` together with the code changes (no `.env*`) and commit with `feat: add area setup, multi-substation, compact overview`
+  - _Requirements: 52.9, 52.10, 52.11, 52.12_
+
 ## Notes
 
+- Tasks 59-78 cover Requirements 40-52 and the design's "Architecture additions (Requirements 40-52)"; Properties 58-73 each map to exactly one optional sub-task (58 to 59.4, 59 to 59.5, 60 to 61.3, 61 to 61.4, 62 to 64.2, 63 to 61.5, 64 to 61.6, 65 to 65.3, 66 to 63.3, 67 to 63.4, 68 to 62.2, 69 to 62.3, 70 to 60.3, 71 to 64.5, 72 to 64.6, 73 to 64.7)
+- The unit tests for PIN_Code parsing (61.2), ranking (63.2), and migration (60.2) are required, not optional
+- Requirement 41 defines four Setup_Flow steps (Language, Find your area, Choose substation, My feeders) followed by the Overview; task 71 builds those
+- Tasks 59.1 and 67.1 keep temporary compatibility shims so the app compiles while consumers move over; task 76 removes them
 - Tasks 35-51 cover Requirements 33-39 and the design's "Architecture additions (Requirements 33-39)"; Properties 54-57 map to sub-tasks 36.2, 36.3, 36.5, and 36.7
 - Tasks 16-34 cover Requirements 18-32; Properties 36-53 each map to exactly one optional sub-task (Properties 42 and 44 sit under task 27)
 - Tasks marked with `*` are optional and can be skipped for faster MVP
@@ -1112,7 +1461,16 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 52, "tasks": ["55"] },
     { "id": 53, "tasks": ["56"] },
     { "id": 54, "tasks": ["57"] },
-    { "id": 55, "tasks": ["58"] }
+    { "id": 55, "tasks": ["58"] },
+    { "id": 56, "tasks": ["59.1", "61.1", "64.3", "64.4", "70", "72.1"] },
+    { "id": 57, "tasks": ["59.2", "59.3", "60.1", "61.2", "62.1", "63.1", "64.1", "65.1", "67.1", "69.3", "71.1", "74.1", "74.2", "75.1"] },
+    { "id": 58, "tasks": ["59.4", "59.5", "59.6", "60.2", "60.3", "61.3", "61.4", "61.5", "61.6", "62.2", "62.3", "63.2", "63.3", "63.4", "64.2", "64.5", "64.6", "64.7", "64.8", "65.2", "65.3", "66.1", "67.2", "68.1", "68.2", "68.3", "68.4", "71.2", "71.3", "71.4", "71.6", "74.5"] },
+    { "id": 59, "tasks": ["66.2", "67.3", "68.5", "69.1", "71.5", "71.7"] },
+    { "id": 60, "tasks": ["69.2", "69.4", "69.5", "69.6", "69.7", "69.8", "69.9", "71.8", "73", "74.3", "75.2"] },
+    { "id": 61, "tasks": ["69.10", "69.11", "71.9", "72.2", "74.4", "75.3"] },
+    { "id": 62, "tasks": ["72.3", "76"] },
+    { "id": 63, "tasks": ["77"] },
+    { "id": 64, "tasks": ["78"] }
   ]
 }
 ```

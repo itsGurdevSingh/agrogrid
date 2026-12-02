@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ReportList } from "@/components/reports/ReportList";
 import { useReports } from "@/hooks/useReports";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { canUpgrade } from "@/lib/fault-upgrade";
 import type { FeederId } from "@/lib/types";
@@ -22,8 +23,9 @@ function fromLocalInput(value: string): number {
 
 /** Field reports from every feeder, with a Mark as Known action for unresolved Unknown faults. */
 export function OperatorReports() {
-  const snapshot = useSubstation();
-  const { reports } = useReports();
+  const substationId = useSubstationId();
+  const snapshot = useSubstation(substationId);
+  const { reports: allReports } = useReports();
   const [target, setTarget] = useState<FeederId | null>(null);
   const [reason, setReason] = useState("");
   const [etaText, setEtaText] = useState("");
@@ -31,6 +33,8 @@ export function OperatorReports() {
   const [message, setMessage] = useState<string | null>(null);
 
   const { feeders, faults } = snapshot.state;
+  // Only reports for this substation's feeders are shown and counted.
+  const reports = allReports.filter((r) => r.meta.feederId in feeders);
   const nameOf = (id: FeederId): string => feeders[id]?.name.en ?? id;
   const upgradable = (id: FeederId): boolean =>
     canUpgrade(faults.find((f) => f.feederId === id && !f.resolved));
@@ -59,7 +63,7 @@ export function OperatorReports() {
     event.preventDefault();
     if (activeTarget === null) return;
     const eta = fromLocalInput(etaText);
-    const result = upgradeFaultToKnown(activeTarget, reason, Number.isFinite(eta) ? eta : undefined);
+    const result = upgradeFaultToKnown(substationId, activeTarget, reason, Number.isFinite(eta) ? eta : undefined);
     if (!result.ok) {
       setError(result.message);
       return;
@@ -184,6 +188,7 @@ export function OperatorReports() {
       <ReportList
         lang="en"
         showFeederName
+        reports={reports}
         actions={(report) =>
           !report.meta.faultResolved && upgradable(report.meta.feederId) ? (
             <button

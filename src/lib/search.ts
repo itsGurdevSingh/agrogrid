@@ -2,7 +2,7 @@
  * Pure feeder search. No React, browser, or I/O dependencies.
  */
 
-import type { Coord, Feeder, FeederId } from './types';
+import type { Coord, DemoSubstation, Feeder, FeederId, LocalizedName } from './types';
 
 export type SearchHit = {
   kind: 'feeder' | 'landmark' | 'transformer';
@@ -76,4 +76,46 @@ export function searchFeeders(query: string, feeders: Feeder[]): FeederId[] {
         f.transformers.some((t) => hit(t.id)),
     )
     .map((f) => f.id);
+}
+
+export interface VillageHit {
+  villageId: string;
+  name: LocalizedName;
+  pinCode: string;
+  servingSubstationIds: string[];
+}
+
+/**
+ * Returns one hit per distinct village id whose English or Punjabi name
+ * contains the query (case-insensitive substring) in any substation.
+ * servingSubstationIds lists every substation that lists the village, in
+ * input order. Blank queries match nothing. Hits follow first-seen order.
+ */
+export function searchVillages(
+  query: string,
+  substations: readonly DemoSubstation[],
+): VillageHit[] {
+  const q = fold(query.trim());
+  if (q === '') return [];
+
+  const byId = new Map<string, VillageHit>();
+  for (const s of substations) {
+    for (const v of s.villages) {
+      if (!fold(v.name.en).includes(q) && !fold(v.name.pa).includes(q)) continue;
+      const existing = byId.get(v.id);
+      if (existing) {
+        if (!existing.servingSubstationIds.includes(s.id)) {
+          existing.servingSubstationIds.push(s.id);
+        }
+      } else {
+        byId.set(v.id, {
+          villageId: v.id,
+          name: { en: v.name.en, pa: v.name.pa },
+          pinCode: v.pinCode,
+          servingSubstationIds: [s.id],
+        });
+      }
+    }
+  }
+  return [...byId.values()];
 }

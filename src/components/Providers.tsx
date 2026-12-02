@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { ToastHost } from "./ToastHost";
 import { ingestTransitions } from "@/store/notificationStore";
@@ -30,7 +31,9 @@ function HtmlAttributesSync() {
  */
 export function Providers({ children }: { children: ReactNode }) {
   // Subscribing keeps the substation store initialised and synced across tabs.
-  useSubstation();
+  // Subscribing to the selected substation loads it, so its cross-tab changes
+  // produce transitions for notifications.
+  useSubstation(useSelectedSubstationId());
 
   useEffect(() => subscribeTransitions(ingestTransitions), []);
 

@@ -113,3 +113,38 @@ export interface Watchlist {
 export interface AlertSubscriptions {
   feederIds: FeederId[];
 }
+
+// ---------------------------------------------------------------------------
+// Multi-substation model (Requirements 40-47)
+// ---------------------------------------------------------------------------
+
+export interface SeedVillage {
+  /** Prefixed with the substation id, e.g. "SUB-LDH01-V1". */
+  id: string;
+  name: LocalizedName;
+  coord: Coord;
+  pinCode: string;
+}
+
+export interface DemoSubstation {
+  /** e.g. "SUB-LDH01". Feeder and transformer ids are prefixed with this. */
+  id: string;
+  name: LocalizedName;
+  district: LocalizedName;
+  coord: Coord;
+  /** Served PIN_Codes, at least 1. */
+  pinCodes: string[];
+  /** Served villages, at least 2. */
+  villages: SeedVillage[];
+  /** Exactly 4 feeders, ids prefixed with the substation id. */
+  feeders: readonly Feeder[];
+  rotation: RotationSequence;
+  demoClock: DemoClock;
+}
+
+export interface AreaSelection {
+  substationId: string;
+  pinCode: string | null;
+  /** A Seed_Data village id, a post office name from PIN_Lookup, or null. */
+  villageRef: string | null;
+}

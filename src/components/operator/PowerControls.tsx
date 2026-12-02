@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNow } from "@/hooks/useNow";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { FaultIcon } from "@/components/icons";
 import { StatusPill } from "@/components/StatusPill";
@@ -22,7 +23,8 @@ function joinNames(names: string[]): string {
 
 /** Per-feeder power toggles with an Overload_Warning confirmation (Req 11.1-11.6). */
 export default function PowerControls() {
-  const snapshot = useSubstation();
+  const substationId = useSubstationId();
+  const snapshot = useSubstation(substationId);
   const now = useNow();
   const [pending, setPending] = useState<PendingOverload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +41,11 @@ export default function PowerControls() {
   function toggle(feederId: FeederId, isOn: boolean): void {
     setError(null);
     if (isOn) {
-      const result = powerOff(feederId);
+      const result = powerOff(substationId, feederId);
       if (!result.ok) setError(result.message);
       return;
     }
-    const result = powerOn(feederId);
+    const result = powerOn(substationId, feederId);
     if (result.ok) return;
     if (result.code === "OVERLOAD_WARNING") {
       setPending({ feederId, activeFeederIds: result.activeFeederIds ?? [] });
@@ -54,7 +56,7 @@ export default function PowerControls() {
 
   function confirm(): void {
     if (pending === null) return;
-    const result = powerOn(pending.feederId, true);
+    const result = powerOn(substationId, pending.feederId, true);
     setPending(null);
     if (!result.ok) setError(result.message);
   }

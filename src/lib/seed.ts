@@ -6,8 +6,10 @@
 import type {
   BlockId,
   DemoClock,
+  DemoSubstation,
   Feeder,
   FeederId,
+  LocalizedName,
   RotationSequence,
   SubstationState,
 } from './types';
@@ -45,13 +47,13 @@ export const SLOT_ORDER: readonly BlockId[] = ['A', 'B', 'C', 'IDLE'];
 export const SEED_EFFECTIVE_FROM_DAY = 20089;
 
 /** Slots [A, B, C, IDLE] held by feeders F1..F4 respectively. */
-export const SEED_ROTATION: RotationSequence = {
-  slots: ['F1', 'F2', 'F3', 'F4'],
+const DEFAULT_ROTATION: RotationSequence = {
+  slots: ['SUB-LDH01-F1', 'SUB-LDH01-F2', 'SUB-LDH01-F3', 'SUB-LDH01-F4'],
   effectiveFromDay: SEED_EFFECTIVE_FROM_DAY,
 };
 
 /** Demo_Clock defaults to device time. */
-export const SEED_DEMO_CLOCK: DemoClock = {
+const DEFAULT_DEMO_CLOCK: DemoClock = {
   mode: 'device',
   fixedAtMs: 0,
   epochMs: 0,
@@ -84,7 +86,7 @@ const LAT0 = 30.9;
 const LAT1 = 30.92;
 const LAT2 = 30.94;
 
-export const SEED_FEEDERS: readonly Feeder[] = [
+const DEFAULT_FEEDERS_RAW: readonly Feeder[] = [
   {
     id: 'F1',
     name: { en: 'Rampur Feeder', pa: 'ਰਾਮਪੁਰ ਫੀਡਰ' },
@@ -160,6 +162,246 @@ export const SEED_FEEDERS: readonly Feeder[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Demo substations (Requirement 40)
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_SUBSTATION_ID = 'SUB-LDH01';
+
+function prefixFeeder(subId: string, f: Feeder): Feeder {
+  return {
+    ...f,
+    id: `${subId}-${f.id}`,
+    transformers: f.transformers.map((t) => ({ ...t, id: t.id.replace(/^TR-/, `${subId}-TR-`) })),
+  };
+}
+
+function cloneClock(): DemoClock {
+  return { ...DEFAULT_DEMO_CLOCK };
+}
+
+interface GridFeederDef {
+  name: LocalizedName;
+  landmarks: [LocalizedName, LocalizedName];
+  lineman: { name: string; phone: string };
+}
+
+const r5 = (n: number): number => Math.round(n * 1e5) / 1e5;
+
+/**
+ * Builds four feeders in a 2x2 grid of 0.02-degree cells whose south-west
+ * corner is (lon, lat). Cell order: F1 north-west, F2 north-east, F3 south-west,
+ * F4 south-east. `shift` rotates which feeder starts in which block.
+ */
+function gridFeeders(
+  subId: string,
+  lon: number,
+  lat: number,
+  defs: [GridFeederDef, GridFeederDef, GridFeederDef, GridFeederDef],
+  shift: number,
+): { feeders: Feeder[]; rotation: RotationSequence } {
+  const cells: Array<[number, number]> = [
+    [0, 1],
+    [1, 1],
+    [0, 0],
+    [1, 0],
+  ];
+  const ids = [1, 2, 3, 4].map((n) => `${subId}-F${n}`);
+  const slots = ids.map((_, i) => ids[(i + shift) % 4]) as RotationSequence['slots'];
+  const feeders = defs.map((d, i): Feeder => {
+    const id = ids[i];
+    const w = r5(lon + cells[i][0] * 0.02);
+    const s = r5(lat + cells[i][1] * 0.02);
+    const slotIndex = slots.indexOf(id);
+    return {
+      id,
+      name: d.name,
+      boundary: rect(w, s, r5(w + 0.02), r5(s + 0.02)),
+      line: {
+        type: 'LineString',
+        coordinates: [
+          [w, r5(s + 0.01)],
+          [r5(w + 0.01), r5(s + 0.011)],
+          [r5(w + 0.02), r5(s + 0.01)],
+        ],
+      },
+      landmarks: [
+        { name: d.landmarks[0], coord: [r5(w + 0.005), r5(s + 0.006)] },
+        { name: d.landmarks[1], coord: [r5(w + 0.014), r5(s + 0.014)] },
+      ],
+      transformers: [
+        { id: `${subId}-TR-F${i + 1}-01`, coord: [r5(w + 0.003), r5(s + 0.009)] },
+        { id: `${subId}-TR-F${i + 1}-02`, coord: [r5(w + 0.016), r5(s + 0.012)] },
+      ],
+      lineman: d.lineman,
+      status: slotIndex === 0 ? 'ACTIVE' : 'QUEUED',
+      queuePosition: slotIndex + 1,
+      initialSlot: SLOT_ORDER[slotIndex],
+    };
+  });
+  return { feeders, rotation: { slots, effectiveFromDay: SEED_EFFECTIVE_FROM_DAY } };
+}
+
+const DEFAULT_SUBSTATION: DemoSubstation = {
+  id: DEFAULT_SUBSTATION_ID,
+  name: { en: 'Ludhiana Rural Substation', pa: 'ਲੁਧਿਆਣਾ ਪੇਂਡੂ ਸਬ-ਸਟੇਸ਼ਨ' },
+  district: { en: 'Ludhiana', pa: 'ਲੁਧਿਆਣਾ' },
+  coord: [75.82, 30.92],
+  pinCodes: ['141001'],
+  villages: [
+    { id: `${DEFAULT_SUBSTATION_ID}-V1`, name: { en: 'Rampur', pa: 'ਰਾਮਪੁਰ' }, coord: [75.81, 30.93], pinCode: '141001' },
+    { id: `${DEFAULT_SUBSTATION_ID}-V2`, name: { en: 'Kalyan', pa: 'ਕਲਿਆਣ' }, coord: [75.83, 30.93], pinCode: '141001' },
+    { id: `${DEFAULT_SUBSTATION_ID}-V3`, name: { en: 'Sidhwan', pa: 'ਸਿੱਧਵਾਂ' }, coord: [75.83, 30.91], pinCode: '141001' },
+  ],
+  feeders: DEFAULT_FEEDERS_RAW.map((f) => prefixFeeder(DEFAULT_SUBSTATION_ID, f)),
+  rotation: DEFAULT_ROTATION,
+  demoClock: cloneClock(),
+};
+
+const SUB_SAHNEWAL = (() => {
+  const id = 'SUB-LDH02';
+  const g = gridFeeders(
+    id,
+    75.9,
+    30.84,
+    [
+      { name: { en: 'Sahnewal Feeder', pa: 'ਸਾਹਨੇਵਾਲ ਫੀਡਰ' }, landmarks: [{ en: 'Gurdwara Sahib', pa: 'ਗੁਰਦੁਆਰਾ ਸਾਹਿਬ' }, { en: 'Dispensary', pa: 'ਡਿਸਪੈਂਸਰੀ' }], lineman: { name: 'Jaswinder Singh', phone: '+91 98760 51111' } },
+      { name: { en: 'Dhandari Feeder', pa: 'ਢੰਡਾਰੀ ਫੀਡਰ' }, landmarks: [{ en: 'Canal Outlet', pa: 'ਨਹਿਰ ਦਾ ਮੋਘਾ' }, { en: 'Bus Stop', pa: 'ਬੱਸ ਅੱਡਾ' }], lineman: { name: 'Kuldeep Kaur', phone: '+91 98760 52222' } },
+      { name: { en: 'Lohara Feeder', pa: 'ਲੋਹਾਰਾ ਫੀਡਰ' }, landmarks: [{ en: 'Grain Market', pa: 'ਅਨਾਜ ਮੰਡੀ' }, { en: 'Government School', pa: 'ਸਰਕਾਰੀ ਸਕੂਲ' }], lineman: { name: 'Amrik Singh', phone: '+91 98760 53333' } },
+      { name: { en: 'Kangar Feeder', pa: 'ਕੰਗਰ ਫੀਡਰ' }, landmarks: [{ en: 'Water Tank', pa: 'ਪਾਣੀ ਦੀ ਟੈਂਕੀ' }, { en: 'Village Temple', pa: 'ਪਿੰਡ ਦਾ ਮੰਦਰ' }], lineman: { name: 'Sukhdev Singh', phone: '+91 98760 54444' } },
+    ],
+    1,
+  );
+  const sub: DemoSubstation = {
+    id,
+    name: { en: 'Sahnewal Substation', pa: 'ਸਾਹਨੇਵਾਲ ਸਬ-ਸਟੇਸ਼ਨ' },
+    district: { en: 'Ludhiana', pa: 'ਲੁਧਿਆਣਾ' },
+    coord: [75.92, 30.86],
+    // 141001 is also served by SUB-LDH01 (a PIN_Code served by two substations).
+    pinCodes: ['141120', '141001'],
+    villages: [
+      { id: `${id}-V1`, name: { en: 'Sahnewal', pa: 'ਸਾਹਨੇਵਾਲ' }, coord: [75.91, 30.87], pinCode: '141120' },
+      { id: `${id}-V2`, name: { en: 'Dhandari', pa: 'ਢੰਡਾਰੀ' }, coord: [75.93, 30.87], pinCode: '141120' },
+      { id: `${id}-V3`, name: { en: 'Lohara', pa: 'ਲੋਹਾਰਾ' }, coord: [75.91, 30.85], pinCode: '141001' },
+    ],
+    feeders: g.feeders,
+    rotation: g.rotation,
+    demoClock: cloneClock(),
+  };
+  return sub;
+})();
+
+const SUB_JAGRAON = (() => {
+  const id = 'SUB-JGN01';
+  const g = gridFeeders(
+    id,
+    75.44,
+    30.77,
+    [
+      { name: { en: 'Jagraon Feeder', pa: 'ਜਗਰਾਉਂ ਫੀਡਰ' }, landmarks: [{ en: 'Gurdwara Sahib', pa: 'ਗੁਰਦੁਆਰਾ ਸਾਹਿਬ' }, { en: 'Grain Market', pa: 'ਅਨਾਜ ਮੰਡੀ' }], lineman: { name: 'Gurmeet Singh', phone: '+91 98760 61111' } },
+      { name: { en: 'Sidhwan Bet Feeder', pa: 'ਸਿੱਧਵਾਂ ਬੇਟ ਫੀਡਰ' }, landmarks: [{ en: 'Canal Outlet', pa: 'ਨਹਿਰ ਦਾ ਮੋਘਾ' }, { en: 'Dispensary', pa: 'ਡਿਸਪੈਂਸਰੀ' }], lineman: { name: 'Paramjit Kaur', phone: '+91 98760 62222' } },
+      { name: { en: 'Kamalpura Feeder', pa: 'ਕਮਾਲਪੁਰਾ ਫੀਡਰ' }, landmarks: [{ en: 'Government School', pa: 'ਸਰਕਾਰੀ ਸਕੂਲ' }, { en: 'Bus Stop', pa: 'ਬੱਸ ਅੱਡਾ' }], lineman: { name: 'Harbans Singh', phone: '+91 98760 63333' } },
+      { name: { en: 'Akhara Feeder', pa: 'ਅਖਾੜਾ ਫੀਡਰ' }, landmarks: [{ en: 'Water Tank', pa: 'ਪਾਣੀ ਦੀ ਟੈਂਕੀ' }, { en: 'Village Temple', pa: 'ਪਿੰਡ ਦਾ ਮੰਦਰ' }], lineman: { name: 'Balwinder Singh', phone: '+91 98760 64444' } },
+    ],
+    2,
+  );
+  const sub: DemoSubstation = {
+    id,
+    name: { en: 'Jagraon Substation', pa: 'ਜਗਰਾਉਂ ਸਬ-ਸਟੇਸ਼ਨ' },
+    district: { en: 'Ludhiana', pa: 'ਲੁਧਿਆਣਾ' },
+    coord: [75.46, 30.79],
+    pinCodes: ['142026'],
+    villages: [
+      { id: `${id}-V1`, name: { en: 'Jagraon', pa: 'ਜਗਰਾਉਂ' }, coord: [75.45, 30.80], pinCode: '142026' },
+      { id: `${id}-V2`, name: { en: 'Kamalpura', pa: 'ਕਮਾਲਪੁਰਾ' }, coord: [75.45, 30.78], pinCode: '142026' },
+    ],
+    feeders: g.feeders,
+    rotation: g.rotation,
+    demoClock: cloneClock(),
+  };
+  return sub;
+})();
+
+const SUB_SAMRALA = (() => {
+  const id = 'SUB-SML01';
+  const g = gridFeeders(
+    id,
+    76.16,
+    30.81,
+    [
+      { name: { en: 'Samrala Feeder', pa: 'ਸਮਰਾਲਾ ਫੀਡਰ' }, landmarks: [{ en: 'Gurdwara Sahib', pa: 'ਗੁਰਦੁਆਰਾ ਸਾਹਿਬ' }, { en: 'Bus Stop', pa: 'ਬੱਸ ਅੱਡਾ' }], lineman: { name: 'Davinder Singh', phone: '+91 98760 71111' } },
+      { name: { en: 'Machhiwara Feeder', pa: 'ਮਾਛੀਵਾੜਾ ਫੀਡਰ' }, landmarks: [{ en: 'Canal Outlet', pa: 'ਨਹਿਰ ਦਾ ਮੋਘਾ' }, { en: 'Grain Market', pa: 'ਅਨਾਜ ਮੰਡੀ' }], lineman: { name: 'Rajwinder Kaur', phone: '+91 98760 72222' } },
+      { name: { en: 'Bhamadi Feeder', pa: 'ਭਮੱਦੀ ਫੀਡਰ' }, landmarks: [{ en: 'Dispensary', pa: 'ਡਿਸਪੈਂਸਰੀ' }, { en: 'Government School', pa: 'ਸਰਕਾਰੀ ਸਕੂਲ' }], lineman: { name: 'Tarsem Singh', phone: '+91 98760 73333' } },
+      { name: { en: 'Katani Feeder', pa: 'ਕਟਾਣੀ ਫੀਡਰ' }, landmarks: [{ en: 'Water Tank', pa: 'ਪਾਣੀ ਦੀ ਟੈਂਕੀ' }, { en: 'Village Temple', pa: 'ਪਿੰਡ ਦਾ ਮੰਦਰ' }], lineman: { name: 'Nirmal Singh', phone: '+91 98760 74444' } },
+    ],
+    3,
+  );
+  const sub: DemoSubstation = {
+    id,
+    name: { en: 'Samrala Substation', pa: 'ਸਮਰਾਲਾ ਸਬ-ਸਟੇਸ਼ਨ' },
+    district: { en: 'Ludhiana', pa: 'ਲੁਧਿਆਣਾ' },
+    coord: [76.18, 30.83],
+    pinCodes: ['141114'],
+    villages: [
+      { id: `${id}-V1`, name: { en: 'Samrala', pa: 'ਸਮਰਾਲਾ' }, coord: [76.17, 30.84], pinCode: '141114' },
+      { id: `${id}-V2`, name: { en: 'Bhamadi', pa: 'ਭਮੱਦੀ' }, coord: [76.19, 30.82], pinCode: '141114' },
+    ],
+    feeders: g.feeders,
+    rotation: g.rotation,
+    demoClock: cloneClock(),
+  };
+  return sub;
+})();
+
+export const SEED_SUBSTATIONS: readonly DemoSubstation[] = [
+  DEFAULT_SUBSTATION,
+  SUB_SAHNEWAL,
+  SUB_JAGRAON,
+  SUB_SAMRALA,
+];
+
+export function getSubstation(id: string): DemoSubstation | undefined {
+  return SEED_SUBSTATIONS.find((s) => s.id === id);
+}
+
+export type UniquenessResult =
+  | { ok: true }
+  | { ok: false; error: string; id: string; substationIds: string[] };
+
+/**
+ * Checks that every substation, village, feeder, and transformer id is unique
+ * across all substations. On failure names the duplicated id and every
+ * substation that declares it.
+ */
+export function checkSeedIdUniqueness(subs: readonly DemoSubstation[] = SEED_SUBSTATIONS): UniquenessResult {
+  const owners = new Map<string, string[]>();
+  const add = (id: string, owner: string): void => {
+    const list = owners.get(id);
+    if (list === undefined) owners.set(id, [owner]);
+    else list.push(owner);
+  };
+  for (const s of subs) {
+    add(s.id, s.id);
+    for (const v of s.villages) add(v.id, s.id);
+    for (const f of s.feeders) {
+      add(f.id, s.id);
+      for (const t of f.transformers) add(t.id, s.id);
+    }
+  }
+  for (const [id, list] of owners) {
+    if (list.length > 1) {
+      const substationIds = Array.from(new Set(list));
+      return {
+        ok: false,
+        id,
+        substationIds,
+        error: `Duplicate seed id "${id}" declared by substation(s): ${list.join(', ')}`,
+      };
+    }
+  }
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
 // Loader (Requirements 1.1-1.8, 1.10)
 // ---------------------------------------------------------------------------
 
@@ -205,10 +447,10 @@ function buildState(
  * Validates seed feeders/rotation and returns a SubstationState, or an error
  * naming the invalid field and affected feeder. Never throws.
  */
-export function loadSeed(
-  feeders: unknown = SEED_FEEDERS,
-  rotation: RotationSequence = SEED_ROTATION,
-  demoClock: DemoClock = SEED_DEMO_CLOCK,
+function validateSeed(
+  feeders: unknown,
+  rotation: RotationSequence,
+  demoClock: DemoClock,
 ): SeedLoadResult {
   try {
     if (!Array.isArray(feeders)) return seedFail('feeders', 'must be an array');
@@ -245,3 +487,19 @@ export function loadSeed(
     return seedFail('seed', 'unreadable seed data');
   }
 }
+
+/** Loads and validates the seed for one Demo_Substation. Never throws. */
+export function loadSubstationSeed(substationId: string): SeedLoadResult {
+  const sub = getSubstation(substationId);
+  if (sub === undefined) return seedFail('substationId', `unknown substation "${substationId}"`);
+  const unique = checkSeedIdUniqueness();
+  if (!unique.ok) {
+    return {
+      ok: false,
+      error: `Invalid seed data: ${unique.error}`,
+      field: 'id',
+    };
+  }
+  return validateSeed(sub.feeders, sub.rotation, sub.demoClock);
+}
+

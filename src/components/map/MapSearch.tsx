@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, KeyboardEvent, FormEvent } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { searchItems, type SearchHit } from "@/lib/search";
 import type { Feeder } from "@/lib/types";
@@ -43,7 +44,7 @@ const SEARCH_ICON = (
  */
 export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: MapSearchProps) {
   const { lang, t } = useLanguage();
-  const snapshot = useSubstation();
+  const snapshot = useSubstation(useSubstationId());
   const source = useMemo<Feeder[]>(
     () => feeders ?? Object.values(snapshot.state.feeders),
     [feeders, snapshot],

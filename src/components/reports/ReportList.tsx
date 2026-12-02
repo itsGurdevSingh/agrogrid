@@ -5,10 +5,11 @@ import { CameraIcon, FaultIcon, FeederIcon } from "@/components/icons";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useReports, type StoredFieldReport } from "@/hooks/useReports";
+import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import { formatDateTime } from "@/lib/format-time";
 import { reportsForFeeder, reportsNewestFirst, type IssueTag } from "@/lib/reports";
 import { WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
-import { SEED_FEEDERS } from "@/lib/seed";
+import { getSubstation } from "@/lib/seed";
 import { t as translate, type Language, type TranslationKey } from "@/lib/translate";
 import type { FeederId } from "@/lib/types";
 
@@ -36,20 +37,21 @@ export interface ReportListProps {
   className?: string;
 }
 
-function feederName(id: FeederId, lang: Language): string {
-  return SEED_FEEDERS.find((f) => f.id === id)?.name[lang] ?? id;
+function feederName(substationId: string, id: FeederId, lang: Language): string {
+  return getSubstation(substationId)?.feeders.find((f) => f.id === id)?.name[lang] ?? id;
 }
 
 interface ReportCardProps {
   report: StoredFieldReport;
   tr: (key: TranslationKey, params?: Record<string, string | number>) => string;
   lang: Language;
+  substationId: string;
   formatDateTimeMs: (ms: number) => string;
   showFeederName: boolean;
   actions?: ReactNode;
 }
 
-function ReportCard({ report, tr, lang, formatDateTimeMs, showFeederName, actions }: ReportCardProps) {
+function ReportCard({ report, tr, lang, substationId, formatDateTimeMs, showFeederName, actions }: ReportCardProps) {
   const { meta, media } = report;
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -71,7 +73,7 @@ function ReportCard({ report, tr, lang, formatDateTimeMs, showFeederName, action
   }, [media]);
 
   const tag = tr(TAG_KEYS[meta.tag]);
-  const name = feederName(meta.feederId, lang);
+  const name = feederName(substationId, meta.feederId, lang);
   const type = media?.type || meta.media?.type || "";
   const isVideo = type.startsWith("video/");
 
@@ -156,6 +158,7 @@ export function ReportList({
   const language = useLanguage();
   const fmt = useFormatTime();
   const loaded = useReports();
+  const substationId = useSelectedSubstationId();
 
   const lang = langOverride ?? language.lang;
   const tr = useMemo(
@@ -199,6 +202,7 @@ export function ReportList({
           report={r}
           tr={tr}
           lang={lang}
+          substationId={substationId}
           formatDateTimeMs={formatDateTimeMs}
           showFeederName={showFeederName}
           actions={actions?.(r)}

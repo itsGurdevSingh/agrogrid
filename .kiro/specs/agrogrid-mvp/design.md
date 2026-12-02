@@ -399,6 +399,289 @@ Deleted: `components/shell/NavRail.tsx`, `components/AppHeader.tsx` (split into 
 
 `npm run typecheck` (`tsc --noEmit`) and `npm run build` (`next build`) must exit with zero errors. Overflow checks at 390px and 1280px use a Playwright smoke script (`scripts/check-overflow.mjs`, not part of `npm test`) that loads `/`, `/map`, `/settings`, and `/operator` and asserts `document.documentElement.scrollWidth <= window.innerWidth`. At 360px (R16.10) the same script runs with an extra width. Redirect checks load `/feeders`, `/my-feeders`, `/fairness` and assert the final URL path is `/`.
 
+## Architecture additions (Requirements 40-52)
+
+This revision adds multiple Demo_Substations, a first-run Setup_Flow, PIN_Code lookup, a village/area model, and a Now_Summary + Feeder_Row redesign of Overview. It changes the shape of persisted state (one substation state per Substation instead of one global state) and adds one new persisted key (`agrogrid.area.v1`) and one new pure service (`src/services/pincode.ts`). It keeps every store, pure module, and component from the prior revisions except where this section says otherwise.
+
+```mermaid
+graph TD
+    subgraph "src/lib (pure, new/changed)"
+        SEED2[seed.ts - SEED_SUBSTATIONS, migrateLegacyFeederId]
+        RANK[substation-rank.ts - rankSubstations]
+        PINLIB[pincode.ts - normalizePinCode, validatePinCode, parsePinLookupResponse]
+        AREA[area.ts - sanitizeAreaSelection, serializeAreaSelection, parseAreaSelection]
+        VSEARCH[search.ts - extended with searchVillages]
+        NOWSUM[summary.ts - extended with nowSummary]
+        ROWDER[feeder-row.ts - deriveFeederRow]
+    end
+    subgraph "src/services (new)"
+        PINSVC[pincode.ts - createPinLookupClient: injected fetch/now/timeout, in-memory + localStorage cache]
+    end
+    subgraph "src/store (changed)"
+        AREASTORE[areaStore.ts - Area_Selection, persisted + cross-tab]
+        SUBSTATE3[substationStore.ts - keyed by substationId, per-substation key]
+    end
+    subgraph "src/app/setup (new)"
+        SETUP[page.tsx - client guard + 4-step flow]
+    end
+    AREASTORE --> AREA
+    SETUP --> PINLIB
+    SETUP --> PINSVC
+    SETUP --> RANK
+    SETUP --> VSEARCH
+    SUBSTATE3 --> SEED2
+    OverviewScreen --> NOWSUM
+    OverviewScreen --> ROWDER
+```
+
+### Multi-substation seed model (R40)
+
+`src/lib/seed.ts` is restructured around a `DemoSubstation` record instead of a single feeder list:
+
+```ts
+export interface DemoSubstation {
+  id: string;                         // e.g. "SUB-LDH01"; feeder/landmark/transformer ids are prefixed with this
+  name: LocalizedName;
+  district: LocalizedName;
+  coord: Coord;
+  pinCodes: string[];                 // served PIN_Codes, >= 1
+  villages: SeedVillage[];            // served Villages, >= 2
+  feeders: readonly Feeder[];         // exactly 4, ids prefixed with the substation id
+  rotation: RotationSequence;
+  demoClock: DemoClock;
+}
+
+export interface SeedVillage {
+  id: string;                         // prefixed with the substation id, e.g. "SUB-LDH01-V1"
+  name: LocalizedName;
+  coord: Coord;
+  pinCode: string;
+}
+
+export const SEED_SUBSTATIONS: readonly DemoSubstation[] = [ /* >= 3: Ludhiana, Jagraon, Samrala areas (R40.1) */ ];
+export const DEFAULT_SUBSTATION_ID: string; // the migrated single-substation seed (R40.7)
+
+export function getSubstation(id: string): DemoSubstation | undefined;
+export function loadSubstationSeed(substationId: string): SeedLoadResult; // existing per-substation loader, now parameterized
+```
+
+Each `Feeder.id`, `Landmark`, and `Transformer.id` keeps the existing shapes but its string value is namespaced as `${substationId}-${localId}` (R40.5), checked once at module load by a self-test that asserts global uniqueness across `SEED_SUBSTATIONS` (R40.10 is surfaced through the existing `loadSeed`-style error path, generalized to report the duplicated id and every Demo_Substation that declares it). The former single-substation `SEED_FEEDERS`/`SEED_ROTATION`/`SEED_DEMO_CLOCK` become the `DEFAULT_SUBSTATION_ID` entry's `feeders`/`rotation`/`demoClock`, with feeder ids `F1`..`F4` rewritten to `${DEFAULT_SUBSTATION_ID}-F1`..`F4` (same Landmark/Transformer/Lineman data, R40.7). `loadSeed(feeders?, rotation?, demoClock?)` keeps its current signature and validation body; `loadSubstationSeed(id)` resolves the `DemoSubstation` and calls it, so Requirement 1's acceptance criteria and Property 1 (feeder round trip) continue to hold per Substation.
+
+**Migration of unprefixed ids (R40.8).** `src/lib/migrate.ts` (pure) exports:
+
+```ts
+export function migrateLegacyFeederId(id: string): string; // "F1".."F4" -> `${DEFAULT_SUBSTATION_ID}-F1`.."F4"; any other id unchanged
+export function migrateLegacyFeederIds<T>(value: T, rewrite: (id: string) => string): T; // generic deep-rewrite is avoided; callers rewrite their own known id fields
+```
+
+Each store that persists feeder ids (watchlist, subscriptions, substation state, reports) runs its stored feeder-id fields through `migrateLegacyFeederId` during parsing, before validating against the known-id set for the Selected_Substation. This is a pure, total function (unknown inputs pass through unchanged), so it is safe to apply unconditionally on every load and needs no version flag.
+
+### Per-substation persisted state (R14.1, R48.2, R48.8, R48.10)
+
+`substationStore.ts` changes from a single module-level `Core`/`current` pair to a small map keyed by `substationId`:
+
+```ts
+// was: SUBSTATION_STORAGE_KEY = 'agrogrid.substation.v1'
+export function substationStorageKey(substationId: string): string; // `agrogrid.substation.v1.${substationId}`
+
+export function getSnapshot(substationId: string): SubstationSnapshot;
+export function subscribe(substationId: string, listener: Listener): () => void;
+export function getServerSnapshot(substationId: string): SubstationSnapshot;
+// powerOn, powerOff, logFault, resolveFault, upgradeFaultToKnown, rotateShift, setClock, resetToSeed
+// each gain a leading `substationId: string` parameter; their bodies are unchanged
+// other than reading/writing the per-substation entry instead of the single module-level one.
+```
+
+Internally, `current` becomes `Map<string, SubstationSnapshot | null>`, and `onStorage` filters on `event.key === substationStorageKey(id)` for whichever ids have active listeners, so a change to one Substation's storage key never triggers a re-render or transition diff for another (R48.2, R48.3). Demo_Clock stays a field of each `SubstationState`, but `setClock` and `resetToSeed` write the same `fixedAtMs`/`speedMultiplier`/`epochMs` to every Substation's state in one commit when called without a substation-scoped flag, implementing "Demo_Clock SHALL be shared by all Substations" (R48.10, A8) while keeping each Substation's `rotation`/`faults`/`compensation`/`operatorLog` independent. `useSubstation()` becomes `useSubstation(substationId: string)`; the Overview, Live_Map, Feeder_Detail_Drawer, Operator_Panel, and MapView call it with `useSelectedSubstationId()` (below) instead of a bare import.
+
+**One-time storage migration (R40.8).** On first read for `DEFAULT_SUBSTATION_ID`, `ensureInitialized(substationId)` additionally checks the legacy key `agrogrid.substation.v1` (no suffix): if present and `substationId === DEFAULT_SUBSTATION_ID`, it parses that value, rewrites every feeder id in `feeders`, `faults`, `compensation`, `rotation.slots`, and `operatorLog` with `migrateLegacyFeederId`, validates the result, and — only on success — writes it under the new per-substation key and leaves the legacy key untouched (so a second tab mid-migration still reads a valid value). A malformed legacy value is treated exactly like a malformed current-format value: Seed_Data loads and `resetNotice` is set.
+
+### Area store (R41, R47)
+
+```ts
+// src/lib/types.ts (extended)
+export interface AreaSelection {
+  substationId: string;
+  pinCode: string | null;
+  /** A Seed_Data Village id, or a post office name string from PIN_Lookup, or null. */
+  villageRef: string | null;
+}
+
+// src/lib/area.ts (pure)
+export function sanitizeAreaSelection(raw: unknown, knownSubstationIds: string[]): AreaSelection | null;
+// null substationId or unknown substationId => null (treated as absent, R47.3);
+// known substationId with invalid pinCode/villageRef => keeps substationId, drops only the invalid field (R47.4)
+export function serializeAreaSelection(a: AreaSelection): string;
+export function parseAreaSelection(json: string | null, knownSubstationIds: string[]): AreaSelection | null;
+
+// src/store/areaStore.ts (persisted, cross-tab, same createPersistedStore pattern as preferencesStore)
+export const AREA_STORAGE_KEY = "agrogrid.area.v1";
+export function useAreaSelection(): AreaSelection | null;
+export function setAreaSelection(a: AreaSelection): void;
+export function clearAreaSelection(): void; // test/reset helper only; no requirement calls for a UI control
+```
+
+`areaStore` is a `createPersistedStore<AreaSelection | null>` instance exactly like `preferencesStore`, so it inherits the existing within-1-second write and cross-tab `storage` listener behavior (R47.1, R47.5) for free; the Area_Store key is distinct from `agrogrid.preferences.v1`, so Preferences round-tripping (Property 37) is unaffected (R47.7). `useSelectedSubstationId()` is a tiny selector hook: `useAreaSelection()?.substationId ?? null`, used by every scoped screen.
+
+### Setup route and redirect guard (R41.1, R41.2, R41.10)
+
+The guard is a Client Component effect, not a Server Component `redirect()`, because the Area_Selection lives in `localStorage`, which a Server Component cannot read; a server-side check would either see no selection on every request (forcing `/setup` even for returning farmers) or require a cookie mirror that this design does not introduce. The existing pre-paint theme script in `layout.tsx` establishes the same pattern — synchronous `localStorage` read before paint — so the guard reuses it instead of adding a second blocking script:
+
+```ts
+// src/app/layout.tsx: THEME_INIT_SCRIPT extended (same inline <script>, still synchronous, still before first paint)
+// After setting data-theme/lang, it also reads "agrogrid.area.v1"; if parsing yields no valid
+// substationId AND the current pathname is not "/setup" (checked via location.pathname, which is
+// available during this synchronous script), it rewrites location.pathname to "/setup" before paint.
+// This is a plain synchronous assignment, not a Next.js navigation, so it carries no client-router
+// dependency and produces no flash (the original page's shell never paints).
+```
+
+```ts
+// src/app/setup/page.tsx (default export, 'use client' — the whole flow is client-rendered
+// because every step depends on localStorage, geolocation, or fetch)
+// src/app/setup/SetupFlow.tsx — the 4-step state machine (Language, Find your area,
+// Choose substation, My feeders), rendered without AppShell (R41.10: AppShell itself checks
+// usePathname() === "/setup" and renders children undecorated, mirroring how /operator already
+// opts out of the shell).
+```
+
+A second, redundant client-side guard runs in `AppShell` itself (`useEffect` + `router.replace("/setup")` when `useAreaSelection()` is null and the pathname is not `/setup`) so that: (a) client-side navigations between farmer routes after an Area_Selection is cleared (e.g. by `clearAreaSelection` in tests) are caught even though the pre-paint script only runs on a full document load, and (b) the guard degrades gracefully if the inline script is ever blocked (strict CSP). Because the pre-paint script already redirects before paint in the common case, this effect-based guard is a no-op on every normal load and only fires on in-app navigation, so it causes no visible flash (R41.2's "no Area_Selection stored" condition is re-checked, not assumed).
+
+Next.js 16 runs with `cacheComponents: true` (`next.config.ts`); this build flag governs server-side caching of Server Components and has no effect on the client-only guard above, so no `use cache` directive or Suspense boundary is required for `/setup` or the guard. `/setup` itself declares no route segment config; it is a plain client page, consistent with "Setup_Flow SHALL render without the Sidebar and the Bottom_Bar" (R41.10) being a rendering choice in `AppShell`, not a layout-level opt-out.
+
+### PIN lookup service and pure parsing (R43, R44)
+
+```ts
+// src/lib/pincode.ts (pure)
+export function toAsciiDigits(text: string): string; // Gurmukhi numerals -> ASCII, per-character map reusing the inverse of clock.ts's GURMUKHI_DIGITS table
+export function normalizePinCode(raw: string): string; // toAsciiDigits, then strip everything but ASCII digits (drops spaces/punctuation)
+export function validatePinCode(normalized: string): boolean; // exactly 6 digits, first digit not '0'
+export interface PinLookupResult { district: string; state: string; villages: string[] } // unique post office names, in response order
+export type PinApiResponse = unknown; // the raw India Post JSON body
+export function parsePinLookupResponse(body: PinApiResponse): PinLookupResult | null;
+// null when: not an array, empty, Status !== "Success", no PostOffice entries, or every entry malformed;
+// otherwise returns district/state from the first entry and de-duplicated PostOffice "Name" values
+export function serializePinLookupResult(r: PinLookupResult): string;
+export function parsePinLookupResult(json: string): PinLookupResult | null; // round trip with serializePinLookupResult
+
+// src/services/pincode.ts (side effects injected, mirrors services/nominatim.ts)
+export type PinLookupOutcome =
+  | { kind: 'result'; result: PinLookupResult; cached: boolean }
+  | { kind: 'seed-fallback'; district: string; villages: SeedVillage[] } // R44.9: Seed_Data villages/district for substations serving the PIN
+  | { kind: 'not-found' }    // R44.10: live lookup failed and no Demo_Substation serves the PIN
+  | { kind: 'in-progress' }; // R44.7: a lookup for this PIN_Code is already running
+
+export interface PinLookupDeps { fetch: typeof fetch; now: () => number; timeoutMs?: number; storage?: Storage | null }
+export function createPinLookupClient(deps: PinLookupDeps): {
+  lookup(pinCode: string, substations: readonly DemoSubstation[]): Promise<PinLookupOutcome>;
+};
+```
+
+`createPinLookupClient` caches successful results in `deps.storage` (when provided) under `agrogrid.pincode.v1.<pinCode>`, read back through `parsePinLookupResult`/`serializePinLookupResult` (R44.5, R44.14 — Property 65 below); a malformed cache entry is discarded and treated as a cache miss, never thrown (R44.11). It sends exactly one `GET https://api.postalpincode.in/pincode/{PIN_Code}` per uncached, valid PIN_Code (R44.1), aborts and treats the response as failed after `timeoutMs` (default 8000ms, R44.2), and on any failure — network error, non-2xx, timeout, abort, or `parsePinLookupResponse` returning null — falls back to Seed_Data: it computes `substations.filter(s => s.pinCodes.includes(pinCode))`, returning `{ kind: 'seed-fallback', ... }` when non-empty and `{ kind: 'not-found' }` otherwise (R44.8-44.10). A lookup already running for the same normalized PIN_Code returns `{ kind: 'in-progress' }` to new callers instead of starting a second request (R44.7); this uses an in-memory `Map<string, Promise<...>>` keyed by the normalized PIN_Code, not the 1-request-per-second throttle used by Nominatim (the two services are independent and unrelated websites, R13/A13). Only the PIN_Code is ever placed in the request URL (R44.12).
+
+### Substation ranking (R45)
+
+```ts
+// src/lib/substation-rank.ts (pure)
+export interface RankedSubstation { substation: DemoSubstation; distanceKm?: number }
+
+export function distanceKm(a: Coord, b: Coord): number; // haversine great-circle distance; symmetric, non-negative
+export function matchingSubstations(
+  substations: readonly DemoSubstation[],
+  criteria: { villageId?: string; pinCode？: string },
+): DemoSubstation[]; // villageId takes priority per R45.1/45.2: a village match is served by every substation whose `villages` includes it; else every substation whose `pinCodes` includes the PIN_Code
+export function rankSubstations(
+  substations: readonly DemoSubstation[],
+  referencePosition: Coord | null,
+): RankedSubstation[]; // nearest-first by distanceKm from referencePosition when given (R45.4); stable Seed_Data order otherwise (R45.5)
+```
+
+`rankSubstations` is intentionally decoupled from `matchingSubstations`: the Choose_Substation step first computes the candidate list (`matchingSubstations`, or all Demo_Substations per R45.3 when opened from Use my location or R45.8 when nothing matches) and then orders that list with `rankSubstations`, so the two concerns — "which substations are eligible" and "in what order to show them" — stay independently testable per Requirement 45 criteria 1-5 and 8. `distanceKm` is the same great-circle formula already used internally by `geo.ts`'s meter-based line distance, lifted to a standalone exported function because R45.12 requires it in the shared library independent of any Feeder lookup.
+
+### Scoping stores and selectors to the Selected_Substation (R48)
+
+Every store or selector that used to read the single global seed now takes (or derives) a `substationId`:
+
+| Before | After |
+|---|---|
+| `useSubstation()` | `useSubstation(substationId)` — reads `getSnapshot(substationId)` |
+| `SEED_FEEDERS` constant imports in `watchlistStore`, `subscriptionStore`, `notificationStore`, `report-repository` | `knownFeederIds()` becomes `knownFeederIdsForSubstation(substationId)`, reading `getSubstation(substationId)?.feeders`; the Watchlist and Alert_Subscriptions themselves stay single, un-scoped lists **of feeder ids across all Substations** (per the Glossary's amended Watchlist definition and R48.4), and only the *display* filters them down to `feeder.id.startsWith(substationId)` for the current screen |
+| `MapView`/`useMapItems`, `OverviewScreen`, `FeederDetailDrawer`, `KpiStrip`/Now_Summary, operator components | each calls `useSelectedSubstationId()` once near its root and threads the id down, or reads it via a small `SelectedSubstationProvider` React context set once in `AppShell` from `useAreaSelection()` so deeply nested components (e.g. `ReportList`, `ContactSheet`) do not each re-derive it |
+
+`AppShell` wraps its content in `<SelectedSubstationProvider substationId={selectedId}>` (a plain context, not a new persisted store) once the Area_Selection is known; `useSubstationId()` elsewhere throws in development (and returns `DEFAULT_SUBSTATION_ID` in production as a defensive fallback) if read outside the provider, catching any component that forgets to scope itself. Closing any open Feeder_Detail_Drawer/Contact_Sheet/Report_Drawer when the Selected_Substation changes (R48.3) is implemented by keying each drawer's open/closed React state on `substationId` via a `key={substationId}` on the subtree that owns that state, which unmounts (closing) the drawers for free when the provider value changes — no separate "close everything" imperative call is needed.
+
+The Live_Map's initial `fitBounds` (R48.7) is computed once from `zoneBounds` of all four of the Selected_Substation's feeders combined (the union bounding box, computed by reducing `zoneBounds` per feeder with the same min/max logic already in `geo.ts`, exposed as `substationBounds(feeders)`), replacing the previous implicit "whatever Leaflet's default view is" behavior.
+
+### Now_Summary and Feeder_Row (R49, R50; supersedes KPI_Strip and the three-row Feeder_Card on Overview)
+
+`KpiStrip` and the grid of `FeederCard`s on `OverviewScreen` are replaced. `FeederCard` itself is **not deleted** — the amended Glossary keeps "Feeder_Card" as a compatibility alias used nowhere in new requirements, and `FeederCard` continues to back the map popup's selected-feeder preview and the Choose_Substation step's per-substation status line (Requirement 45 criterion 6 needs "name, feeder count, and the running feeder" — reusing the existing card avoids a third status renderer). Overview itself now renders `NowSummary` and lists of `FeederRow`.
+
+```ts
+// src/lib/summary.ts (extended; `summarize` kept for the Choose_Substation step's per-substation "feeder with power now" line)
+export interface NowSummary {
+  active: Array<{ feederId: FeederId; remainingMinutes: number }>; // every ACTIVE or COMPENSATION feeder, per R49.5
+  next?: { feederId: FeederId; startMs: number; remainingMinutes: number }; // R49.6
+  faultCount: number;
+  makeUpPendingCount: number; // R49.7
+}
+export function nowSummary(
+  statuses: Record<FeederId, FeederStatus>,
+  compensation: Record<FeederId, CompensationWindow | undefined>,
+  queue: FeederId[],
+  projectedStartMs: Record<FeederId, number>,
+  nowMs: number,
+): NowSummary;
+
+// src/lib/feeder-row.ts (pure)
+export type TimeChip =
+  | { kind: 'remaining'; minutes: number }        // R50.4
+  | { kind: 'startsIn'; minutes: number }         // R50.5
+  | { kind: 'faultCategory'; category: FaultCategory } // R50.6
+  | { kind: 'restDay' };                          // R50.3
+
+export interface FeederRowData {
+  feederId: FeederId;
+  status: FeederStatus;
+  queuePosition: number;
+  blockWindow?: { startMs: number; endMs: number }; // undefined when restDay
+  timeChip: TimeChip;
+  makeUpBadge?: { durationMin: number };           // R50.7, shown alongside timeChip when status !== 'COMPENSATION'
+}
+
+export function deriveFeederRow(
+  feederId: FeederId,
+  status: FeederStatus,
+  queuePosition: number,
+  blockWindow: { startMs: number; endMs: number } | undefined,
+  compensation: CompensationWindow | undefined,
+  nextStartMs: number,
+  activeEndMs: number,
+  fault: Fault | undefined,
+  nowMs: number,
+): FeederRowData;
+```
+
+`deriveFeederRow` contains strictly presentation-free derivation (which `TimeChip` variant applies, and whether a `makeUpBadge` is shown); it never reads the Lineman name, phone number, or Transformer_ID, which is enforced by Property 64 below and the corresponding unit test from R52.8. `FeederRow.tsx` (new, replaces the per-row look of `FeederCard` on Overview only) is a `<li>` of `min-h-[72px]` rendering a `StatusPill`, the Feeder name, the block window or rest-day label via `useFormatTime`, the queue turn, the `TimeChip`, an optional make-up badge, the `BellToggle`, and a trailing chevron — explicitly omitting Lineman name/phone, Contact Lineman, Transformer_ID, Pin to My Feeders, Details, and Report field issue (R50.9), all of which move into `FeederDetailDrawer`. Activating the row (pointer, touch, Enter, Space) outside the Bell toggle opens `FeederDetailDrawer`; activating the Bell toggle only flips the subscription (R50.10, R50.11) via `event.stopPropagation()` exactly as `FeederCard`'s inner buttons already do today.
+
+`NowSummary.tsx` (new, replaces `KpiStrip` on Overview) is one `rounded-lg border border-border bg-surface p-4 md:p-5` surface with three lines — Power now, Next, Faults — stacked vertically below `md:` and side by side at `md:` and above (R49.4), built from `nowSummary()` plus `useFormatTime()`/`useLanguage()` exactly as `KpiStrip` already combines `summarize()` with those hooks. `KpiStrip`/`KpiCard` are deleted from the Overview import graph but `KpiCard`'s file is kept only if another screen still imports it; a grep check (extending the existing token-hygiene test) confirms `OverviewScreen.tsx` no longer imports `KpiStrip`.
+
+`OverviewScreen.tsx` becomes, top to bottom: the Overview header (Selected_Substation name, village or PIN_Code, Change link per R49.1-49.2, backed by `useAreaSelection()` and a link to `/setup?step=area`), `NowSummary`, the "My feeders" `<ul>` of `FeederRow`s inside one bordered container (only when the Watchlist holds a Feeder of the Selected_Substation, R49.10), and the "All feeders" `<ul>` of `FeederRow`s in the same container style, with 1px `--border` dividers between rows and no per-row card border (R49.8). The existing `openerRef`/focus-return wiring for `FeederDetailDrawer` is unchanged; only the row renderer changes from `FeederCard` to `FeederRow`.
+
+### Feeder_Detail_Drawer additions (R51; supersedes parts of R34)
+
+`FeederDetailDrawer.tsx` gains, in the order given by R51.1: the Transformer_IDs and Landmarks block (new) and the Add to My feeders action (new to the drawer; it already exists as `PinButton` elsewhere) inserted between the Lineman card and the 7-day fairness schedule. No existing section (fairness, fault details, Lineman card, report button/feed) changes behavior; their relative order is adjusted to match R51.1's explicit ordering (header → status block → make-up window → fault details → Lineman card → actions → Transformer_IDs/Landmarks → fairness → report). `PinButton` (existing component, currently used on `FeederCard`) is reused as-is inside the drawer, passing the same `feederId`/`feederName`/`onPin` props; "pinned state with a label and an icon" (R51.6) is the behavior `PinButton` already implements. The Transformer_IDs/Landmarks block is a short new subsection rendering `feeder.transformers.map(t => t.id)` as stored text (R51.7, no localization — ids are not translated) and `feeder.landmarks.map(l => l.name[lang])` in the selected language, each as a plain `<ul>` with no new pure logic (a presentational-only addition, so it carries no new correctness property).
+
+### Setup flow steps (R41-R47)
+
+Four `SetupFlow` step components share one piece of in-memory wizard state (`{ language, pinCode, villageRef, referencePosition, substationId }`, not persisted until the Farmer reaches a commit point):
+
+1. **Language** (`LanguageStep`, R42): two 48px choices; selecting one calls the existing `setPreference("language", ...)` immediately (R42.3) and does not wait for the wizard to finish.
+2. **Find your area** (`FindAreaStep`, R43): three inline methods — a `PinCodeField` that runs input through `toAsciiDigits`/`normalizePinCode` on every change and `validatePinCode` on submit (R43.2-43.4), a `VillageSearch` using a new `searchVillages(query, substations)` pure function in `src/lib/search.ts` (same case-insensitive/bilingual matching style as the existing `searchItems`, but matching `SeedVillage.name` across all Substations and returning the name, PIN_Code, and serving Substation names, R43.8), and a `UseMyLocation` button wrapping the existing `useLocate()` hook. Submitting a PIN_Code calls `createPinLookupClient().lookup` (R43.5-43.6); any outcome other in `{ in-progress }` moves to list villages or show the not-found/unavailable message in place, without leaving the step.
+3. **Choose substation** (`ChooseSubstationStep`, R45): computes `matchingSubstations(...)` (or all Substations per R45.3/45.8) then `rankSubstations(..., referencePosition)`, and renders each with `distanceKm` (one decimal, R45.7) when a reference position exists, plus the running-feeder line per Substation computed by calling the existing `summarize()`/`getEffectiveStatuses()` machinery against that Substation's own (unselected) stored-or-seed state — read-only, per R48.12, via a `peekSubstationSnapshot(substationId)` export from `substationStore` that behaves like `getSnapshot` but never attaches a storage listener or mutates `current`.
+4. **My feeders** (`MyFeedersStep`, R46): lists the four Feeders of the just-chosen Substation with a watchlist toggle and a Bell toggle, reusing `addFeeder`/`removeFeeder` and `toggleFeederSubscription` directly; "Done"/"Skip" label swap (R46.5) is a pure `computeMyFeedersCta(anyToggleOn: boolean): 'done' | 'skip'` one-line helper, trivial enough to fold into the component rather than `src/lib`.
+
+Reaching the end of step 3 is the one commit point that calls `setAreaSelection(...)` (R45.9); step 4's Skip/Done both navigate to `/` without altering the Area_Selection further (R41.6). The My area entry in `SettingsScreen` and the Overview header's Change link both navigate to `/setup?step=area` with the existing Area_Selection read into the wizard's initial state (R41.7, R41.8); `SetupFlow` reads the `step` search param only to choose its initial step index, and a `Cancel` control shown whenever an Area_Selection already exists discards in-wizard edits without calling `setAreaSelection` (R41.9).
+
 ### Cross-tab synchronization (Requirement 14)
 
 The substation store, on every mutation, writes the serialized state to `localStorage` under a single key (`agrogrid.substation.v1`) and broadcasts via the native `storage` event, which fires in *other* tabs automatically. Each tab's store subscribes to `window.addEventListener('storage', ...)`, re-parses, and replaces in-memory state when the key matches and the value differs — satisfying the within-1-second cross-tab propagation without needing a backend or `BroadcastChannel` polyfill.
@@ -580,6 +863,99 @@ export interface ReportRepository {
 // src/store/substationStore.ts  : upgradeFaultToKnown(feederId, reason, etaMs)
 ```
 
+### New pure modules (Requirements 40-52)
+
+```ts
+// src/lib/migrate.ts
+export function migrateLegacyFeederId(id: string): string;
+
+// src/lib/pincode.ts
+export function toAsciiDigits(text: string): string;
+export function normalizePinCode(raw: string): string;
+export function validatePinCode(normalized: string): boolean;
+export interface PinLookupResult { district: string; state: string; villages: string[] }
+export function parsePinLookupResponse(body: unknown): PinLookupResult | null;
+export function serializePinLookupResult(r: PinLookupResult): string;
+export function parsePinLookupResult(json: string): PinLookupResult | null;
+
+// src/lib/area.ts
+export function sanitizeAreaSelection(raw: unknown, knownSubstationIds: string[]): AreaSelection | null;
+export function serializeAreaSelection(a: AreaSelection): string;
+export function parseAreaSelection(json: string | null, knownSubstationIds: string[]): AreaSelection | null;
+
+// src/lib/substation-rank.ts
+export function distanceKm(a: Coord, b: Coord): number;
+export function matchingSubstations(substations: readonly DemoSubstation[], criteria: { villageId?: string; pinCode?: string }): DemoSubstation[];
+export function rankSubstations(substations: readonly DemoSubstation[], referencePosition: Coord | null): Array<{ substation: DemoSubstation; distanceKm?: number }>;
+
+// src/lib/search.ts (extended)
+export interface VillageHit { villageId: string; name: LocalizedName; pinCode: string; servingSubstationIds: string[] }
+export function searchVillages(query: string, substations: readonly DemoSubstation[]): VillageHit[];
+
+// src/lib/summary.ts (extended)
+export interface NowSummary {
+  active: Array<{ feederId: FeederId; remainingMinutes: number }>;
+  next?: { feederId: FeederId; startMs: number; remainingMinutes: number };
+  faultCount: number;
+  makeUpPendingCount: number;
+}
+export function nowSummary(statuses: Record<FeederId, FeederStatus>, compensation: Record<FeederId, CompensationWindow | undefined>, queue: FeederId[], projectedStartMs: Record<FeederId, number>, nowMs: number): NowSummary;
+
+// src/lib/feeder-row.ts
+export type TimeChip =
+  | { kind: 'remaining'; minutes: number }
+  | { kind: 'startsIn'; minutes: number }
+  | { kind: 'faultCategory'; category: FaultCategory }
+  | { kind: 'restDay' };
+export interface FeederRowData {
+  feederId: FeederId;
+  status: FeederStatus;
+  queuePosition: number;
+  blockWindow?: { startMs: number; endMs: number };
+  timeChip: TimeChip;
+  makeUpBadge?: { durationMin: number };
+}
+export function deriveFeederRow(
+  feederId: FeederId,
+  status: FeederStatus,
+  queuePosition: number,
+  blockWindow: { startMs: number; endMs: number } | undefined,
+  compensation: CompensationWindow | undefined,
+  nextStartMs: number,
+  activeEndMs: number,
+  fault: Fault | undefined,
+  nowMs: number,
+): FeederRowData;
+```
+
+### New services and stores (Requirements 40-52)
+
+```ts
+// src/services/pincode.ts
+export type PinLookupOutcome =
+  | { kind: 'result'; result: PinLookupResult; cached: boolean }
+  | { kind: 'seed-fallback'; district: string; villages: SeedVillage[] }
+  | { kind: 'not-found' }
+  | { kind: 'in-progress' };
+export function createPinLookupClient(deps: { fetch: typeof fetch; now: () => number; timeoutMs?: number; storage?: Storage | null }): {
+  lookup(pinCode: string, substations: readonly DemoSubstation[]): Promise<PinLookupOutcome>;
+};
+
+// src/store/areaStore.ts
+export const AREA_STORAGE_KEY = "agrogrid.area.v1";
+export function useAreaSelection(): AreaSelection | null;
+export function setAreaSelection(a: AreaSelection): void;
+export function clearAreaSelection(): void;
+
+// src/store/substationStore.ts (changed: every export below gains a leading substationId parameter)
+export function substationStorageKey(substationId: string): string;
+export function getSnapshot(substationId: string): SubstationSnapshot;
+export function subscribe(substationId: string, listener: () => void): () => void;
+export function getServerSnapshot(substationId: string): SubstationSnapshot;
+export function peekSubstationSnapshot(substationId: string): SubstationSnapshot; // read-only, no listener attached
+// powerOn, powerOff, logFault, resolveFault, upgradeFaultToKnown, rotateShift, setClock, resetToSeed: unchanged behavior, substationId first argument
+```
+
 ## Data Models
 
 ```ts
@@ -625,6 +1001,26 @@ interface StoredPreferences { timeFormat: '12h' | '24h'; language: 'en' | 'pa'; 
 interface PlaceSearchCache { [key: string]: PlaceResult[]; }                                           // in memory only
 // IndexedDB "agrogrid-reports" / store "reports": { id, feederId, tag, notes, createdAtMs, media?: {type,size}, faultResolved?, blob?: Blob }
 // You_Marker position: component state only, never persisted (R26.10)
+
+// Stored shapes added by Requirements 40-52
+interface DemoSubstation {
+  id: string;
+  name: LocalizedName;
+  district: LocalizedName;
+  coord: Coord;
+  pinCodes: string[];
+  villages: SeedVillage[];
+  feeders: readonly Feeder[];
+  rotation: RotationSequence;
+  demoClock: DemoClock;
+}
+interface SeedVillage { id: string; name: LocalizedName; coord: Coord; pinCode: string; }
+interface AreaSelection { substationId: string; pinCode: string | null; villageRef: string | null; }
+// localStorage "agrogrid.area.v1": serialized AreaSelection, separate from "agrogrid.preferences.v1"
+// localStorage "agrogrid.substation.v1.<substationId>": one SubstationState + statusOverrides per Substation
+//   (legacy unsuffixed "agrogrid.substation.v1" is migrated once into the Default_Substation's keyed entry)
+// localStorage "agrogrid.pincode.v1.<pinCode>": cached PinLookupResult, read/written only by src/services/pincode.ts
+interface PinLookupResult { district: string; state: string; villages: string[]; } // post office names, India Post API
 ```
 
 Each stored shape has a matching validator in `validation.ts` used both at seed-load time (Requirement 1.10) and at every `localStorage` read (Requirements 4.10, 14.5).
@@ -975,6 +1371,102 @@ For any feeder with a non-empty GeoJSON boundary polygon, the bounds returned by
 
 **Validates: Requirements 35.9**
 
+### Property 58: Demo_Substation serialization round trip
+
+For any valid `DemoSubstation` value, parsing the JSON produced by serializing it SHALL yield a `DemoSubstation` deeply equal to the original.
+
+**Validates: Requirements 40.11**
+
+### Property 59: Duplicate feeder ids across Demo_Substations are detected
+
+For any set of `DemoSubstation` values in which the same feeder id is injected into two or more substations, the seed loader SHALL report a duplicate-id error naming that id and every Demo_Substation that declares it, and SHALL NOT return a loaded state.
+
+**Validates: Requirements 40.10**
+
+### Property 60: PIN_Code normalization is idempotent and numeral-system independent
+
+For any PIN_Code string composed of ASCII digits, Gurmukhi digits, or a mix of the two with interspersed whitespace, `normalizePinCode` SHALL return a string of ASCII digits only, `normalizePinCode(normalizePinCode(s))` SHALL equal `normalizePinCode(s)`, and the Gurmukhi-digit form of any such string SHALL normalize to the same result as its ASCII-digit form.
+
+**Validates: Requirements 43.3, 52.2**
+
+### Property 61: PIN_Code validity is exactly six digits not starting with zero
+
+For any normalized string, `validatePinCode` SHALL return true if and only if the string consists of exactly six ASCII digit characters whose first character is not `'0'`.
+
+**Validates: Requirements 43.4, 52.3**
+
+### Property 62: Village search matches the owning substation set
+
+For any seed Village name (English or Punjabi) and any case-randomized non-empty substring of that name, `searchVillages` SHALL include a hit whose `villageId` identifies that Village and whose `servingSubstationIds` equals exactly the set of Demo_Substations that list that Village.
+
+**Validates: Requirements 43.8**
+
+### Property 63: PIN lookup response parsing accepts only well-formed success shapes
+
+For any generated response body, `parsePinLookupResponse` SHALL return a non-null `PinLookupResult` if and only if the body is an array containing at least one object with a non-empty string `PostOffice` entry carrying a non-empty `Name`, and SHALL otherwise return null without throwing, for every malformed shape including non-arrays, empty arrays, and objects missing `PostOffice`.
+
+**Validates: Requirements 44.3, 44.4, 52.6**
+
+### Property 64: PIN lookup result round trip
+
+For any valid `PinLookupResult` value, `parsePinLookupResult(serializePinLookupResult(r))` SHALL equal `r`.
+
+**Validates: Requirements 44.14, 52.5**
+
+### Property 65: Cached PIN lookup never re-fetches
+
+For any PIN_Code and any prior successful lookup for that normalized PIN_Code, submitting the same PIN_Code again through the PIN lookup client SHALL return the cached result and SHALL NOT invoke the injected `fetch`.
+
+**Validates: Requirements 44.6, 52.6**
+
+### Property 66: Ranked substation list is a permutation with non-decreasing, symmetric distances
+
+For any list of Demo_Substations and any reference position, `rankSubstations` SHALL return a permutation of the input list; when a reference position is given, the returned `distanceKm` values SHALL be non-negative and non-decreasing along the list; and for any two coordinates, `distanceKm(a, b)` SHALL equal `distanceKm(b, a)`.
+
+**Validates: Requirements 45.4, 45.7, 45.12, 52.4**
+
+### Property 67: Matching substations reflect village-first, then PIN_Code, membership
+
+For any set of Demo_Substations, any chosen seed Village, and any PIN_Code, `matchingSubstations` SHALL return exactly the Demo_Substations whose `villages` list includes that Village when a Village is given, and otherwise exactly the Demo_Substations whose `pinCodes` list includes that PIN_Code.
+
+**Validates: Requirements 45.1, 45.2**
+
+### Property 68: Area_Selection sanitization keeps a known substation and drops only invalid fields
+
+For any raw stored value and any set of known Substation ids, `sanitizeAreaSelection` SHALL return null when the value names no known Substation, and otherwise SHALL return an `AreaSelection` whose `substationId` equals the known id, whose `pinCode` equals the input's `pinCode` when it is a valid PIN_Code string and is otherwise null, and whose `villageRef` equals the input's `villageRef` when it is a non-empty string and is otherwise null, never throwing.
+
+**Validates: Requirements 47.3, 47.4**
+
+### Property 69: Area_Selection round trip
+
+For any valid `AreaSelection` value, `parseAreaSelection(serializeAreaSelection(a), knownIds)` SHALL equal `a` when `a.substationId` is among `knownIds`.
+
+**Validates: Requirements 47.6**
+
+### Property 70: Legacy feeder id migration is total and idempotent
+
+For any string, `migrateLegacyFeederId` SHALL return the Default_Substation-prefixed id when the input is one of the four legacy ids `"F1"`-`"F4"`, SHALL return the input unchanged for every other string, and `migrateLegacyFeederId(migrateLegacyFeederId(s))` SHALL equal `migrateLegacyFeederId(s)`.
+
+**Validates: Requirements 40.8**
+
+### Property 71: Now_Summary active list matches ACTIVE/COMPENSATION feeders with correct remaining time
+
+For any set of feeder statuses, compensation windows, and a current time, `nowSummary` SHALL include in `active` exactly the feeders whose status is ACTIVE or COMPENSATION, each with `remainingMinutes` equal to the whole-minute remaining time to that feeder's current block end or compensation end, and SHALL report `faultCount` equal to the number of FAULT feeders and `makeUpPendingCount` equal to the number of defined compensation windows.
+
+**Validates: Requirements 49.5, 49.7**
+
+### Property 72: Now_Summary next feeder is the first queued feeder in Queue_Order
+
+For any Queue_Order and any set of feeder statuses and projected start times, `nowSummary`'s `next` field SHALL identify the first feeder in Queue_Order whose status is QUEUED and whose projected start time is defined, with `remainingMinutes` computed from that start time and the given now, and SHALL be undefined when no such feeder exists.
+
+**Validates: Requirements 49.6**
+
+### Property 73: Feeder_Row time chip matches status
+
+For any feeder status, block assignment, compensation window, fault, and current time, `deriveFeederRow` SHALL return a `timeChip` of kind `'remaining'` when the status is ACTIVE or COMPENSATION, kind `'startsIn'` when the status is QUEUED, kind `'faultCategory'` when the status is FAULT (with `category` equal to the fault's category), and kind `'restDay'` when the feeder holds no Block for the current Rotation_Day, and SHALL include a `makeUpBadge` if and only if a Compensation_Window is defined and the status is not COMPENSATION.
+
+**Validates: Requirements 50.3, 50.4, 50.5, 50.6, 50.7**
+
 ## Error Handling
 
 - **Seed/stored-data validation failures** (Requirements 1.10, 4.10, 14.5): every `localStorage` read and the seed loader run input through `validation.ts`. Validators never throw; they return a result object. On `{ ok: false }` for the substation store, the app falls back to `Seed_Data` and shows a one-time reset notice. For the Watchlist/Subscriptions, only the offending entries are dropped silently per Requirement 4.10, keeping the rest.
@@ -996,6 +1488,12 @@ For any feeder with a non-empty GeoJSON boundary polygon, the bounds returned by
 - **Missing or blank CARTO key** (Requirement 35.5): `tileSource` treats `undefined`, empty, and whitespace-only key values identically and never throws; the Live_Map always has a usable tile source, falling back to OpenStreetMap with the theme-correct CSS filter.
 - **Legacy routes** (Requirements 18.9, 35.12, 39.5): `resolveLegacyRoute` and the `next.config.ts` `redirects()` entries built from the same `LEGACY_ROUTES` list ensure `/feeders`, `/my-feeders`, and `/fairness` always resolve to `/`, including with a trailing slash or a query string, so no stale bookmark or link produces a 404 or a dead screen.
 - **Interactive-control contrast vs. hairline borders** (Requirements 16.3, 23.4, 33.4): resolved by role, per "Design tokens" above — decorative borders use `--border`, interactive-control boundaries use `--border-muted` or a `--primary` fill, so the 1px-hairline rule and the 4.5:1 contrast rule do not conflict.
+- **Duplicate feeder ids across Demo_Substations** (Requirement 40.10): the seed loader's existing non-throwing validation style is extended to a cross-substation uniqueness pass; on failure it returns a typed error naming the id and the affected Demo_Substations, and the app shows the same seed-error UI already used for Requirement 1.10, rather than starting with ambiguous state.
+- **No stored Area_Selection, or an Area_Selection naming an unknown Substation** (Requirements 41.2, 47.3): `sanitizeAreaSelection` returns null rather than throwing; the pre-paint script and the `AppShell` effect guard both treat null identically to "absent" and route to `/setup`, so a corrupted Area_Store entry degrades to the same first-run experience as a fresh browser profile.
+- **PIN_Lookup failures** (Requirement 44.8): `createPinLookupClient` maps network errors, non-2xx responses, timeouts, and a `parsePinLookupResponse` null result to the same Seed_Data fallback path; it never rejects, so the Find your area step only branches on the returned `PinLookupOutcome.kind`.
+- **Malformed cached PIN_Lookup entry** (Requirement 44.11): read through `parsePinLookupResult`, which returns null on any parse failure; the client discards only that cache entry and performs a fresh lookup, exactly mirroring how `sanitizePreferences` discards only an invalid field.
+- **Malformed or legacy-keyed substation state** (Requirements 14.5, 40.8, 48.2): `ensureInitialized(substationId)` treats a malformed per-substation value, a malformed legacy unsuffixed value, and a missing value uniformly — Seed_Data for that Substation loads and `resetNotice` is set — so one Substation's corrupted storage can never block another Substation's screens.
+- **PIN lookup already in progress** (Requirement 44.7): a second submission for the same normalized PIN_Code while a request is outstanding returns `{ kind: 'in-progress' }` instead of starting a duplicate request or queuing silently, so the UI can disable the Find button and show a progress message deterministically.
 
 ## Testing Strategy
 
@@ -1027,6 +1525,13 @@ For any feeder with a non-empty GeoJSON boundary polygon, the bounds returned by
 - Operator layout: table roles and `tabular-nums` timestamps rendered via `formatTime`, Overload_Warning shown as a bordered panel rather than a colored banner (Requirement 36).
 - Settings: SegmentedControl keyboard roving and `aria-checked`, selection shown by fill/icon/aria rather than color alone, each control writing through the existing `setPreference` path (Requirement 38).
 - Build verification: `tsc --noEmit` and `next build` exit 0 in CI; the overflow smoke script asserts no horizontal scroll at 360px, 390px, and 1280px on `/`, `/map`, `/settings`, `/operator`; redirect smoke test asserts `/feeders`, `/my-feeders`, `/fairness` resolve to `/` (Requirement 39).
+- Setup and area: the pre-paint redirect behavior and the `AppShell` effect guard, verified by asserting that with no `agrogrid.area.v1` entry, loading `/`, `/map`, `/settings`, or `/operator` reaches `/setup`, and that activating Skip at each offered point reaches the Overview of the Default_Substation (Requirement 41, 52.11).
+- Seed_Data: tests that every Demo_Substation has exactly four Feeders, that all Feeder/Landmark/Transformer identifiers are unique across Demo_Substations, and that each Demo_Substation's Rotation_Sequence satisfies Requirement 2 criterion 5 and Requirement 7 criterion 4 independently (Requirement 40, 52.7).
+- Legacy migration: a stored `agrogrid.substation.v1` value (no suffix) and stored Watchlist/Alert_Subscription/Field_Report entries using unprefixed `"F1"`-`"F4"` ids are migrated to the Default_Substation's prefixed ids on load, and the migration runs at most once (Requirement 40.8).
+- PIN_Lookup: unit tests with an injected `fetch` for a success response, an error response, a "no records" response, and a malformed response against `parsePinLookupResponse`; and for timeout, network failure, and cache-hit-with-no-request against the injected client (Requirement 44, 52.6).
+- Substation scoping: changing the Selected_Substation closes any open Feeder_Detail_Drawer/Contact_Sheet/Report_Drawer, updates Overview/Live_Map/Operator_Panel to the new Substation's Feeders within 1 second, and leaves the other Substation's stored state, Watchlist entries, and Alert_Subscriptions unchanged (Requirement 48).
+- Now_Summary and Feeder_Row: fixtures covering zero/one/many ACTIVE feeders, a FAULT feeder, a pending Compensation_Window, and a rest-day (IDLE) feeder exercise `nowSummary` and `deriveFeederRow`; a dedicated test asserts no `FeederRowData` value or its rendering contains a Lineman name, phone number, or Transformer_ID (Requirement 49, 50, 52.8).
+- Area_Selection and Overview integration: `tsc` and `next build` pass with zero errors; `/setup`, `/`, `/map`, `/settings`, and the Operator_Panel render without horizontal scroll at 320px, 390px, and 1280px (Requirement 52.9, 52.10).
 
 **Property-based tests** implement each Correctness Property above as a single property test using **fast-check** (TypeScript/JavaScript PBT library), configured for a minimum of 100 runs per property. Each test file tags its test with a comment referencing the design property, for example:
 
@@ -1038,6 +1543,6 @@ test.prop([blockArb, outageArb])('compensation duration equals overlap minutes',
 });
 ```
 
-Custom fast-check arbitraries are defined once in `src/lib/__testing__/arbitraries.ts` for: timestamps within a multi-day range, `RotationSequence` values (all permutations of 4 feeder ids across the 4 slots), `Outage`/block interval pairs (including deliberately midnight-crossing and deliberately invalid-reversed variants), GeoJSON polygons with a guaranteed-interior point generator, feeder/landmark/transformer name strings with case-mutation, `AlertEvent`/subscription-set generators, partial/malformed `Preferences`-shaped objects, time zone offsets, `FieldReportMeta` values with mutated/missing fields, candidate file `{ type, size }` pairs spanning both sides of `MAX_MEDIA_BYTES` and the image/video/other type boundary, `Fault` values in each category/resolved combination, `Theme` and CARTO-key-shaped strings (present, empty, whitespace-only, with surrounding whitespace) for `tileSource`, path strings built from the legacy-route set with optional trailing slash/query/hash for `resolveLegacyRoute`, and feeder boundary polygons for `zoneBounds`.
+Custom fast-check arbitraries are defined once in `src/lib/__testing__/arbitraries.ts` for: timestamps within a multi-day range, `RotationSequence` values (all permutations of 4 feeder ids across the 4 slots), `Outage`/block interval pairs (including deliberately midnight-crossing and deliberately invalid-reversed variants), GeoJSON polygons with a guaranteed-interior point generator, feeder/landmark/transformer name strings with case-mutation, `AlertEvent`/subscription-set generators, partial/malformed `Preferences`-shaped objects, time zone offsets, `FieldReportMeta` values with mutated/missing fields, candidate file `{ type, size }` pairs spanning both sides of `MAX_MEDIA_BYTES` and the image/video/other type boundary, `Fault` values in each category/resolved combination, `Theme` and CARTO-key-shaped strings (present, empty, whitespace-only, with surrounding whitespace) for `tileSource`, path strings built from the legacy-route set with optional trailing slash/query/hash for `resolveLegacyRoute`, and feeder boundary polygons for `zoneBounds`. This set is extended with: `DemoSubstation` values with controllable id-collision injection, PIN_Code strings mixing ASCII and Gurmukhi digits with injected whitespace, generated India-Post-shaped response bodies (well-formed and malformed variants), `PinLookupResult` values, coordinate pairs for `distanceKm`/`rankSubstations`, partial/malformed `AreaSelection`-shaped objects, and feeder-status/compensation/fault combinations for `nowSummary` and `deriveFeederRow`.
 
 All tests run through a single command, `npm test` (Vitest, configured for both unit and property tests), satisfying Requirement 17.5.

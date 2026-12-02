@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useSyncExternalStore } from "react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useNow } from "@/hooks/useNow";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { projectedStartTime } from "@/lib/schedule-engine";
 import { getEffectiveStatuses, getQueueOrder } from "@/store/substationStore";
@@ -29,7 +30,8 @@ export type MapViewProps = Omit<MapProps, "items" | "watchlistIds"> & {
 
 /** Display items (status, queue position, projected start) from the shared state; null until the clock is ready. */
 export function useMapItems(): MapFeederItem[] | null {
-  const snapshot = useSubstation();
+  const substationId = useSubstationId();
+  const snapshot = useSubstation(substationId);
   const nowMs = useNow();
 
   return useMemo<MapFeederItem[] | null>(() => {

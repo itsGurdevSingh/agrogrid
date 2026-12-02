@@ -133,6 +133,28 @@ export function zoneBounds(
   return Number.isFinite(s) ? [[s, w], [n, e]] : undefined;
 }
 
+/**
+ * Union bounding box of `zoneBounds` over the given feeders, as
+ * [[south, west], [north, east]]. Returns undefined when no feeder has points.
+ */
+export function substationBounds(
+  feeders: readonly Pick<Feeder, 'boundary'>[],
+): [[number, number], [number, number]] | undefined {
+  let s = Infinity;
+  let w = Infinity;
+  let n = -Infinity;
+  let e = -Infinity;
+  for (const feeder of feeders) {
+    const b = zoneBounds(feeder);
+    if (!b) continue;
+    s = Math.min(s, b[0][0]);
+    w = Math.min(w, b[0][1]);
+    n = Math.max(n, b[1][0]);
+    e = Math.max(e, b[1][1]);
+  }
+  return Number.isFinite(s) ? [[s, w], [n, e]] : undefined;
+}
+
 /** Looks up the feeder for a map tap: containing feeder, else the nearest by line. */
 export function resolveMapTap(
   coord: [number, number],

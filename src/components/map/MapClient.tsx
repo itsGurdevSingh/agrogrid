@@ -22,7 +22,7 @@ import type {
 } from "leaflet";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useLocate } from "@/hooks/useLocate";
-import { identifyFeeder, zoneBounds } from "@/lib/geo";
+import { identifyFeeder, substationBounds, zoneBounds } from "@/lib/geo";
 import type { Coord, FeederId, FeederStatus } from "@/lib/types";
 import { tileSource } from "@/lib/tile-source";
 import { usePreferences } from "@/store/preferencesStore";
@@ -93,9 +93,7 @@ function ringCentroid(ring: number[][]): [number, number] {
 }
 
 function computeBounds(items: MapFeederItem[]): LatLngBoundsExpression | undefined {
-  if (items.length === 0) return undefined;
-  const boundary = { ...items[0].feeder.boundary, coordinates: items.flatMap(({ feeder }) => feeder.boundary.coordinates) };
-  return zoneBounds({ boundary });
+  return substationBounds(items.map(({ feeder }) => feeder));
 }
 
 function MapTapHandler({

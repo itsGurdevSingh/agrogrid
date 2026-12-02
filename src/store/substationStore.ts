@@ -16,6 +16,7 @@
  */
 
 import type { StateTransition } from '../lib/alerts';
+import { migrateLegacyFeederId } from '../lib/migrate';
 import { computeNow, remainingTime } from '../lib/clock';
 import {
   MINUTE_MS,
@@ -33,7 +34,12 @@ import {
   statusFromSchedule,
 } from '../lib/schedule-engine';
 import { canUpgrade, upgradeFault } from '../lib/fault-upgrade';
-import { SEED_DEMO_CLOCK, loadSeed } from '../lib/seed';
+import {
+  DEFAULT_SUBSTATION_ID,
+  SEED_SUBSTATIONS,
+  getSubstation,
+  loadSubstationSeed,
+} from '../lib/seed';
 import type {
   CompensationWindow,
   DemoClock,
@@ -54,7 +60,21 @@ import {
 
 export type { StateTransition };
 
-export const SUBSTATION_STORAGE_KEY = 'agrogrid.substation.v1';
+/** Pre-multi-substation key. Read by the one-time migration (task 67.2); never written or removed. */
+export const LEGACY_SUBSTATION_STORAGE_KEY = 'agrogrid.substation.v1';
+
+const SUBSTATION_KEY_PREFIX = `${LEGACY_SUBSTATION_STORAGE_KEY}.`;
+
+/** localStorage key holding one substation's state. */
+export function substationStorageKey(substationId: string): string {
+  return `${SUBSTATION_KEY_PREFIX}${substationId}`;
+}
+
+function substationIdFromKey(key: string): string | null {
+  if (!key.startsWith(SUBSTATION_KEY_PREFIX)) return null;
+  const id = key.slice(SUBSTATION_KEY_PREFIX.length);
+  return id.length > 0 ? id : null;
+}
 
 /** Operator-forced statuses (power toggle). Cleared by faults, rotation and reset. */
 export type StatusOverrides = Partial<Record<FeederId, 'ACTIVE' | 'QUEUED'>>;
@@ -76,6 +96,7 @@ export type MutationResult =
   | {
       ok: false;
       code:
+        | 'UNKNOWN_SUBSTATION'
         | 'UNKNOWN_FEEDER'
         | 'FEEDER_FAULT'
         | 'OVERLOAD_WARNING'
@@ -120,14 +141,15 @@ interface Core {
 type Listener = () => void;
 type TransitionListener = (transitions: StateTransition[]) => void;
 
-let current: SubstationSnapshot | null = null;
-let serverSnapshot: SubstationSnapshot | null = null;
-const listeners = new Set<Listener>();
+/** One snapshot per substation, created lazily; replaced only when that substation's state changes. */
+const snapshots = new Map<string, SubstationSnapshot>();
+const serverSnapshots = new Map<string, SubstationSnapshot>();
+const listeners = new Map<string, Set<Listener>>();
 const transitionListeners = new Set<TransitionListener>();
 let storageAttached = false;
 
-function seedCore(): Core {
-  const seed = loadSeed();
+function seedCore(substationId: string): Core {
+  const seed = loadSubstationSeed(substationId);
   if (!seed.ok) throw new Error(`Seed_Data invalid: ${seed.error} (${seed.field})`);
   return { state: seed.value, overrides: {} };
 }
@@ -301,17 +323,91 @@ function parseStored(raw: string | null): ParseResult {
   }
 }
 
-function readStorage(): string | null {
+function readStorage(substationId: string): string | null {
   try {
-    return window.localStorage.getItem(SUBSTATION_STORAGE_KEY);
+    return window.localStorage.getItem(substationStorageKey(substationId));
   } catch {
     return null;
   }
 }
 
-function writeStorage(core: Core): void {
+function readLegacyStorage(): string | null {
   try {
-    window.localStorage.setItem(SUBSTATION_STORAGE_KEY, serialize(core));
+    return window.localStorage.getItem(LEGACY_SUBSTATION_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function rewriteKeys(v: unknown): unknown {
+  if (!isRecord(v)) return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, val] of Object.entries(v)) out[migrateLegacyFeederId(k)] = val;
+  return out;
+}
+
+function rewriteField(item: unknown, field: string): unknown {
+  if (!isRecord(item) || typeof item[field] !== 'string') return item;
+  return { ...item, [field]: migrateLegacyFeederId(item[field]) };
+}
+
+/** Rewrites every feeder id in a legacy stored state. Unknown shapes pass through for validation to reject. */
+function migrateLegacyState(parsed: unknown): unknown {
+  if (!isRecord(parsed)) return parsed;
+  const out: Record<string, unknown> = { ...parsed };
+  if (isRecord(out.feeders)) {
+    const feeders: Record<string, unknown> = {};
+    for (const [k, f] of Object.entries(out.feeders)) {
+      feeders[migrateLegacyFeederId(k)] = rewriteField(f, 'id');
+    }
+    out.feeders = feeders;
+  }
+  if (Array.isArray(out.faults)) out.faults = out.faults.map((f) => rewriteField(f, 'feederId'));
+  out.compensation = rewriteKeys(out.compensation);
+  out.statusOverrides = rewriteKeys(out.statusOverrides);
+  if (isRecord(out.rotation) && Array.isArray(out.rotation.slots)) {
+    out.rotation = {
+      ...out.rotation,
+      slots: out.rotation.slots.map((s) => (typeof s === 'string' ? migrateLegacyFeederId(s) : s)),
+    };
+  }
+  if (Array.isArray(out.operatorLog)) {
+    out.operatorLog = out.operatorLog.map((e) => rewriteField(e, 'feederId'));
+  }
+  return out;
+}
+
+/**
+ * One-time migration for the default substation: when it has no per-substation
+ * entry, parse the legacy value, rewrite feeder ids and validate. The legacy
+ * key is left untouched. Returns 'absent' when there is nothing to migrate.
+ */
+function parseLegacy(): ParseResult {
+  const raw = readLegacyStorage();
+  if (raw === null) return { kind: 'absent' };
+  try {
+    return parseStored(JSON.stringify(migrateLegacyState(JSON.parse(raw))));
+  } catch {
+    return { kind: 'malformed' };
+  }
+}
+
+/** Per-substation entry, or (default substation only) the migrated legacy value. */
+function loadStored(substationId: string): { result: ParseResult; migrated: boolean } {
+  const own = readStorage(substationId);
+  if (own !== null || substationId !== DEFAULT_SUBSTATION_ID) {
+    return { result: parseStored(own), migrated: false };
+  }
+  return { result: parseLegacy(), migrated: true };
+}
+
+function writeStorage(substationId: string, core: Core): void {
+  try {
+    window.localStorage.setItem(substationStorageKey(substationId), serialize(core));
   } catch {
     // Storage full or unavailable: keep running with in-memory state.
   }
@@ -321,25 +417,31 @@ function writeStorage(core: Core): void {
 // Lifecycle
 // ---------------------------------------------------------------------------
 
-function ensureInitialized(): SubstationSnapshot {
-  if (current !== null) return current;
-  const parsed = parseStored(readStorage());
+function ensureInitialized(substationId: string): SubstationSnapshot {
+  const existing = snapshots.get(substationId);
+  if (existing !== undefined) return existing;
+  const { result: parsed, migrated } = loadStored(substationId);
+  let snap: SubstationSnapshot;
   if (parsed.kind === 'ok') {
-    current = toSnapshot(parsed.core, false);
+    snap = toSnapshot(parsed.core, false);
+    if (migrated) writeStorage(substationId, parsed.core);
   } else {
-    const seed = seedCore();
-    current = toSnapshot(seed, parsed.kind === 'malformed');
-    if (parsed.kind === 'malformed') writeStorage(seed);
+    const seed = seedCore(substationId);
+    snap = toSnapshot(seed, parsed.kind === 'malformed');
+    if (parsed.kind === 'malformed') writeStorage(substationId, seed);
   }
-  return current;
+  snapshots.set(substationId, snap);
+  return snap;
 }
 
 function realNow(): number {
   return Date.now();
 }
 
-function notify(): void {
-  for (const l of Array.from(listeners)) l();
+function notify(substationId: string): void {
+  const set = listeners.get(substationId);
+  if (set === undefined) return;
+  for (const l of Array.from(set)) l();
 }
 
 function emit(transitions: StateTransition[]): void {
@@ -347,16 +449,22 @@ function emit(transitions: StateTransition[]): void {
   for (const l of Array.from(transitionListeners)) l(transitions);
 }
 
-function onStorage(event: StorageEvent): void {
-  if (event.key !== null && event.key !== SUBSTATION_STORAGE_KEY) return;
-  const prev = ensureInitialized();
-  const parsed = parseStored(event.key === null ? null : event.newValue);
+function listenerTotal(): number {
+  let n = 0;
+  for (const set of listeners.values()) n += set.size;
+  return n;
+}
+
+/** Applies another tab's change to one already-loaded substation. */
+function applyExternal(substationId: string, raw: string | null): void {
+  const prev = ensureInitialized(substationId);
+  const parsed = parseStored(raw);
   let next: Core;
   let notice = false;
   if (parsed.kind === 'ok') {
     next = parsed.core;
   } else {
-    next = seedCore();
+    next = seedCore(substationId);
     notice = parsed.kind === 'malformed';
   }
   if (serialize(next) === serialize(prev) && notice === prev.resetNotice) return;
@@ -368,9 +476,20 @@ function onStorage(event: StorageEvent): void {
     next,
     computeNow(next.state.demoClock, real),
   );
-  current = toSnapshot(next, notice);
-  notify();
+  snapshots.set(substationId, toSnapshot(next, notice));
+  notify(substationId);
   emit(transitions);
+}
+
+/** Only the substation whose key changed is touched (a null key means storage was cleared). */
+function onStorage(event: StorageEvent): void {
+  if (event.key === null) {
+    for (const id of Array.from(snapshots.keys())) applyExternal(id, null);
+    return;
+  }
+  const id = substationIdFromKey(event.key);
+  if (id === null || !snapshots.has(id)) return;
+  applyExternal(id, event.newValue);
 }
 
 function attachStorage(): void {
@@ -389,27 +508,55 @@ function detachStorage(): void {
 // useSyncExternalStore API
 // ---------------------------------------------------------------------------
 
-export function subscribe(listener: Listener): () => void {
+/** Subscribes to one substation's changes. */
+export function subscribe(id: string, listener: Listener): () => void {
   if (typeof window !== 'undefined') {
-    ensureInitialized();
+    ensureInitialized(id);
     attachStorage();
   }
-  listeners.add(listener);
+  let set = listeners.get(id);
+  if (set === undefined) {
+    set = new Set();
+    listeners.set(id, set);
+  }
+  set.add(listener);
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) detachStorage();
+    const s = listeners.get(id);
+    if (s === undefined) return;
+    s.delete(listener);
+    if (s.size === 0) listeners.delete(id);
+    if (listenerTotal() === 0) detachStorage();
   };
 }
 
-export function getSnapshot(): SubstationSnapshot {
-  if (typeof window === 'undefined') return getServerSnapshot();
-  return ensureInitialized();
+export function getSnapshot(id: string): SubstationSnapshot {
+  if (typeof window === 'undefined') return getServerSnapshot(id);
+  return ensureInitialized(id);
 }
 
 /** Stable Seed_Data snapshot used on the server and during hydration. */
-export function getServerSnapshot(): SubstationSnapshot {
-  if (serverSnapshot === null) serverSnapshot = toSnapshot(seedCore(), false);
-  return serverSnapshot;
+export function getServerSnapshot(id: string): SubstationSnapshot {
+  let snap = serverSnapshots.get(id);
+  if (snap === undefined) {
+    snap = toSnapshot(seedCore(id), false);
+    serverSnapshots.set(id, snap);
+  }
+  return snap;
+}
+
+/**
+ * Reads a substation's snapshot without attaching listeners or changing any
+ * state: an already-loaded snapshot is returned as is; otherwise storage is
+ * parsed (or the seed built) and discarded. Null for an unknown substation.
+ */
+export function peekSubstationSnapshot(substationId: string): SubstationSnapshot | null {
+  if (getSubstation(substationId) === undefined) return null;
+  const loaded = snapshots.get(substationId);
+  if (loaded !== undefined) return loaded;
+  if (typeof window === 'undefined') return getServerSnapshot(substationId);
+  const parsed = loadStored(substationId).result;
+  if (parsed.kind === 'ok') return toSnapshot(parsed.core, false);
+  return toSnapshot(seedCore(substationId), parsed.kind === 'malformed');
 }
 
 /** Receives StateTransition objects after every state change (local or from another tab). */
@@ -421,11 +568,11 @@ export function subscribeTransitions(listener: TransitionListener): () => void {
 }
 
 /** Hides the "stored state was reset" notice. In-memory only. */
-export function dismissResetNotice(): void {
-  const snap = getSnapshot();
+export function dismissResetNotice(id: string): void {
+  const snap = getSnapshot(id);
   if (!snap.resetNotice) return;
-  current = { ...snap, resetNotice: false };
-  notify();
+  snapshots.set(id, { ...snap, resetNotice: false });
+  notify(id);
 }
 
 // ---------------------------------------------------------------------------
@@ -450,6 +597,7 @@ function withoutOverride(overrides: StatusOverrides, feederId: FeederId): Status
 
 /** Caches derived fields, persists, notifies, and emits transitions. */
 function commit(
+  substationId: string,
   prev: SubstationSnapshot,
   oldNowMs: number,
   next: Core,
@@ -463,9 +611,9 @@ function commit(
       transitions.push(extra);
     }
   }
-  current = toSnapshot(finalCore, false);
-  writeStorage(finalCore);
-  notify();
+  snapshots.set(substationId, toSnapshot(finalCore, false));
+  writeStorage(substationId, finalCore);
+  notify(substationId);
   emit(transitions);
   return { ok: true, transitions };
 }
@@ -474,17 +622,18 @@ function unknownFeeder(feederId: string): MutationResult {
   return { ok: false, code: 'UNKNOWN_FEEDER', message: `Unknown feeder: ${feederId}` };
 }
 
-/**
- * Switch a feeder on. If another feeder is ACTIVE, nothing changes unless
- * `confirmOverload` is true; otherwise an OVERLOAD_WARNING result lists the
- * ACTIVE feeders. A confirmed override is logged with `overload: true`.
- */
+function unknownSubstation(substationId: string): MutationResult {
+  return { ok: false, code: 'UNKNOWN_SUBSTATION', message: `Unknown substation: ${substationId}` };
+}
+
 export function powerOn(
+  substationId: string,
   feederId: FeederId,
   confirmOverload = false,
   options?: MutationOptions,
 ): MutationResult {
-  const prev = getSnapshot();
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
   if (!(feederId in prev.state.feeders)) return unknownFeeder(feederId);
   const now = nowFor(prev, options);
   const statuses = effectiveStatuses(prev, now);
@@ -503,12 +652,18 @@ export function powerOn(
   }
   let core: Core = { ...prev, overrides: { ...prev.overrides, [feederId]: 'ACTIVE' } };
   core = log(core, now, feederId, overload ? 'POWER_ON_OVERLOAD_OVERRIDE' : 'POWER_ON', overload || undefined);
-  return commit(prev, now, core, now);
+  return commit(substationId, prev, now, core, now);
 }
 
-/** Switch a feeder off (status QUEUED). */
-export function powerOff(feederId: FeederId, options?: MutationOptions): MutationResult {
-  const prev = getSnapshot();
+/**
+ * Switch a feeder on. If another feeder is ACTIVE, nothing changes unless
+ * `confirmOverload` is true; otherwise an OVERLOAD_WARNING result lists the
+ * ACTIVE feeders. A confirmed override is logged with `overload: true`.
+ */
+
+export function powerOff(substationId: string, feederId: FeederId, options?: MutationOptions): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
   if (!(feederId in prev.state.feeders)) return unknownFeeder(feederId);
   const now = nowFor(prev, options);
   if (effectiveStatuses(prev, now)[feederId] === 'FAULT') {
@@ -516,15 +671,14 @@ export function powerOff(feederId: FeederId, options?: MutationOptions): Mutatio
   }
   let core: Core = { ...prev, overrides: { ...prev.overrides, [feederId]: 'QUEUED' } };
   core = log(core, now, feederId, 'POWER_OFF');
-  return commit(prev, now, core, now);
+  return commit(substationId, prev, now, core, now);
 }
 
-/**
- * Log a fault: validates the form, sets FAULT, computes (or merges into) the
- * compensation window, and records the fault.
- */
-export function logFault(input: LogFaultInput, options?: MutationOptions): MutationResult {
-  const prev = getSnapshot();
+/** Switch a feeder off (status QUEUED). */
+
+export function logFault(substationId: string, input: LogFaultInput, options?: MutationOptions): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
   if (!(input.feederId in prev.state.feeders)) return unknownFeeder(input.feederId);
   const now = nowFor(prev, options);
 
@@ -610,12 +764,17 @@ export function logFault(input: LogFaultInput, options?: MutationOptions): Mutat
     overrides: withoutOverride(prev.overrides, input.feederId),
   };
   core = log(core, now, input.feederId, 'FAULT_LOGGED');
-  return commit(prev, now, core, now);
+  return commit(substationId, prev, now, core, now);
 }
 
-/** Mark every unresolved fault on the feeder resolved; status then follows the schedule. */
-export function resolveFault(feederId: FeederId, options?: MutationOptions): MutationResult {
-  const prev = getSnapshot();
+/**
+ * Log a fault: validates the form, sets FAULT, computes (or merges into) the
+ * compensation window, and records the fault.
+ */
+
+export function resolveFault(substationId: string, feederId: FeederId, options?: MutationOptions): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
   if (!(feederId in prev.state.feeders)) return unknownFeeder(feederId);
   if (unresolvedFaults(prev.state, feederId).length === 0) {
     return { ok: false, code: 'NO_UNRESOLVED_FAULT', message: `${feederId} has no unresolved fault.` };
@@ -631,29 +790,27 @@ export function resolveFault(feederId: FeederId, options?: MutationOptions): Mut
     overrides: withoutOverride(prev.overrides, feederId),
   };
   core = log(core, now, feederId, 'FAULT_RESOLVED');
-  return commit(prev, now, core, now);
+  return commit(substationId, prev, now, core, now);
 }
 
-/**
- * Upgrade the feeder's unresolved Unknown fault to Known with a reason and ETA.
- * Status, lost minutes and compensation are unchanged. The status stays FAULT, so
- * the normal diff emits nothing; an explicit (deduplicated) FAULT transition lets
- * subscribed farmers receive the alert.
- */
+/** Mark every unresolved fault on the feeder resolved; status then follows the schedule. */
+
 export function upgradeFaultToKnown(
+  substationId: string,
   feederId: FeederId,
   reason: string,
   etaMs: number | undefined,
   options?: MutationOptions,
 ): MutationResult {
-  const prev = getSnapshot();
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
   if (!(feederId in prev.state.feeders)) return unknownFeeder(feederId);
   const index = prev.state.faults.findIndex((f) => f.feederId === feederId && canUpgrade(f));
   if (index < 0) {
     return {
       ok: false,
       code: 'NOT_UPGRADABLE',
-      message: ` has no unresolved Unknown fault to upgrade.`,
+      message: `${feederId} has no unresolved Unknown fault to upgrade.`,
     };
   }
   const upgraded = upgradeFault(prev.state.faults[index], reason, etaMs);
@@ -675,14 +832,23 @@ export function upgradeFaultToKnown(
     overrides: prev.overrides,
   };
   core = log(core, now, feederId, 'FAULT_UPGRADED_TO_KNOWN');
-  return commit(prev, now, core, now, [{ feederId, kind: 'FAULT', atMs: now }]);
+  return commit(substationId, prev, now, core, now, [{ feederId, kind: 'FAULT', atMs: now }]);
 }
+
 /**
- * Advance the rotation by one slot. If any feeder has an unresolved fault the
- * rotation is refused until `confirmUnresolvedFault` is true.
+ * Upgrade the feeder's unresolved Unknown fault to Known with a reason and ETA.
+ * Status, lost minutes and compensation are unchanged. The status stays FAULT, so
+ * the normal diff emits nothing; an explicit (deduplicated) FAULT transition lets
+ * subscribed farmers receive the alert.
  */
-export function rotateShift(confirmUnresolvedFault = false, options?: MutationOptions): MutationResult {
-  const prev = getSnapshot();
+
+export function rotateShift(
+  substationId: string,
+  confirmUnresolvedFault = false,
+  options?: MutationOptions,
+): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
   const now = nowFor(prev, options);
   const faulted = Object.keys(prev.state.feeders).filter(
     (id) => unresolvedFaults(prev.state, id).length > 0,
@@ -700,14 +866,17 @@ export function rotateShift(confirmUnresolvedFault = false, options?: MutationOp
     overrides: {},
   };
   core = log(core, now, 'ALL', 'ROTATE_SHIFT');
-  return commit(prev, now, core, now);
+  return commit(substationId, prev, now, core, now);
 }
 
-/** Switch the Demo_Clock between device time and a fixed time with a speed multiplier. */
-export function setClock(input: SetClockInput, options?: MutationOptions): MutationResult {
-  const prev = getSnapshot();
+/**
+ * Advance the rotation by one slot. If any feeder has an unresolved fault the
+ * rotation is refused until `confirmUnresolvedFault` is true.
+ */
+
+export function setClock(substationId: string, input: SetClockInput, options?: MutationOptions): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
   const real = realNow();
-  const oldNow = options?.nowMs ?? computeNow(prev.state.demoClock, real);
   let clock: DemoClock;
   if (input.mode === 'device') {
     clock = { mode: 'device', fixedAtMs: 0, epochMs: 0, speedMultiplier: 1 };
@@ -730,28 +899,61 @@ export function setClock(input: SetClockInput, options?: MutationOptions): Mutat
       speedMultiplier: input.speedMultiplier,
     };
   }
-  const newNow = options?.nowMs ?? computeNow(clock, real);
-  let core: Core = { state: { ...prev.state, demoClock: clock }, overrides: prev.overrides };
-  core = log(core, newNow, 'ALL', 'SET_CLOCK');
-  return commit(prev, oldNow, core, newNow);
+  // The Demo_Clock is shared: every substation gets the same clock, while its
+  // rotation, faults, compensation and log stay its own.
+  let result: MutationResult = { ok: true, transitions: [] };
+  for (const sub of SEED_SUBSTATIONS) {
+    const prev = getSnapshot(sub.id);
+    const oldNow = options?.nowMs ?? computeNow(prev.state.demoClock, real);
+    const newNow = options?.nowMs ?? computeNow(clock, real);
+    let core: Core = { state: { ...prev.state, demoClock: clock }, overrides: prev.overrides };
+    core = log(core, newNow, 'ALL', 'SET_CLOCK');
+    const r = commit(sub.id, prev, oldNow, core, newNow);
+    if (sub.id === substationId) result = r;
+  }
+  return result;
 }
 
-/** Restore Seed_Data and the initial Demo_Clock (callers confirm first). */
-export function resetToSeed(options?: MutationOptions): MutationResult {
-  const prev = getSnapshot();
+/** Switch the shared Demo_Clock between device time and a fixed time with a speed multiplier. */
+
+export function resetToSeed(substationId: string, options?: MutationOptions): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
+  const real = realNow();
   const oldNow = nowFor(prev, options);
-  const seed = seedCore();
-  const clock: DemoClock = { ...SEED_DEMO_CLOCK };
+  const seed = seedCore(substationId);
+  const clock: DemoClock = { ...seed.state.demoClock };
   const core: Core = { state: { ...seed.state, demoClock: clock }, overrides: {} };
-  const newNow = options?.nowMs ?? computeNow(clock, realNow());
-  return commit(prev, oldNow, core, newNow);
+  const newNow = options?.nowMs ?? computeNow(clock, real);
+  const result = commit(substationId, prev, oldNow, core, newNow);
+
+  // Only this substation's seed is restored; the Demo_Clock is shared, so the
+  // restored clock is copied to the other substations without touching their state.
+  const clockJson = JSON.stringify(clock);
+  for (const sub of SEED_SUBSTATIONS) {
+    if (sub.id === substationId) continue;
+    const other = getSnapshot(sub.id);
+    if (JSON.stringify(other.state.demoClock) === clockJson) continue;
+    const otherOld = options?.nowMs ?? computeNow(other.state.demoClock, real);
+    const otherNew = options?.nowMs ?? computeNow(clock, real);
+    commit(
+      sub.id,
+      other,
+      otherOld,
+      { state: { ...other.state, demoClock: clock }, overrides: other.overrides },
+      otherNew,
+    );
+  }
+  return result;
 }
+
+/** Restore one substation's Seed_Data (and the shared initial Demo_Clock); callers confirm first. */
 
 /** Test helper: drops in-memory state and listeners so the next access re-reads storage. */
 export function __resetSubstationStoreForTests(): void {
   detachStorage();
-  current = null;
-  serverSnapshot = null;
+  snapshots.clear();
+  serverSnapshots.clear();
   listeners.clear();
   transitionListeners.clear();
 }

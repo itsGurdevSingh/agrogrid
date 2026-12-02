@@ -10,15 +10,16 @@
  */
 import {
   appendAlerts,
+  unreadCount,
   deriveAlertEvents,
-  markAllRead as markAllReadPure,
   type AlertEvent,
   type AlertType,
   type StateTransition,
 } from "@/lib/alerts";
 import { formatTime } from "@/lib/format-time";
 import { WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
-import { SEED_FEEDERS } from "@/lib/seed";
+import { migrateLegacyFeederId } from "@/lib/migrate";
+import { SEED_SUBSTATIONS, getSubstation } from "@/lib/seed";
 import { t, type Language } from "@/lib/translate";
 import type { FeederId } from "@/lib/types";
 import { createPersistedStore } from "./persistedStore";
@@ -35,6 +36,9 @@ const ALERT_TYPES: readonly AlertType[] = [
   "SCHEDULE_CHANGE",
 ];
 
+/** Feeders of every seeded substation (alerts of other substations stay stored). */
+const ALL_FEEDERS = SEED_SUBSTATIONS.flatMap((s) => s.feeders);
+
 const EMPTY: readonly AlertEvent[] = Object.freeze([]) as readonly AlertEvent[];
 
 /** Keeps only well-formed alerts for known feeders; capped to the newest 100. */
@@ -45,17 +49,19 @@ export function sanitizeAlerts(raw: unknown): AlertEvent[] {
       entries = (entries as { alerts?: unknown }).alerts;
     }
     if (!Array.isArray(entries)) return [];
-    const known = new Set<string>(SEED_FEEDERS.map((f) => f.id));
+    const known = new Set<string>(ALL_FEEDERS.map((f) => f.id));
     const seenIds = new Set<string>();
     const valid: AlertEvent[] = [];
     for (let i = 0; i < entries.length; i++) {
       const e: unknown = entries[i];
       if (e === null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
+      const feederId =
+        typeof o.feederId === "string" ? migrateLegacyFeederId(o.feederId) : undefined;
       if (
         typeof o.id !== "string" ||
-        typeof o.feederId !== "string" ||
-        !known.has(o.feederId) ||
+        feederId === undefined ||
+        !known.has(feederId) ||
         typeof o.type !== "string" ||
         !(ALERT_TYPES as readonly string[]).includes(o.type) ||
         typeof o.atMs !== "number" ||
@@ -68,7 +74,7 @@ export function sanitizeAlerts(raw: unknown): AlertEvent[] {
       seenIds.add(o.id);
       valid.push({
         id: o.id,
-        feederId: o.feederId,
+        feederId,
         type: o.type as AlertType,
         atMs: o.atMs,
         read: o.read,
@@ -105,12 +111,33 @@ export const getAlerts = store.getSnapshot;
 export const getServerAlerts = store.getServerSnapshot;
 export const reloadNotificationStore = store.__reload;
 
+function feederIdsOf(substationId: string): Set<string> {
+  return new Set<string>((getSubstation(substationId)?.feeders ?? []).map((f) => f.id));
+}
+
+/** Alerts whose feeder belongs to the given substation (order preserved). */
+export function alertsForSubstation(
+  alerts: readonly AlertEvent[],
+  substationId: string,
+): AlertEvent[] {
+  const ids = feederIdsOf(substationId);
+  return alerts.filter((a) => ids.has(a.feederId));
+}
+
+/** Unread alerts for the given substation's feeders only. */
+export function unreadCountForSubstation(
+  alerts: readonly AlertEvent[],
+  substationId: string,
+): number {
+  return unreadCount(alertsForSubstation(alerts, substationId));
+}
+
 // ---------------------------------------------------------------------------
 // Text
 // ---------------------------------------------------------------------------
 
 export function feederDisplayName(feederId: FeederId, lang: Language): string {
-  const feeder = SEED_FEEDERS.find((f) => f.id === feederId);
+  const feeder = ALL_FEEDERS.find((f) => f.id === feederId);
   return feeder ? feeder.name[lang] : feederId;
 }
 
@@ -227,15 +254,22 @@ export function ingestTransitions(transitions: readonly StateTransition[]): Aler
   return incoming;
 }
 
-/** Marks every alert read. No-op (same snapshot) when nothing is unread. */
-export function markAllRead(): void {
+/**
+ * Marks the given substation's alerts read. Other substations' alerts are
+ * untouched. No-op (same snapshot) when none of them is unread.
+ */
+export function markAllRead(substationId: string): void {
   const current = store.getSnapshot();
-  if (current.every((a) => a.read)) return;
-  store.set(markAllReadPure(current));
+  const ids = feederIdsOf(substationId);
+  if (current.every((a) => a.read || !ids.has(a.feederId))) return;
+  store.set(current.map((a) => (ids.has(a.feederId) && !a.read ? { ...a, read: true } : a)));
 }
 
-/** Removes all alerts. */
-export function clearAlerts(): void {
-  if (store.getSnapshot().length === 0) return;
-  store.set(EMPTY);
+/** Removes the given substation's alerts; other substations' alerts stay stored. */
+export function clearAlerts(substationId: string): void {
+  const current = store.getSnapshot();
+  const ids = feederIdsOf(substationId);
+  if (!current.some((a) => ids.has(a.feederId))) return;
+  const kept = current.filter((a) => !ids.has(a.feederId));
+  store.set(kept.length === 0 ? EMPTY : kept);
 }

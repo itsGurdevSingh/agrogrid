@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { FaultIcon } from "@/components/icons";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
+import { useSubstation } from "@/hooks/useSubstation";
 import { getReportRepository } from "@/services/report-repository";
 import { resetToSeed } from "@/store/substationStore";
 
@@ -9,11 +11,16 @@ import { resetToSeed } from "@/store/substationStore";
 
 /** Reset-to-seed control with confirmation (Req 14.6). */
 export function ResetControl() {
+  const substationId = useSubstationId();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const { state } = useSubstation(substationId);
+
   async function confirmReset() {
-    const r = resetToSeed();
+    // Capture before the reset so only this substation's reports are cleared.
+    const feederIds = Object.keys(state.feeders);
+    const r = resetToSeed(substationId);
     setConfirming(false);
     if (!r.ok) {
       setMessage(r.message);
@@ -21,7 +28,7 @@ export function ResetControl() {
     }
     setMessage("Demo data restored to the initial seed.");
     try {
-      await getReportRepository().clear();
+      await getReportRepository().clearForFeeders(feederIds);
     } catch {
       setMessage("Demo data restored, but field reports could not be cleared.");
     }
@@ -43,7 +50,7 @@ export function ResetControl() {
             <span aria-hidden="true" className="mt-0.5 inline-flex shrink-0">
               <FaultIcon size={20} />
             </span>
-            <span>Reset all data to the initial seed? This cannot be undone.</span>
+            <span>Reset this substation to the initial seed? This cannot be undone.</span>
           </p>
           <div className="flex gap-3">
             <button

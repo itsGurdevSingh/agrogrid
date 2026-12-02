@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
+import { getSubstation } from "@/lib/seed";
 import type { TranslationKey } from "@/lib/translate";
 import { isActivePath } from "./nav-items";
 
@@ -20,13 +22,17 @@ function titleKeyFor(pathname: string): TranslationKey {
 
 /** Fixed 56px top bar for screens narrower than md. */
 export function MobileTopBar() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const pathname = usePathname();
+  const substationName = getSubstation(useSelectedSubstationId())?.name[lang] ?? t("shell.substation");
   return (
     <header className="fixed inset-x-0 top-0 z-(--z-chrome) flex h-14 items-center justify-between gap-2 border-b border-border bg-surface px-5 md:hidden">
-      <h1 className="min-w-0 truncate text-base font-semibold text-foreground">
-        {t(titleKeyFor(pathname))}
-      </h1>
+      <div className="min-w-0">
+        <h1 className="truncate text-base font-semibold leading-6 text-foreground">
+          {t(titleKeyFor(pathname))}
+        </h1>
+        <p className="truncate text-sm leading-5 text-muted">{substationName}</p>
+      </div>
       <NotificationBell />
     </header>
   );

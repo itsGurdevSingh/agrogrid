@@ -2,13 +2,15 @@
 
 ## Introduction
 
-AgroGrid is a rural agricultural power-feeder and tubewell shift tracker for one village substation. Four 11kV agricultural feeders share the day's power in three 8-hour blocks. Farmers use AgroGrid to see when their feeder has power, to run tubewells in their assigned window, and to learn what to do when an outage or fault interrupts supply. Substation operators use a PIN-protected panel to change feeder state, log faults, and rotate the shift sequence.
+AgroGrid is a rural agricultural power-feeder and tubewell shift tracker for village substations. Each substation has four 11kV agricultural feeders that share the day's power in three 8-hour blocks. Farmers use AgroGrid to see when their feeder has power, to run tubewells in their assigned window, and to learn what to do when an outage or fault interrupts supply. Substation operators use a PIN-protected panel to change feeder state, log faults, and rotate the shift sequence.
 
 This MVP runs on pre-seeded demo data with no backend. Feeder state, operator actions, and farmer preferences live in the browser. The MVP covers: seeded substation data, an All Feeders live board, a My Feeders watchlist, bell-icon alert subscriptions with a notification center, fair rotation with automatic compensation and fault transparency, an operator panel, and a bilingual high-contrast UI.
 
 This revision adds a global UI/UX overhaul (left navigation rail on large screens, bottom bar on mobile, a 12-column dashboard with summary tiles and compact Feeder cards, plain farmer-friendly wording, and custom SVG icons), a Settings page (time format, language, theme), a redesigned map (custom controls, compliant OpenStreetMap credit, search, Locate Me, Feeder zone interaction), progressive Lineman contact, and device-local Farmer field issue reports that the Operator_Panel can use to upgrade an Unknown_Fault to a Known_Fault. Where a new requirement conflicts with an earlier one, the earlier requirement has been amended in place.
 
 This second revision locks in a strict monochrome design system, replaces the Navigation_Rail and Dashboard with a fixed 240px Sidebar plus Overview screen, consolidates the All Feeders board and My Feeders watchlist into Overview with a Feeder_Detail_Drawer, moves the map to its own route with CARTO basemap support and an API-key fallback, and restates the Operator_Panel and Settings_Page layouts. Requirements 16, 18, 19, 23, and 24 are amended in place to reflect this; their prior text is superseded by the amended text below. All functionality in Requirements 1-32 is retained: Seed_Data, the Schedule_Engine, the Watchlist and its three pinning methods, Alert_Subscriptions and the Notification_Center, the fairness schedule, auto-compensation, Fault transparency and Lineman contact, the Operator_Panel (PIN gate, power control, fault logging, shift rotation, Demo_Clock, action log, reset), bilingual support, and Farmer field issue reporting with device-local storage.
+
+This third revision adds area selection and multiple substations. A first-run Setup_Flow lets a Farmer choose a language, find the village by PIN_Code, device location, or village name, choose the Substation that serves it, and optionally mark My feeders. Every screen then shows the Selected_Substation. The Overview becomes a Now_Summary above compact Feeder_Rows, and Lineman details move from the list into the Feeder_Detail_Drawer. Assumption A10 and Requirements 1, 9, 14, 19, 20, 27, 28, 29, and 30 are amended in place, and Requirements 40-52 are new. Wherever Requirements 1-39 refer to the substation, the four Feeders, or all Feeders, they mean those of the Selected_Substation. All other functionality is retained.
 
 ### Assumptions
 
@@ -23,8 +25,14 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **A7 (Geocoding):** Place search beyond the local data uses the public Nominatim service. Its usage policy limits the request rate and forbids autocomplete, so the MVP queries Nominatim only on explicit submit.
 - **A8 (Demo_Clock scope):** The Demo_Clock is an operator and demonstration tool. It stays in the Operator_Panel and is not a Farmer preference.
 - **A9 (Plain wording):** The Farmer_App uses the farmer-facing labels in Requirement 20. Internal terms in this document, such as Compensation_Window, do not appear on farmer-facing screens.
-- **A10 (Single substation):** AgroGrid serves exactly one village substation per deployment, so the Sidebar header shows one Active_Substation name and no substation switcher is required.
+- **A10 (Selected substation):** AgroGrid serves several village substations per deployment. Each device has exactly one Selected_Substation at a time, chosen through the Setup_Flow or the Change link. The Sidebar header shows the Active_Substation name of the Selected_Substation, and every farmer-facing screen and the Operator_Panel are scoped to it.
 - **A11 (CARTO key):** `NEXT_PUBLIC_CARTO_KEY` is an optional build-time environment variable. When present, the Live_Map requests CARTO raster tiles with that key. When absent, the Live_Map falls back to OpenStreetMap tiles with a grayscale CSS filter per the existing Requirement 16/24 behavior.
+- **A12 (Demo data):** The Demo_Substations, their Feeders, Linemen, and served Villages are fictional demo data. Their PIN_Codes are demo values chosen to match the named towns, and are not an authoritative record of real supply areas.
+- **A13 (PIN lookup):** The PIN_Lookup calls the public India Post API at https://api.postalpincode.in/pincode/{PIN_Code} directly from the browser. This third-party service can be slow, unavailable, or blocked by browser cross-origin rules, so every failure falls back to the Seed_Data. The PIN_Code is the only value sent to it.
+- **A14 (Skipping setup):** Skipping the Setup_Flow selects the Default_Substation with no village and no PIN_Code, so that the app is usable without any input.
+- **A15 (Location privacy):** A device position used in the Setup_Flow or on the Live_Map stays in memory only, consistent with Requirement 26 criterion 10.
+- **A16 (Lineman access):** The Lineman name and phone number are not shown in lists. A Farmer reaches them from a Feeder_Row through the Feeder_Detail_Drawer and the Contact_Sheet, and every fault view in the drawer places the Lineman card next to the fault details, which keeps the product rule that every Fault shows the Lineman contact.
+- **A17 (One area per device):** The MVP stores one Area_Selection per browser profile and has no accounts.
 
 ## Glossary
 
@@ -54,8 +62,8 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **Lineman**: The assigned technician for a Feeder, with a name and a phone number.
 - **Landmark**: A named village place associated with a Feeder (for example a temple, school, or canal outlet).
 - **Transformer_ID**: The identifier of a distribution transformer on a Feeder.
-- **Seed_Data**: The pre-loaded dataset of Feeders, GeoJSON geometry, Landmarks, Transformer_IDs, Lineman records, statuses, and queue positions.
-- **Watchlist**: The set of Feeders a Farmer has pinned, stored in browser localStorage.
+- **Seed_Data**: The pre-loaded dataset of Demo_Substations and Villages and, for each Demo_Substation, its Feeders, GeoJSON geometry, Landmarks, Transformer_IDs, Lineman records, statuses, and queue positions.
+- **Watchlist**: The set of Feeders a Farmer has pinned, stored in browser localStorage across all Substations. The Farmer_App shows only the Feeders of the Selected_Substation, in the "My feeders" section.
 - **Alert_Subscription**: A Farmer's choice, stored per Feeder in localStorage, to receive alerts for that Feeder.
 - **Alert_Event**: A state change on a subscribed Feeder of one of four types: became ACTIVE, received COMPENSATION time, logged a FAULT, or had its schedule modified.
 - **Toast_Banner**: A transient on-screen message shown when an Alert_Event occurs.
@@ -72,7 +80,7 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **Bottom_Bar**: The main navigation bar fixed to the bottom of the viewport at widths below the Sidebar breakpoint, per the amended Requirement 18.
 - **Dashboard**: Superseded by Overview. Retained only as a historical term; no new requirement references it.
 - **Summary_Tile**: Superseded by the KPI_Strip tiles in the amended Requirement 19.
-- **Feeder_Card**: The compact card showing one Feeder's status, queue turn, countdown, make-up window, and Lineman name, per the amended Requirement 19.
+- **Feeder_Card**: Compatibility alias for Feeder_Row. Wherever a requirement says Feeder_Card, it means Feeder_Row as defined in Requirement 50.
 - **Detail_Stage**: Superseded by the Feeder_Detail_Drawer in the amended Requirement 19 and new Requirement 34.
 - **Make_Up_Power**: The farmer-facing label for a Compensation_Window.
 - **Settings_Page**: The Farmer_App screen, reachable from the Sidebar and Bottom_Bar, where the Farmer sets Time_Format, Language, and Theme.
@@ -96,14 +104,30 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **Report_Store**: The IndexedDB database holding Field_Report metadata and Media_Attachment Blobs on the device.
 - **Report_Drawer**: The drawer in which a Farmer completes and submits a Field_Report.
 - **Sidebar**: The fixed 240px-wide left navigation panel shown at viewport widths of 768 CSS pixels (`md:`) and above, replacing the Navigation_Rail, per the amended Requirement 18.
-- **Active_Substation**: The name of the single village substation served by this deployment, shown in the Sidebar header per assumption A10.
-- **Overview**: The screen at route "/", replacing the Dashboard, containing the KPI_Strip, the My Saved Feeders section, and the All Substation Feeders section, per the amended Requirement 19.
-- **KPI_Strip**: The 3-column row of uniform-height KPI cards on Overview showing Active Feeder, Next in Queue, and System Status, per the amended Requirement 19.
-- **Feeder_Detail_Drawer**: The slide-over drawer, opened from a Feeder_Card or its Details button, showing one Feeder's 7-day fairness schedule, fault diagnostics, Lineman contact card, Report Field Issue button, and Field_Report feed, per new Requirement 34.
+- **Active_Substation**: The name of the Selected_Substation, shown in the Sidebar header per assumption A10.
+- **Overview**: The screen at route "/" containing the Overview header, the Now_Summary, the "My feeders" section, and the "All feeders" section, for the Selected_Substation, per the amended Requirement 19 and Requirement 49.
+- **KPI_Strip**: Superseded by Now_Summary. Retained only as a historical term; no new requirement references it.
+- **Feeder_Detail_Drawer**: The slide-over drawer, opened from a Feeder_Row, showing one Feeder's status, make-up power, fault details, Lineman card, actions, Transformer_IDs and Landmarks, 7-day fairness schedule, Report field issue button, and Field_Report feed, per Requirements 34 and 51.
 - **Live_Map**: The screen at route "/map", replacing the map previously embedded in the All Feeders screen and the Dashboard, per new Requirement 35.
 - **Monochrome_Tokens**: The CSS variable design tokens `--background`, `--surface`, `--surface-2`, `--border`, `--foreground`, `--muted`, `--subtle`, and the primary button colors defined in `.kiro/steering/tech.md`, applied via `data-theme` on `<html>`, per the amended Requirement 16.
 - **Status_Pill**: A monochrome pill containing an 8px status dot and a text label that conveys Feeder_Status, per the amended Requirement 16.
 - **Feeder_Strip**: The compact horizontal (mobile) or vertical (desktop) list of feeder-zone shortcuts overlaid on the Live_Map for jumping between zones, per new Requirement 35.
+- **Substation**: A village electrical substation with its own location, served PIN_Codes, served Villages, four Feeders, and independent Rotation_Sequence state.
+- **Demo_Substation**: A Substation defined in the Seed_Data.
+- **Default_Substation**: The Demo_Substation derived from the earlier single-substation seed, used when the Farmer skips the Setup_Flow.
+- **Selected_Substation**: The Substation named in the stored Area_Selection.
+- **PIN_Code**: A six-digit Indian postal code that does not begin with 0. It is distinct from the Operator_PIN.
+- **Village**: A named place with a PIN_Code. It is either a Seed_Data Village with an identifier and coordinate, or a post office name returned by the PIN_Lookup.
+- **Area_Selection**: The record of the Selected_Substation identifier, the PIN_Code or none, and the village reference (a Seed_Data Village identifier or a post office name) or none.
+- **Area_Store**: The localStorage record that holds the Area_Selection, separate from the Preferences.
+- **Setup_Flow**: The guided route "/setup" with the steps Language, Find your area, Choose substation, and My feeders.
+- **PIN_Lookup**: The query to the India Post API that returns the district, state, and post office names for a PIN_Code, with a Seed_Data fallback.
+- **PIN_Lookup_Result**: The district, state, and unique post office names produced by a successful PIN_Lookup.
+- **Reference_Position**: The device position returned by Use my location, or the coordinate of the seed Village the Farmer chose, or none.
+- **Matching_Substations**: The Demo_Substations that serve the chosen seed Village, or, when no seed Village is chosen, the Demo_Substations whose served PIN_Codes include the chosen PIN_Code.
+- **Now_Summary**: The single bordered summary at the top of the Overview showing Power now, Next, and Faults for the Selected_Substation.
+- **Feeder_Row**: The compact list item that shows one Feeder's status, name, shift window, queue turn, time chip, and Bell toggle, per Requirement 50.
+- **Time_Chip**: The part of a Feeder_Row that shows remaining supply time, time until start, or the Fault category.
 
 ## Requirements
 
@@ -113,16 +137,16 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. THE AgroGrid SHALL provide Seed_Data containing exactly four Feeders for one village substation.
+1. THE AgroGrid SHALL provide Seed_Data containing at least three Demo_Substations per Requirement 40, each with exactly four Feeders.
 2. THE Seed_Data SHALL define for each Feeder a feeder identifier, a display name in English and Punjabi, a GeoJSON boundary polygon, and a GeoJSON line geometry.
 3. THE Seed_Data SHALL define for each Feeder at least two Landmarks, each with a name in English and Punjabi and a coordinate.
 4. THE Seed_Data SHALL define for each Feeder at least two Transformer_IDs, each with a coordinate.
 5. THE Seed_Data SHALL define for each Feeder exactly one Lineman with a name and a phone number.
 6. THE Seed_Data SHALL define an initial Feeder_Status and an initial Queue_Position for each Feeder.
 7. THE Seed_Data SHALL define the three Blocks as A 06:00-14:00, B 14:00-22:00, and C 22:00-06:00.
-8. THE Seed_Data SHALL assign each Feeder an initial slot in the Rotation_Sequence such that each of the four slots is held by exactly one Feeder.
+8. THE Seed_Data SHALL assign each Feeder an initial slot in the Rotation_Sequence of its Demo_Substation such that each of the four slots is held by exactly one Feeder of that Demo_Substation.
 9. FOR ALL Feeders in the Seed_Data, serializing the Feeder to JSON then parsing the JSON SHALL produce a Feeder equal to the original (round-trip property).
-10. IF the Seed_Data fails validation at load time, THEN THE AgroGrid SHALL display an error message naming the invalid field and the affected Feeder.
+10. IF the Seed_Data fails validation at load time, THEN THE AgroGrid SHALL display an error message naming the invalid field, the affected Demo_Substation, and the affected Feeder.
 
 ### Requirement 2: Schedule Engine
 
@@ -253,7 +277,7 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. THE Farmer_App SHALL display a Fault and Lineman card for every Feeder with a logged Fault.
+1. THE Farmer_App SHALL display a Fault and Lineman card inside the Feeder_Detail_Drawer of every Feeder with a logged Fault.
 2. THE Fault and Lineman card SHALL show the Fault category as Known or Unknown.
 3. WHERE the Fault is a Known_Fault, THE Fault and Lineman card SHALL show the reason and an ETA for restoration.
 4. WHERE the Fault is an Unknown_Fault, THE Fault and Lineman card SHALL show a label stating that the cause is under investigation.
@@ -261,7 +285,7 @@ The product steering leaves the allocation of four feeders to three blocks undef
 6. THE Call Lineman button inside the Contact_Sheet SHALL open a tel: link with the Lineman phone number.
 7. THE Call Lineman button and the Contact Lineman button SHALL have a touch target of at least 48 by 48 CSS pixels.
 8. THE Fault and Lineman card SHALL show the Make_Up_Power computed for the lost minutes of the Fault.
-9. THE Farmer_App SHALL display the Lineman name and a Contact Lineman button on every Feeder_Card, whether or not a Fault is logged, and SHALL NOT display the Lineman phone number on any Feeder_Card.
+9. THE Farmer_App SHALL display the Lineman name and a Contact Lineman button in the Feeder_Detail_Drawer of every Feeder, whether or not a Fault is logged, and SHALL NOT display the Lineman name, the Lineman phone number, or a Contact Lineman button on any Feeder_Row.
 10. WHEN a Fault is resolved, THE Farmer_App SHALL remove the Fault and Lineman fault details for that Feeder and SHALL set the Feeder_Status per the Schedule_Engine.
 
 ### Requirement 10: Substation Operator Access
@@ -331,12 +355,12 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. THE AgroGrid SHALL keep Feeder state, Faults, Compensation_Windows, and the Rotation_Sequence in a single shared state store.
+1. THE AgroGrid SHALL keep Feeder state, Faults, Compensation_Windows, and the Rotation_Sequence in a shared state store that holds one independent state record for each Substation.
 2. WHEN the shared state changes in one browser tab, THE AgroGrid SHALL propagate the change to other open tabs of the same browser within 1 second.
 3. WHEN the shared state changes, THE AgroGrid SHALL persist the state to localStorage.
 4. WHEN the AgroGrid starts, THE AgroGrid SHALL restore the shared state from localStorage, or SHALL load the Seed_Data if no stored state exists.
 5. IF the stored shared state is malformed, THEN THE AgroGrid SHALL load the Seed_Data and SHALL display a notice that stored state was reset.
-6. WHEN the Substation_Operator activates a reset control, THE AgroGrid SHALL restore the Seed_Data and the initial Demo_Clock after confirmation.
+6. WHEN the Substation_Operator activates a reset control, THE AgroGrid SHALL restore the Seed_Data state of the Selected_Substation and the initial Demo_Clock after confirmation.
 7. THE Demo_Clock SHALL allow the Substation_Operator to switch between device time and a chosen fixed time with a speed multiplier.
 
 ### Requirement 15: Bilingual Interface
@@ -408,24 +432,24 @@ The product steering leaves the allocation of four feeders to three blocks undef
 9. THE Farmer_App SHALL redirect the routes "/feeders", "/my-feeders", and "/fairness" to "/", because their content is consolidated into Overview and the Feeder_Detail_Drawer per the amended Requirement 19 and new Requirement 34.
 10. THE Farmer_App SHALL apply `max-w-6xl mx-auto px-6 py-6` to the content workspace beside the Sidebar on viewport widths of 768 CSS pixels or more.
 
-### Requirement 19: Overview with KPI Strip and Uniform Feeder Cards
+### Requirement 19: Overview with Now Summary and Compact Feeder Rows
 
-**User Story:** As a Farmer, I want to see the state of the village power at a glance, so that I can decide within seconds whether to run my tubewell.
+**User Story:** As a Farmer, I want to see the state of my substation at a glance in a short list, so that I can decide within seconds whether to run my tubewell.
+
+#### Note (amended)
+
+Requirement 19 is amended in place. The KPI_Strip and the three-row Feeder_Card grid are replaced by the Now_Summary and single-column lists of Feeder_Rows. The layout is specified in Requirement 49 and the Feeder_Row anatomy in Requirement 50. Lineman details, the Pin to My Feeders control, the Details button, and the Transformer_ID move out of the list into the Feeder_Detail_Drawer per Requirement 51.
 
 #### Acceptance Criteria
 
-1. THE Overview screen at route "/" SHALL display, in order from top to bottom, the KPI_Strip, the "My Saved Feeders" section when the Watchlist is non-empty, and the "All Substation Feeders" section.
-2. THE KPI_Strip SHALL arrange exactly three KPI cards of uniform height with hairline borders in a 3-column layout: Active Feeder, Next in Queue, and System Status.
-3. THE KPI card for Active Feeder SHALL show the name and Status_Pill of the Feeder whose Feeder_Status is ACTIVE, or a label stating that no Feeder is active when none is.
-4. THE KPI card for Next in Queue SHALL show the name of the Feeder with Queue_Position next after the running Feeder and the time remaining until its Projected_Start_Time.
-5. THE KPI card for System Status SHALL show the count of Feeders whose Feeder_Status is FAULT and the count of Feeders that have a Compensation_Window pending or running.
-6. THE "My Saved Feeders" section and the "All Substation Feeders" section SHALL each arrange their Feeder_Cards on a grid with the classes `grid-cols-1 md:grid-cols-2 gap-4`.
-7. THE "All Substation Feeders" section SHALL display one Feeder_Card for each of the four Feeders in Queue_Order.
-8. EVERY Feeder_Card SHALL have identical height and SHALL present exactly three rows: a top row with the Feeder name and Transformer_ID on the left and the Status_Pill, Pin to My Feeders control, and Bell toggle on the right; a middle row with the shift Block window rendered in tabular-nums at a large size and the live countdown or Make_Up_Power badge; and a bottom row with the Queue_Position or a Fault summary on the left and the Details button and Contact Lineman button on the right.
-9. THE Feeder_Card SHALL NOT display the Lineman phone number; the phone number SHALL be shown only inside the Contact_Sheet per Requirement 28.
-10. WHEN a Farmer activates a Feeder_Card or its Details button, THE Overview screen SHALL open the Feeder_Detail_Drawer for that Feeder per Requirement 34.
-11. WHEN the shared state changes, THE Overview screen SHALL update the KPI_Strip and all Feeder_Cards within 1 second without a page reload.
-12. THE Feeder_Card SHALL present its three-row anatomy in the same fixed order and position for all four Feeders.
+1. THE Overview screen at route "/" SHALL display, in order from top to bottom, the Overview header, the Now_Summary, the "My feeders" section when the Watchlist holds at least one Feeder of the Selected_Substation, and the "All feeders" section.
+2. THE Overview screen SHALL present the Now_Summary per Requirement 49 in place of the former KPI_Strip.
+3. THE "My feeders" section and the "All feeders" section SHALL each present their Feeders as a single-column list of Feeder_Rows inside one bordered container, per Requirement 49.
+4. THE "All feeders" section SHALL display one Feeder_Row for each of the four Feeders of the Selected_Substation in Queue_Order.
+5. THE "My feeders" section SHALL display one Feeder_Row for each Watchlist Feeder of the Selected_Substation in Queue_Order.
+6. EVERY Feeder_Row SHALL follow the anatomy defined in Requirement 50.
+7. WHEN a Farmer activates a Feeder_Row, THE Overview screen SHALL open the Feeder_Detail_Drawer for that Feeder per Requirements 34 and 51.
+8. WHEN the shared state changes, THE Overview screen SHALL update the Now_Summary and all Feeder_Rows within 1 second without a page reload.
 
 ### Requirement 20: Plain Farmer-Friendly Language and Custom Icons
 
@@ -434,7 +458,7 @@ The product steering leaves the allocation of four feeders to three blocks undef
 #### Acceptance Criteria
 
 1. THE Farmer_App SHALL label a Compensation_Window as "Make-up power" in English and with an equivalent Punjabi label from the Translation_Layer.
-2. THE Farmer_App SHALL NOT display raw Feeder identifiers, raw Transformer_IDs outside search results, raw ISO date strings, or epoch values on any farmer-facing screen.
+2. THE Farmer_App SHALL NOT display raw Feeder identifiers, raw Transformer_IDs outside search results and the Feeder_Detail_Drawer, raw ISO date strings, or epoch values on any farmer-facing screen.
 3. THE Farmer_App SHALL express durations as hours and minutes in words or with the labels "h" and "min" from the Translation_Layer.
 4. THE Farmer_App SHALL express a Fault category as the labels "Cause known" and "Cause not known yet", with Punjabi equivalents, in place of the terms Known_Fault and Unknown_Fault.
 5. THE Farmer_App SHALL draw every icon as an inline SVG authored in the project, with no external icon font or icon image request.
@@ -563,7 +587,7 @@ Requirement 21 criterion 1 is amended: the Settings_Page is reachable from the S
 2. WHEN the pointer hovers over a Feeder_Zone or the Farmer presses a Feeder_Zone, THE Farmer_App SHALL highlight that Feeder_Zone.
 3. THE Farmer_App SHALL provide a zoom-to-feeder button for each Feeder that fits the map bounds to that Feeder_Zone.
 4. WHEN the Farmer activates a zoom-to-feeder button, THE Farmer_App SHALL fly the map to the bounds of that Feeder_Zone.
-5. THE Farmer_App SHALL provide a one-tap Pin to My Feeders action and the Bell toggle for each Feeder, on the Feeder_Zone popup and on the Feeder_Card.
+5. THE Farmer_App SHALL provide a one-tap Pin to My Feeders action and the Bell toggle for each Feeder on the Feeder_Zone popup, the Bell toggle on the Feeder_Row, and the Pin to My Feeders action in the Feeder_Detail_Drawer.
 6. WHEN the Farmer activates Pin to My Feeders for a Feeder, THE Farmer_App SHALL add the Feeder to the Watchlist per Requirement 4 without a separate confirmation step.
 7. WHILE a Feeder is already in the Watchlist, THE Farmer_App SHALL show the Pin to My Feeders action in a pinned state with a label and an icon.
 8. THE Farmer_App SHALL give the zoom-to-feeder, Pin to My Feeders, and Bell controls a touch target of at least 48 by 48 CSS pixels.
@@ -575,7 +599,7 @@ Requirement 21 criterion 1 is amended: the Settings_Page is reachable from the S
 
 #### Acceptance Criteria
 
-1. THE Feeder_Card SHALL show the Lineman name and a Contact Lineman button.
+1. THE Feeder_Detail_Drawer SHALL show the Lineman name and a Contact Lineman button, and THE Feeder_Row SHALL show neither.
 2. WHEN the Farmer activates the Contact Lineman button, THE Farmer_App SHALL open the Contact_Sheet for that Feeder.
 3. THE Contact_Sheet SHALL show the Lineman name and the Lineman phone number.
 4. THE Contact_Sheet SHALL provide a Copy Number button and a Call Lineman button.
@@ -593,7 +617,7 @@ Requirement 21 criterion 1 is amended: the Settings_Page is reachable from the S
 
 #### Acceptance Criteria
 
-1. WHILE the Feeder_Status of a Feeder is FAULT, whether the Fault is Known or Unknown, THE Farmer_App SHALL display a prominent Report field issue button on the Feeder_Card and in the Detail_Stage of that Feeder.
+1. WHILE the Feeder_Status of a Feeder is FAULT, whether the Fault is Known or Unknown, THE Farmer_App SHALL display a prominent Report field issue button in the Feeder_Detail_Drawer of that Feeder.
 2. WHEN the Farmer activates Report field issue, THE Farmer_App SHALL open the Report_Drawer for that Feeder.
 3. THE Report_Drawer SHALL provide a required choice of one Issue_Tag from Fallen Pole, Tree Touching Line, Sparking Transformer, Broken Wire/Jumper, and Other.
 4. THE Report_Drawer SHALL provide a location details and notes field accepting at most 500 characters.
@@ -624,7 +648,7 @@ Requirement 21 criterion 1 is amended: the Settings_Page is reachable from the S
 7. IF the Report_Store reaches the browser storage quota, THEN THE Farmer_App SHALL display a message stating that device storage is full and SHALL keep the Report_Drawer open.
 8. IF a stored Field_Report is malformed, THEN THE Farmer_App SHALL skip that Field_Report and SHALL display the valid Field_Reports.
 9. FOR ALL valid Field_Report metadata, serializing then parsing SHALL produce equal metadata (round-trip property).
-10. WHEN the Substation_Operator activates the reset control per Requirement 14, THE AgroGrid SHALL delete all Field_Reports from the Report_Store after confirmation.
+10. WHEN the Substation_Operator activates the reset control per Requirement 14, THE AgroGrid SHALL delete the Field_Reports of the Feeders of the Selected_Substation from the Report_Store after confirmation.
 11. WHEN a displayed stored Media_Attachment is no longer shown, THE Farmer_App SHALL revoke the object URL created for it.
 
 ### Requirement 31: Field Reports in Detail View and Operator Panel
@@ -757,3 +781,239 @@ Requirement 21 criterion 1 is amended: the Settings_Page is reachable from the S
 3. THE Farmer_App SHALL render every farmer-facing screen and the Operator_Panel without horizontal scrolling at a viewport width of 1280 CSS pixels.
 4. THE Farmer_App SHALL render every farmer-facing screen and the Operator_Panel without horizontal scrolling at a viewport width of 390 CSS pixels.
 5. THE redirected routes "/feeders", "/my-feeders", and "/fairness" SHALL be verified to reach "/" and to preserve access to their prior content through Overview and the Feeder_Detail_Drawer.
+
+### Requirement 40: Demo Substations and Villages
+
+**User Story:** As a Farmer, I want several demo substations covering different areas, so that I can find the substation that supplies my village.
+
+#### Acceptance Criteria
+
+1. THE Seed_Data SHALL define at least three Demo_Substations located in the Ludhiana, Jagraon, and Samrala areas of Punjab.
+2. THE Seed_Data SHALL define for each Demo_Substation an identifier, a name in English and Punjabi, a district name in English and Punjabi, a coordinate, at least one served PIN_Code, and at least two served Villages.
+3. THE Seed_Data SHALL define for each Village an identifier, a name in English and Punjabi, a coordinate, and a PIN_Code.
+4. THE Seed_Data SHALL define exactly four Feeders for each Demo_Substation, each with the data required by Requirement 1.
+5. THE Seed_Data SHALL give every Feeder, Landmark, and Transformer_ID an identifier that is unique across all Demo_Substations and that begins with the identifier of its Demo_Substation.
+6. THE Seed_Data SHALL define for each Demo_Substation its own Rotation_Sequence state, initial Feeder_Status values, initial Queue_Positions, Block assignments, and Lineman records.
+7. THE Seed_Data SHALL retain the substation of the earlier single-substation seed as the Default_Substation, with its Feeders, Landmarks, Transformer_IDs, and Lineman data unchanged apart from the identifier prefix.
+8. WHEN the Farmer_App loads stored Watchlist, Alert_Subscription, shared-state, or Field_Report data that uses a Feeder identifier of the earlier single-substation seed, THE Farmer_App SHALL replace that identifier with the corresponding prefixed identifier of the Default_Substation.
+9. THE Seed_Data SHALL include at least one PIN_Code served by two Demo_Substations and at least one PIN_Code served by exactly one Demo_Substation.
+10. IF a Feeder identifier occurs more than once across the Demo_Substations, THEN THE AgroGrid SHALL display an error message naming the duplicated identifier and the affected Demo_Substations.
+11. FOR ALL Demo_Substations, serializing the Demo_Substation to JSON then parsing the JSON SHALL produce a Demo_Substation equal to the original (round-trip property).
+
+### Requirement 41: First-Run Setup Flow and Entry Points
+
+**User Story:** As a new Farmer, I want to be guided to my own area the first time I open the app, so that I see the feeders that supply my village.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL provide the Setup_Flow at route "/setup" with the steps Language, Find your area, Choose substation, and My feeders in that order, followed by the Overview.
+2. WHEN a user opens any farmer-facing route or the Operator_Panel route and no valid Area_Selection is stored, THE Farmer_App SHALL redirect to "/setup".
+3. THE Setup_Flow SHALL display the number of the current step and the total number of steps.
+4. THE Setup_Flow SHALL provide a Back control on every step after the first, and WHEN the Farmer activates Back, THE Setup_Flow SHALL return to the previous step with the values already entered kept.
+5. WHEN the Farmer activates Skip on the Language step, the Find your area step, or the Choose substation step, THE Farmer_App SHALL store an Area_Selection naming the Default_Substation with no PIN_Code and no village, and SHALL open the Overview.
+6. WHEN the Farmer activates Skip on the My feeders step, THE Farmer_App SHALL open the Overview with the Watchlist and Alert_Subscriptions unchanged.
+7. THE Settings_Page SHALL provide a "My area" entry that shows the current village or PIN_Code and the Selected_Substation name and opens the Setup_Flow at the Find your area step with the current Area_Selection pre-filled.
+8. THE Overview header SHALL provide a Change link that opens the Setup_Flow at the Find your area step with the current Area_Selection pre-filled.
+9. WHILE the Setup_Flow is open with an existing Area_Selection, THE Setup_Flow SHALL provide a Cancel control and THE Farmer_App SHALL keep the existing Area_Selection unchanged until the Farmer chooses a Substation in the Choose substation step.
+10. THE Setup_Flow SHALL render without the Sidebar and the Bottom_Bar.
+11. WHEN the Setup_Flow moves to another step, THE Farmer_App SHALL move keyboard focus to the heading of that step.
+12. THE Setup_Flow SHALL give every control a touch target of at least 48 by 48 CSS pixels, SHALL take all of its text from the Translation_Layer, SHALL apply the Monochrome_Tokens, and SHALL render without horizontal scrolling at a viewport width of 320 CSS pixels.
+
+### Requirement 42: Language Step
+
+**User Story:** As a Punjabi-speaking Farmer, I want to choose my language before reading anything else, so that the rest of the setup is in the language I understand.
+
+#### Acceptance Criteria
+
+1. THE Language step SHALL display two choices labelled "English" and "ਪੰਜਾਬੀ", each written in its own script, with a touch target of at least 48 by 48 CSS pixels.
+2. THE Language step SHALL display its heading in both English and Punjabi, taken from the Translation_Layer.
+3. WHEN the Farmer selects a language, THE Farmer_App SHALL apply the language to the Setup_Flow within 200 ms without a page reload and SHALL store the selection per Requirement 15.
+4. WHERE a language selection is already stored, THE Language step SHALL show that language as selected.
+5. WHEN the Farmer activates Next on the Language step, THE Setup_Flow SHALL open the Find your area step.
+
+### Requirement 43: Find Your Area
+
+**User Story:** As a Farmer, I want to find my area by PIN code, by my location, or by my village name, so that I can reach my substation in the way that is easiest for me.
+
+#### Acceptance Criteria
+
+1. THE Find your area step SHALL offer three methods on one screen: PIN_Code entry, Use my location, and village-name search.
+2. THE PIN_Code input SHALL accept exactly six digits and SHALL request a numeric keypad on touch devices.
+3. WHEN the Farmer enters Gurmukhi numerals or spaces in the PIN_Code input, THE Farmer_App SHALL convert the numerals to Western digits and remove the spaces.
+4. IF the submitted PIN_Code does not consist of exactly six digits or begins with the digit 0, THEN THE Find your area step SHALL display a message stating that a PIN code has six digits and does not begin with zero, and THE Farmer_App SHALL send no PIN_Lookup request.
+5. WHEN the Farmer submits a valid PIN_Code with the Find button or the Enter key, THE Farmer_App SHALL perform the PIN_Lookup per Requirement 44 and SHALL list the district, the state, and the Villages returned.
+6. THE Farmer_App SHALL send no PIN_Lookup request while the Farmer is typing.
+7. WHEN the Farmer selects a Village from the PIN_Lookup list, THE Setup_Flow SHALL record that Village and the PIN_Code and SHALL open the Choose substation step.
+8. WHEN the Farmer types text in the village-name search, THE Farmer_App SHALL list the Seed_Data Villages that match the text within 200 ms of each keystroke, ignoring letter case, in English and Punjabi, each with its name, its PIN_Code, and the name of each Demo_Substation that serves it.
+9. WHILE the village-name search text is empty, THE Find your area step SHALL list no village-name results.
+10. IF the village-name search matches no Village, THEN THE Find your area step SHALL display a message stating that no village was found and suggesting PIN_Code entry.
+11. WHEN the Farmer selects a Village from the village-name search, THE Setup_Flow SHALL record that Village and its PIN_Code and SHALL open the Choose substation step.
+12. WHEN the Farmer activates Use my location, THE Farmer_App SHALL request the device position from the browser, and WHEN the browser returns a position, THE Setup_Flow SHALL record it as the Reference_Position and SHALL open the Choose substation step.
+13. IF the browser denies location permission, the position is unavailable, or no position is returned within 10 seconds, THEN THE Find your area step SHALL display a message stating that location is unavailable and SHALL keep PIN_Code entry and village-name search available.
+
+### Requirement 44: PIN Code Lookup
+
+**User Story:** As a Farmer, I want the app to show the villages for my PIN code, so that I can pick my village without typing its name.
+
+#### Acceptance Criteria
+
+1. WHEN a valid PIN_Code is submitted and no cached PIN_Lookup_Result exists for it, THE PIN_Lookup SHALL send one GET request to https://api.postalpincode.in/pincode/{PIN_Code}.
+2. IF the request receives no response within 8 seconds, THEN THE PIN_Lookup SHALL abort the request and SHALL handle the case per criterion 8.
+3. WHEN the response reports success and lists at least one post office, THE PIN_Lookup SHALL produce a PIN_Lookup_Result containing the district, the state, and the list of unique post office names as Villages.
+4. THE PIN_Lookup SHALL read from the response only the post office name, the district, and the state.
+5. WHEN a PIN_Lookup_Result is produced, THE Farmer_App SHALL store it in localStorage keyed by the PIN_Code.
+6. WHEN a valid PIN_Code is submitted and a cached PIN_Lookup_Result exists for it, THE Farmer_App SHALL show the cached result and SHALL send no request (idempotence property).
+7. WHILE a PIN_Lookup request is in progress, THE Find your area step SHALL display a progress message, SHALL ignore a further submit of the PIN_Code, and SHALL keep location and village-name search available.
+8. IF the request fails, is blocked by the browser, times out, the device is offline, the response reports an error, the response lists no post office, or the response is malformed, THEN THE PIN_Lookup SHALL use the Seed_Data, SHALL display a message stating that live lookup is unavailable, and SHALL NOT store a PIN_Lookup_Result.
+9. WHERE at least one Demo_Substation serves the PIN_Code, THE PIN_Lookup SHALL list from the Seed_Data the district and the Villages of every Demo_Substation that serves the PIN_Code when the live lookup fails.
+10. IF the live lookup fails and no Demo_Substation serves the PIN_Code, THEN THE Find your area step SHALL display a message stating that the PIN code was not found and SHALL keep location and village-name search available.
+11. IF a cached PIN_Lookup_Result is malformed, THEN THE Farmer_App SHALL discard only that cache entry and SHALL perform the lookup as if no cached result existed.
+12. THE Farmer_App SHALL send only the PIN_Code to the India Post service and SHALL NOT send the device position, the Area_Selection, or any Preference.
+13. THE Farmer_App SHALL display the district, state, and post office names returned by the India Post service as received, and SHALL display every other label from the Translation_Layer.
+14. FOR ALL PIN_Lookup_Results, serializing the result for the cache then parsing it SHALL produce a PIN_Lookup_Result equal to the original (round-trip property).
+
+### Requirement 45: Choose Substation
+
+**User Story:** As a Farmer, I want to see which substations serve my area and which feeder has power now, so that I can choose the right substation.
+
+#### Acceptance Criteria
+
+1. WHEN the Choose substation step opens with a seed Village recorded, THE Setup_Flow SHALL list the Matching_Substations that serve that Village.
+2. WHEN the Choose substation step opens with a PIN_Code recorded and no seed Village recorded, THE Setup_Flow SHALL list the Matching_Substations that serve the PIN_Code.
+3. WHEN the Choose substation step opens from Use my location, THE Setup_Flow SHALL list all Demo_Substations.
+4. WHERE a Reference_Position exists, THE Setup_Flow SHALL order the listed Substations by distance from the Reference_Position, nearest first.
+5. WHERE no Reference_Position exists, THE Setup_Flow SHALL order the listed Substations in Seed_Data order.
+6. THE Setup_Flow SHALL show for each listed Substation its name, its feeder count, and the name and remaining supply time of the Feeder that has power now or a label stating that no feeder has power now, computed by the Schedule_Engine from the Demo_Clock and the state of that Substation.
+7. WHERE a Reference_Position exists, THE Setup_Flow SHALL show for each listed Substation its distance from the Reference_Position in kilometres with one decimal digit.
+8. IF no Demo_Substation serves the recorded Village or PIN_Code, THEN THE Setup_Flow SHALL display a message stating plainly that no substation in the demo data serves this area, and SHALL list all Demo_Substations ordered per criteria 4 and 5.
+9. WHEN the Farmer selects a listed Substation, THE Farmer_App SHALL store the Area_Selection with that Substation and SHALL open the My feeders step.
+10. THE Setup_Flow SHALL leave the choice to the Farmer when exactly one Substation is listed, and SHALL NOT select a Substation automatically.
+11. THE Setup_Flow SHALL give every listed Substation a touch target of at least 48 CSS pixels in height and a minimum item height of 64 CSS pixels.
+12. THE Setup_Flow SHALL compute the distance from the Reference_Position with a pure function in the shared library.
+
+### Requirement 46: Choose My Feeders (Optional)
+
+**User Story:** As a Farmer, I want to mark the feeders that supply my tubewells and turn on alerts during setup, so that Overview shows them first.
+
+#### Acceptance Criteria
+
+1. THE My feeders step SHALL list the four Feeders of the Selected_Substation, each with its name, its Status_Pill, a toggle labelled as supplying my tubewells, and the Bell toggle.
+2. WHEN the Farmer turns on the toggle for supplying my tubewells, THE Farmer_App SHALL add the Feeder to the Watchlist per Requirement 4, and WHEN the Farmer turns the toggle off, THE Farmer_App SHALL remove the Feeder from the Watchlist.
+3. WHEN the Farmer turns on the Bell toggle, THE Farmer_App SHALL create an Alert_Subscription per Requirement 5 and SHALL offer notification permission per Requirement 6 criterion 12.
+4. WHILE a Feeder is already in the Watchlist or already subscribed, THE My feeders step SHALL show the corresponding toggle as on.
+5. THE My feeders step SHALL provide one primary button labelled Done when at least one toggle is on and labelled Skip when no toggle is on, and WHEN the Farmer activates it, THE Farmer_App SHALL open the Overview.
+6. THE My feeders step SHALL give every toggle a touch target of at least 48 by 48 CSS pixels.
+
+### Requirement 47: Area Selection Persistence and Location Privacy
+
+**User Story:** As a Farmer, I want the app to remember my area and keep my location private, so that I do not set up again and my position is not shared.
+
+#### Acceptance Criteria
+
+1. WHEN the Farmer chooses a Substation, THE Farmer_App SHALL write the Area_Selection, holding the Substation identifier, the PIN_Code or none, and the village reference or none, to the Area_Store within 1 second.
+2. WHEN the Farmer_App starts, THE Farmer_App SHALL restore the Area_Selection from the Area_Store.
+3. IF the stored Area_Selection is missing, malformed, or names an unknown Substation, THEN THE Farmer_App SHALL treat it as absent, SHALL discard the stored value, and SHALL redirect to "/setup" per Requirement 41.
+4. IF the stored Area_Selection names a known Substation but holds an invalid PIN_Code or village reference, THEN THE Farmer_App SHALL keep the Substation and SHALL discard only the invalid fields.
+5. WHEN the Area_Selection changes in one browser tab, THE Farmer_App SHALL apply the change in other open tabs of the same browser within 1 second.
+6. FOR ALL Area_Selections, saving to the Area_Store then loading SHALL produce an equal Area_Selection (round-trip property).
+7. THE Area_Store SHALL be separate from the Preferences, so that the Preferences round-trip in Requirement 21 is unaffected.
+8. THE Farmer_App SHALL keep every device position obtained in the Setup_Flow only in memory and SHALL NOT write it to localStorage or IndexedDB or send it to any server.
+9. WHEN the Substation_Operator activates the reset control per Requirement 14, THE AgroGrid SHALL leave the Area_Selection unchanged.
+
+### Requirement 48: Substation Scoping of All Screens
+
+**User Story:** As a Farmer or Substation_Operator, I want every screen to show only the substation I chose, so that I never see another village's feeders by mistake.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL scope the Overview, the Live_Map, the Feeder_Detail_Drawer, the Notification_Center, and the Operator_Panel to the Feeders of the Selected_Substation.
+2. THE shared state store SHALL hold one independent persisted state per Substation, and an operator or schedule action SHALL change only the state of the Substation it applies to.
+3. WHEN the Selected_Substation changes, THE Farmer_App SHALL close any open Feeder_Detail_Drawer, Contact_Sheet, and Report_Drawer and SHALL update every open screen to the new Substation within 1 second without a page reload.
+4. THE Farmer_App SHALL keep stored Watchlist entries and Alert_Subscriptions of Feeders that belong to other Substations unchanged and SHALL display only those of the Selected_Substation.
+5. IF a stored Watchlist or Alert_Subscription entry names a Feeder identifier that exists in no Demo_Substation, THEN THE Farmer_App SHALL discard that entry per Requirement 4 criterion 10.
+6. THE Farmer_App SHALL raise Alert_Events, count unread alerts, and list alerts in the Notification_Center only for Feeders of the Selected_Substation, and SHALL keep alerts of other Substations stored, subject to the limit in Requirement 6 criterion 15.
+7. THE Live_Map SHALL fit its initial view to the Feeder_Zones of the Selected_Substation, SHALL list those four Feeders in the Feeder_Strip, and SHALL limit Local_Search and Feeder_Zone matching to those Feeders.
+8. THE Schedule_Engine SHALL compute each Substation from that Substation's own Rotation_Sequence, so that the invariants in Requirements 2, 7, 8, and 13 hold for each Substation separately.
+9. THE Operator_Panel SHALL display the Selected_Substation name at the top of the panel, and the power control, fault logging, shift rotation, Mark as Known action, operator action log, and Field_Report list SHALL apply to that Substation only.
+10. THE Demo_Clock SHALL be shared by all Substations.
+11. THE Sidebar header SHALL display the Active_Substation name in the selected language.
+12. WHEN the Setup_Flow needs the state of a Substation that is not selected, THE Farmer_App SHALL compute it from the stored state or the Seed_Data of that Substation without modifying it.
+
+### Requirement 49: Overview Layout
+
+**User Story:** As a Farmer, I want a short header and one summary of what is happening now, so that I can read the state of my substation in a few seconds.
+
+#### Acceptance Criteria
+
+1. THE Overview header SHALL display the Selected_Substation name as the page heading, the village name when the Area_Selection holds a village or otherwise the PIN_Code when the Area_Selection holds one, and a Change link.
+2. THE Change link SHALL have a touch target of at least 48 by 48 CSS pixels and SHALL open the Setup_Flow per Requirement 41 criterion 8.
+3. THE Now_Summary SHALL be one bordered surface placed directly below the Overview header, with three lines: Power now, Next, and Faults.
+4. WHILE the viewport width is below 768 CSS pixels, THE Now_Summary SHALL stack its three lines vertically, and WHILE the viewport width is 768 CSS pixels or more, THE Now_Summary SHALL show its three lines side by side.
+5. THE Power now line SHALL show the name of each Feeder whose Feeder_Status is ACTIVE or COMPENSATION and the remaining supply time in hours and minutes, or a label stating that no feeder has power now.
+6. THE Next line SHALL show the name of the Feeder at the Queue_Position that follows the running Feeder, or at Queue_Position 1 when no Feeder has power, its start time rendered through the Format_Time_Helper, and the time remaining until its Projected_Start_Time.
+7. THE Faults line SHALL show the number of Feeders whose Feeder_Status is FAULT, or a label stating that there are no faults, and the number of Feeders that have a Compensation_Window pending or running, labelled Make-up power.
+8. THE "My feeders" and "All feeders" sections SHALL each have a 16px semibold heading and one container with a `--surface` background and a 1px solid `--border`, holding Feeder_Rows separated by 1px solid `--border` dividers, without per-row card borders, shadows, or colored backgrounds.
+9. THE Overview screen SHALL list Feeder_Rows in Queue_Order within each section.
+10. WHILE the Watchlist holds no Feeder of the Selected_Substation, THE Overview screen SHALL hide the "My feeders" section and SHALL show one line under the "All feeders" heading explaining that opening a feeder and choosing Add to My feeders saves it.
+11. THE Overview screen SHALL render every time through the Format_Time_Helper, every number with `tabular-nums`, and every label from the Translation_Layer.
+12. THE Overview screen SHALL follow the spacing and type scale in `.kiro/steering/tech.md` and SHALL render without horizontal scrolling at a viewport width of 320 CSS pixels.
+
+### Requirement 50: Compact Feeder Row
+
+**User Story:** As a Farmer, I want each feeder to take one compact line that shows what I need, so that I can scan all feeders without scrolling through large cards.
+
+#### Acceptance Criteria
+
+1. THE Feeder_Row SHALL be a list item with a minimum height of 72 CSS pixels, and all Feeder_Rows SHALL have the same height at the same viewport width.
+2. THE Feeder_Row SHALL show a compact Status_Pill with the status dot, the status icon, and a short text label, the Feeder name, the shift window of the Feeder for the current Rotation_Day rendered through the Format_Time_Helper with `tabular-nums`, the queue turn number with `tabular-nums`, and a time chip.
+3. WHILE the Feeder has no Block in the current Rotation_Day, THE Feeder_Row SHALL show a rest-day label in place of the shift window.
+4. WHILE the Feeder_Status is ACTIVE or COMPENSATION, THE time chip SHALL show the remaining supply time in hours and minutes.
+5. WHILE the Feeder_Status is QUEUED, THE time chip SHALL show the time remaining until the Projected_Start_Time.
+6. WHILE the Feeder_Status is FAULT, THE time chip SHALL show the Fault category label "Cause known" or "Cause not known yet".
+7. WHILE a Compensation_Window exists and the Feeder_Status is not COMPENSATION, THE Feeder_Row SHALL show a Make-up power badge with its duration.
+8. THE Feeder_Row SHALL show the Bell toggle and a decorative chevron icon at its trailing edge.
+9. THE Feeder_Row SHALL NOT show the Lineman name, the Lineman phone number, a Contact Lineman button, the Transformer_ID, a Pin to My Feeders control, a Details button, or a Report field issue button.
+10. WHEN a Farmer activates the Feeder_Row outside the Bell toggle, by pointer, touch, Enter key, or Space key, THE Overview screen SHALL open the Feeder_Detail_Drawer for that Feeder.
+11. WHEN a Farmer activates the Bell toggle of a Feeder_Row, THE Farmer_App SHALL toggle the Alert_Subscription per Requirement 5 and SHALL NOT open the Feeder_Detail_Drawer.
+12. THE Feeder_Row SHALL expose an accessible name containing the Feeder name, the status, and the shift window.
+13. THE Feeder_Row SHALL show the Feeder name on one line with an ellipsis when it is too long, SHALL never truncate a time or a number, and SHALL render without horizontal scrolling at a viewport width of 320 CSS pixels.
+14. WHEN the pointer hovers over the Feeder_Row or the Feeder_Row has keyboard focus, THE Feeder_Row SHALL show a `--surface-2` background and a visible focus ring drawn with Monochrome_Tokens.
+15. THE Feeder_Row SHALL render digits as Gurmukhi numerals WHILE the language is Punjabi, and as Western numerals WHILE the language is English.
+16. THE Feeder_Row SHALL update its time chip once per minute and its status within 1 second of a shared state change.
+
+### Requirement 51: Feeder Detail Drawer Contents
+
+**User Story:** As a Farmer, I want everything about one feeder, including the lineman's contact, in one place, so that the list stays simple and I can still reach the lineman quickly.
+
+#### Acceptance Criteria
+
+1. THE Feeder_Detail_Drawer SHALL display, in this order, the header with the Feeder name, its Status_Pill, and a close button; the current status block with the shift window, the countdown or time until start, and the queue turn; the Make-up power window when one exists; the fault details when a Fault is logged; the Lineman card; the actions Add to My feeders and Bell; the Transformer_IDs and Landmarks; the 7-day fairness schedule; and the Report field issue button and the Field_Report feed.
+2. THE Make-up power block SHALL show the start time, the end time, and the duration in minutes.
+3. THE fault details SHALL show the Fault category, the reason and the ETA when the Fault is Known, the label stating that the cause is under investigation when the Fault is Unknown, and the lost minutes.
+4. THE Lineman card SHALL show the Lineman name and a Contact Lineman button that opens the Contact_Sheet per Requirement 28, whether or not a Fault is logged.
+5. WHILE a Fault is logged, THE Feeder_Detail_Drawer SHALL place the Lineman card directly after the fault details.
+6. THE Add to My feeders action SHALL add the Feeder to the Watchlist per Requirement 27 criteria 6 and 7, and SHALL show a pinned state with a label and an icon while the Feeder is in the Watchlist.
+7. THE Feeder_Detail_Drawer SHALL show the Transformer_IDs as stored and the Landmark names in the selected language.
+8. THE Feeder_Detail_Drawer SHALL show the Report field issue button only WHILE the Feeder_Status is FAULT, per Requirement 29.
+9. WHEN a Farmer presses the Escape key while the Contact_Sheet is open inside the Feeder_Detail_Drawer, THE Farmer_App SHALL close the Contact_Sheet, SHALL return focus to the Contact Lineman button, and SHALL keep the Feeder_Detail_Drawer open.
+10. WHEN the shared state changes while the Feeder_Detail_Drawer is open, THE Feeder_Detail_Drawer SHALL update within 1 second.
+11. THE Feeder_Detail_Drawer SHALL fit the viewport with an internal vertical scroll area, and SHALL render without horizontal scrolling at a viewport width of 320 CSS pixels.
+
+### Requirement 52: Verification of Area Selection and Overview
+
+**User Story:** As a developer, I want the area-selection and overview logic covered by tests and layout checks, so that the new flow ships without regressions.
+
+#### Acceptance Criteria
+
+1. THE functions for PIN_Code validation and normalisation, village-name search, Matching_Substation selection, distance and nearest-first ordering, India Post response parsing, PIN_Lookup_Result serialization, Area_Selection serialization, Now_Summary derivation, and Feeder_Row derivation SHALL reside in the shared library with no React or browser dependencies and SHALL have unit tests.
+2. THE PIN_Code normalisation SHALL have a property-based test that normalising twice gives the same result as normalising once, and that a Gurmukhi numeral string and its Western numeral string normalise to the same value.
+3. THE PIN_Code validation SHALL have a property-based test that a string is valid if and only if it holds exactly six digits and does not begin with 0.
+4. THE nearest-first ordering SHALL have property-based tests that the output is a permutation of the input, that distances are non-negative and non-decreasing along the output, and that the distance between two coordinates is symmetric.
+5. THE PIN_Lookup_Result serializer and the Area_Selection serializer SHALL have round-trip property-based tests.
+6. THE India Post response parser SHALL have unit tests for a success response, an error response, a "no records" response, and a malformed response, and the PIN_Lookup SHALL have unit tests with an injected fetch function for timeout, failure, and cache hit with no request.
+7. THE Seed_Data SHALL have tests that every Demo_Substation has exactly four Feeders, that all Feeder identifiers are unique across Demo_Substations, and that the Rotation_Sequence of each Demo_Substation satisfies Requirement 2 criterion 5 and Requirement 7 criterion 4.
+8. THE Feeder_Row derivation SHALL have a test that no Feeder_Row output contains a Lineman name, a Lineman phone number, or a Transformer_ID.
+9. THE project SHALL pass `tsc` and `next build` with zero errors.
+10. THE Farmer_App SHALL render "/setup", "/", "/map", "/settings", and the Operator_Panel without horizontal scrolling at viewport widths of 320, 390, and 1280 CSS pixels.
+11. WHEN no Area_Selection is stored, THE Farmer_App SHALL reach "/setup" from "/", "/map", "/settings", and the Operator_Panel, and WHEN Skip is activated, THE Farmer_App SHALL show the Overview of the Default_Substation.
+12. WHEN the Selected_Substation changes, THE Overview SHALL show the Feeders of the new Substation and SHALL hide Watchlist entries of other Substations while keeping them stored.

@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import type { AlertEvent } from "@/lib/alerts";
-import { alertText, subscribeIncomingAlerts } from "@/store/notificationStore";
+import {
+  alertText,
+  alertsForSubstation,
+  subscribeIncomingAlerts,
+} from "@/store/notificationStore";
 
 const TOAST_DURATION_MS = 8000;
 const MAX_TOASTS = 4;
@@ -17,11 +22,21 @@ const MAX_TOASTS = 4;
 export function ToastHost() {
   const { lang, t } = useLanguage();
   const { formatTime } = useFormatTime();
-  const [toasts, setToasts] = useState<readonly AlertEvent[]>([]);
+  const substationId = useSelectedSubstationId();
+  const substationRef = useRef(substationId);
+  const [allToasts, setToasts] = useState<readonly AlertEvent[]>([]);
+  // Toasts of other substations stay hidden (and expire by timer).
+  const toasts = alertsForSubstation(allToasts, substationId);
+
+  useEffect(() => {
+    substationRef.current = substationId;
+  }, [substationId]);
 
   useEffect(() => {
     const timers = new Set<ReturnType<typeof setTimeout>>();
-    const unsubscribe = subscribeIncomingAlerts((incoming) => {
+    const unsubscribe = subscribeIncomingAlerts((all) => {
+      const incoming = alertsForSubstation(all, substationRef.current);
+      if (incoming.length === 0) return;
       setToasts((prev) => [...prev, ...incoming].slice(-MAX_TOASTS));
       for (const alert of incoming) {
         const timer = setTimeout(() => {

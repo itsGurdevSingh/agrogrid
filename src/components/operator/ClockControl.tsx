@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { FaultIcon } from "@/components/icons";
 import { useFormatTime } from "@/hooks/useFormatTime";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { formatDateTime } from "@/lib/format-time";
 import { WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
@@ -22,7 +23,8 @@ function fromInputValue(value: string): number {
 
 /** Demo_Clock control: device time or a fixed time with a speed multiplier (Req 14.7). */
 export function ClockControl() {
-  const { state } = useSubstation();
+  const substationId = useSubstationId();
+  const { state } = useSubstation(substationId);
   const clock = state.demoClock;
   const { timeFormat } = useFormatTime();
   const [fixedText, setFixedText] = useState<string | null>(null);
@@ -36,7 +38,7 @@ export function ClockControl() {
     setError(null);
     setFixedText(null);
     setSpeedText(null);
-    const r = setClock({ mode: "device" });
+    const r = setClock(substationId, { mode: "device" });
     if (!r.ok) setError(r.message);
   }
 
@@ -52,7 +54,7 @@ export function ClockControl() {
       setError("Speed multiplier must be a number greater than 0.");
       return;
     }
-    const r = setClock({ mode: "fixed", fixedAtMs, speedMultiplier });
+    const r = setClock(substationId, { mode: "fixed", fixedAtMs, speedMultiplier });
     if (r.ok) {
       setError(null);
       setFixedText(null);

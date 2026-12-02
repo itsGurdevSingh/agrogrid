@@ -5,18 +5,21 @@ import { usePathname } from "next/navigation";
 import { FeederIcon } from "@/components/icons";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
+import { getSubstation } from "@/lib/seed";
 import { NAV_ITEMS, isActivePath } from "./nav-items";
 
 /** Fixed 240px navigation for md and wider screens. */
 export function Sidebar() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const pathname = usePathname();
+  const substationName = getSubstation(useSelectedSubstationId())?.name[lang] ?? t("shell.substation");
   return (
     <aside className="fixed inset-y-0 left-0 z-(--z-chrome) hidden w-60 flex-col border-r border-border bg-surface md:flex">
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-5">
         <div className="flex min-w-0 items-center gap-2">
           <FeederIcon size={24} />
-          <span className="truncate text-base font-semibold text-foreground">{t("shell.substation")}</span>
+          <span className="truncate text-base font-semibold text-foreground">{substationName}</span>
         </div>
         <NotificationBell />
       </div>

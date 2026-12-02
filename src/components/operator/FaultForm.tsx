@@ -3,18 +3,14 @@
 import { useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { FaultIcon } from "@/components/icons";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
+import { useSubstation } from "@/hooks/useSubstation";
 import { computeNow, remainingTime } from "@/lib/clock";
 import { assignmentsForDay, blockWindowForDay, rotationDayFor } from "@/lib/schedule-engine";
 import type { FaultCategory, FeederId } from "@/lib/types";
 import { validateFaultDetails, validateLostMinutes } from "@/lib/validation";
 import { getReportRepository } from "@/services/report-repository";
-import {
-  getServerSnapshot,
-  getSnapshot,
-  logFault,
-  resolveFault,
-  subscribe,
-} from "@/store/substationStore";
+import { getSnapshot, logFault, resolveFault } from "@/store/substationStore";
 
 // Operator screens are English only (Req 15.10), so strings live here, not in the Translation_Layer.
 
@@ -60,7 +56,8 @@ const buttonClass =
   "min-h-12 rounded-lg px-4 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:opacity-50";
 
 export default function FaultForm() {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const substationId = useSubstationId();
+  const snapshot = useSubstation(substationId);
   const feeders = Object.values(snapshot.state.feeders);
 
   const [feederId, setFeederId] = useState<FeederId>("");
@@ -72,7 +69,7 @@ export default function FaultForm() {
   const defaultStart = useSyncExternalStore(
     subscribeNever,
     () => {
-      defaultHolder.value ??= toLocalInput(computeNow(getSnapshot().state.demoClock, Date.now()));
+      defaultHolder.value ??= toLocalInput(computeNow(getSnapshot(substationId).state.demoClock, Date.now()));
       return defaultHolder.value;
     },
     () => "",
@@ -130,7 +127,7 @@ export default function FaultForm() {
     setErrors(checked.errors);
     if (Object.keys(checked.errors).length > 0) return;
 
-    const result = logFault({
+    const result = logFault(substationId, {
       feederId: selected,
       category,
       reason: category === "KNOWN" ? reason.trim() : undefined,
@@ -154,7 +151,7 @@ export default function FaultForm() {
   }
 
   async function onResolve(id: FeederId): Promise<void> {
-    const result = resolveFault(id);
+    const result = resolveFault(substationId, id);
     if (!result.ok) {
       setMessage(result.message);
       return;

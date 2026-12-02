@@ -55,3 +55,80 @@ export function summarize(
   }
   return summary;
 }
+
+export interface NowSummary {
+  /** Every ACTIVE or COMPENSATION feeder, in queue order, with minutes of supply left. */
+  active: Array<{ feederId: FeederId; remainingMinutes: number }>;
+  /** First QUEUED feeder in queue order with a projected start, and minutes until it starts. */
+  next?: { feederId: FeederId; startMs: number; remainingMinutes: number };
+  faultCount: number;
+  /** Feeders with a Compensation_Window that has not yet ended. */
+  makeUpPendingCount: number;
+}
+
+const MS_PER_MINUTE = 60_000;
+
+function minutesUntil(targetMs: number, nowMs: number): number {
+  return Math.max(0, Math.ceil((targetMs - nowMs) / MS_PER_MINUTE));
+}
+
+/**
+ * Now_Summary data. A COMPENSATION feeder's supply ends at its window's
+ * `endMs`. An ACTIVE feeder's supply ends when the next turn begins, taken as
+ * the earliest finite projected start after `nowMs` among the other feeders
+ * (0 minutes remain when none is known). Feeders in `queue` come first, then
+ * any remaining ids in `statuses`.
+ */
+export function nowSummary(
+  statuses: Record<FeederId, FeederStatus>,
+  compensation: Record<FeederId, CompensationWindow | undefined>,
+  queue: FeederId[],
+  projectedStartMs: Record<FeederId, number>,
+  nowMs: number,
+): NowSummary {
+  const order = [...queue, ...Object.keys(statuses).filter((id) => !queue.includes(id))];
+
+  const active: NowSummary['active'] = [];
+  let faultCount = 0;
+  for (const id of order) {
+    const status = statuses[id];
+    if (status === 'FAULT') {
+      faultCount += 1;
+    } else if (status === 'COMPENSATION') {
+      const window = compensation[id];
+      active.push({
+        feederId: id,
+        remainingMinutes: window ? minutesUntil(window.endMs, nowMs) : 0,
+      });
+    } else if (status === 'ACTIVE') {
+      let endMs = Infinity;
+      for (const other of order) {
+        if (other === id) continue;
+        const startMs = projectedStartMs[other];
+        if (startMs !== undefined && Number.isFinite(startMs) && startMs > nowMs && startMs < endMs) {
+          endMs = startMs;
+        }
+      }
+      active.push({
+        feederId: id,
+        remainingMinutes: Number.isFinite(endMs) ? minutesUntil(endMs, nowMs) : 0,
+      });
+    }
+  }
+
+  let makeUpPendingCount = 0;
+  for (const id of Object.keys(compensation)) {
+    const window = compensation[id];
+    if (window !== undefined && window.endMs > nowMs) makeUpPendingCount += 1;
+  }
+
+  const result: NowSummary = { active, faultCount, makeUpPendingCount };
+  for (const id of order) {
+    const startMs = projectedStartMs[id];
+    if (statuses[id] === 'QUEUED' && startMs !== undefined && Number.isFinite(startMs)) {
+      result.next = { feederId: id, startMs, remainingMinutes: minutesUntil(startMs, nowMs) };
+      break;
+    }
+  }
+  return result;
+}

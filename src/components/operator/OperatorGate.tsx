@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeftIcon } from "@/components/icons/ChevronLeftIcon";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
+import { getSubstation } from "@/lib/seed";
 import {
   INITIAL_PIN_GATE_STATE,
   deserializePinGateState,
@@ -83,6 +85,21 @@ function BackToOverview() {
   );
 }
 
+/**
+ * Names the Selected_Substation at the top of the unlocked panel (Req 48.9).
+ * Operator screens are English only, so the English name is used. Child
+ * controls read the same id from SelectedSubstationProvider via useSubstationId.
+ */
+function SubstationBanner() {
+  const substationId = useSubstationId();
+  const name = getSubstation(substationId)?.name.en ?? substationId;
+  return (
+    <p className="min-w-0 break-words text-[15px] text-muted">
+      Controlling substation: <span className="font-semibold text-foreground">{name}</span>
+    </p>
+  );
+}
+
 /** PIN gate for the Operator_Panel. The PIN is a demo credential with no real security. */
 export function OperatorGate({ children }: OperatorGateProps) {
   // null on the server and during hydration.
@@ -100,6 +117,7 @@ export function OperatorGate({ children }: OperatorGateProps) {
     return (
       <div className="space-y-6">
         <BackToOverview />
+        <SubstationBanner />
         {children}
       </div>
     );

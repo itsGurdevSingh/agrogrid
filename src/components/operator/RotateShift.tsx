@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FaultIcon } from "@/components/icons";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useSubstation } from "@/hooks/useSubstation";
 import { formatTime } from "@/lib/format-time";
@@ -21,7 +22,8 @@ const BLOCK_HOURS: Record<Exclude<BlockId, "IDLE">, readonly [number, number]> =
 
 /** Rotate Shift control with a preview and confirmation (Req 13.1, 13.2, 13.7). */
 export function RotateShift() {
-  const snapshot = useSubstation();
+  const substationId = useSubstationId();
+  const snapshot = useSubstation(substationId);
   const { timeFormat } = useFormatTime();
   const slotLabel = (slot: BlockId): string => {
     if (slot === "IDLE") return "Idle";
@@ -42,7 +44,7 @@ export function RotateShift() {
 
   function confirm() {
     // Passing true is safe: the dialog already displayed the fault warning.
-    const result = rotateShift(hasFault);
+    const result = rotateShift(substationId, hasFault);
     if (result.ok) {
       setOpen(false);
       setError(null);

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { computeNow } from "@/lib/clock";
+import { useSelectedSubstationId } from "./useSelectedSubstation";
 import { useSubstation } from "./useSubstation";
 
 /**
@@ -48,6 +49,6 @@ function getServerTick(): null {
  */
 export function useNow(): number | null {
   const realNowMs = useSyncExternalStore<number | null>(subscribeTick, getTick, getServerTick);
-  const { state } = useSubstation();
+  const { state } = useSubstation(useSelectedSubstationId());
   return realNowMs === null ? null : computeNow(state.demoClock, realNowMs);
 }

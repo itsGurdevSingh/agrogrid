@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import {
   getServerSnapshot,
   getSnapshot,
@@ -8,7 +8,15 @@ import {
   type SubstationSnapshot,
 } from "@/store/substationStore";
 
-/** Live substation snapshot. Server and hydration render use Seed_Data. */
-export function useSubstation(): SubstationSnapshot {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+/**
+ * Live snapshot of one substation. Server and hydration render use Seed_Data.
+ */
+export function useSubstation(substationId: string): SubstationSnapshot {
+  const subscribeTo = useCallback(
+    (listener: () => void) => subscribe(substationId, listener),
+    [substationId],
+  );
+  const read = useCallback(() => getSnapshot(substationId), [substationId]);
+  const readServer = useCallback(() => getServerSnapshot(substationId), [substationId]);
+  return useSyncExternalStore(subscribeTo, read, readServer);
 }

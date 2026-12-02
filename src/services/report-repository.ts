@@ -5,7 +5,8 @@
  * Requirements: 30.1, 30.2, 30.3, 30.4, 30.5, 30.6, 30.7, 30.8
  */
 import { sanitizeReports, type FieldReportMeta } from "../lib/reports";
-import { SEED_FEEDERS } from "../lib/seed";
+import { migrateLegacyFeederId } from "../lib/migrate";
+import { SEED_SUBSTATIONS } from "../lib/seed";
 import type { FeederId } from "../lib/types";
 
 export const REPORT_DB_NAME = "agrogrid-reports";
@@ -21,6 +22,8 @@ export interface ReportRepository {
   list(): Promise<Array<{ meta: FieldReportMeta; media?: Blob }>>;
   markFeederResolved(feederId: FeederId): Promise<void>;
   clear(): Promise<void>;
+  /** Deletes only reports whose (migrated) feeder id is in feederIds. */
+  clearForFeeders(feederIds: readonly FeederId[]): Promise<void>;
   subscribe(onChange: () => void): () => void;
 }
 
@@ -133,7 +136,7 @@ export function getReportRepository(): ReportRepository {
 
 export function createReportRepository(): ReportRepository {
   const knownFeederIds = (): FeederId[] =>
-    SEED_FEEDERS.map((f) => f.id) as FeederId[];
+    SEED_SUBSTATIONS.flatMap((s) => s.feeders.map((f) => f.id));
 
   return {
     async add(meta, media) {
@@ -163,7 +166,12 @@ export function createReportRepository(): ReportRepository {
       for (const row of rows) {
         if (row === null || typeof row !== "object") continue;
         const r = row as Partial<StoredReport>;
-        metas.push(r.meta);
+        const m = r.meta;
+        if (m !== null && typeof m === "object" && typeof m.feederId === "string") {
+          metas.push({ ...m, feederId: migrateLegacyFeederId(m.feederId) });
+        } else {
+          metas.push(m);
+        }
         if (r.media instanceof Blob && typeof r.id === "string") {
           blobs.set(r.id, r.media);
         }
@@ -177,12 +185,15 @@ export function createReportRepository(): ReportRepository {
     async markFeederResolved(feederId) {
       try {
         await withStore("readwrite", async (s) => {
-          const idx = s.index(REPORT_FEEDER_INDEX);
-          const rows = (await reqToPromise(
-            idx.getAll(feederId),
-          )) as StoredReport[];
+          // Scan all rows so legacy ("F1") records match namespaced ids.
+          const rows = (await reqToPromise(s.getAll())) as StoredReport[];
           for (const row of rows) {
-            if (row.meta && typeof row.meta === "object") {
+            if (
+              row.meta &&
+              typeof row.meta === "object" &&
+              typeof row.feederId === "string" &&
+              migrateLegacyFeederId(row.feederId) === feederId
+            ) {
               await reqToPromise(
                 s.put({
                   ...row,
@@ -201,6 +212,27 @@ export function createReportRepository(): ReportRepository {
     async clear() {
       try {
         await withStore("readwrite", (s) => reqToPromise(s.clear()));
+      } catch (e) {
+        throw classify(e);
+      }
+      notifyOthers();
+    },
+
+    async clearForFeeders(feederIds) {
+      const targets = new Set<string>(feederIds);
+      try {
+        await withStore("readwrite", async (s) => {
+          const rows = (await reqToPromise(s.getAll())) as StoredReport[];
+          for (const row of rows) {
+            if (
+              typeof row.id === "string" &&
+              typeof row.feederId === "string" &&
+              targets.has(migrateLegacyFeederId(row.feederId))
+            ) {
+              await reqToPromise(s.delete(row.id));
+            }
+          }
+        });
       } catch (e) {
         throw classify(e);
       }

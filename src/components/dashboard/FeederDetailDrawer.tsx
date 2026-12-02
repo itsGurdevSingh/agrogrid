@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { BellToggle } from "@/components/BellToggle";
+import { DrawerFeederInfo } from "@/components/dashboard/DrawerFeederInfo";
+import { DrawerStatusBlock } from "@/components/dashboard/DrawerStatusBlock";
 import { FairnessWeek } from "@/components/dashboard/FairnessWeek";
 import { FaultDetails } from "@/components/FaultLinemanCard";
 import { CloseIcon, LinemanIcon } from "@/components/icons";
+import { PinButton } from "@/components/PinButton";
 import { ReportDrawer } from "@/components/reports/ReportDrawer";
 import { ReportList } from "@/components/reports/ReportList";
 import { StatusPill } from "@/components/StatusPill";
@@ -12,10 +16,12 @@ import { useCopyNumber } from "@/hooks/useCopyNumber";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { useNow } from "@/hooks/useNow";
+import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
+import { projectedStartTime, resolveBlockForTime } from "@/lib/schedule-engine";
 import { buildTelHref } from "@/lib/tel";
 import type { FeederId } from "@/lib/types";
-import { getEffectiveStatuses } from "@/store/substationStore";
+import { getEffectiveStatuses, getQueueOrder } from "@/store/substationStore";
 
 export interface FeederDetailDrawerProps {
   /** Feeder to show, or null when the drawer is closed. */
@@ -27,10 +33,11 @@ export interface FeederDetailDrawerProps {
 
 /**
  * Feeder detail drawer: full-screen sheet below md, right slide-over from md.
- * Opens in a portal with no URL change. Shows status, the 7-day fairness row,
- * the fault (or a no-fault line), the Lineman contact card, a field report
- * button while in FAULT, and this feeder's reports.
- * Requirements: 28.4, 28.7, 29.1, 29.2, 31.1, 31.3, 34.1-34.10
+ * Opens in a portal with no URL change. Order: header (name, status pill, bell,
+ * pin, close), status block with make-up power, fault details, Lineman card,
+ * transformers and landmarks, 7-day fairness, field report button (FAULT only)
+ * and this feeder's reports. Scoped to the selected substation.
+ * Requirements: 51.1-51.11, 28.1, 9.9, 29.1, 29.2, 34.1-34.10
  */
 export function FeederDetailDrawer(props: FeederDetailDrawerProps) {
   if (props.feederId === null || typeof document === "undefined") return null;
@@ -43,7 +50,8 @@ function DrawerBody({
   returnFocusRef,
 }: FeederDetailDrawerProps & { feederId: FeederId }) {
   const { lang, t } = useLanguage();
-  const snapshot = useSubstation();
+  const substationId = useSubstationId();
+  const snapshot = useSubstation(substationId);
   const nowMs = useNow();
   const panelRef = useRef<HTMLDivElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -68,6 +76,26 @@ function DrawerBody({
   const compensation = snapshot.state.compensation[feederId];
   const name = feeder.name[lang];
 
+  let queuePosition: number | undefined;
+  let blockWindow: { startMs: number; endMs: number } | undefined;
+  let activeEndMs: number | undefined;
+  let nextStartMs: number | undefined;
+  if (nowMs !== null) {
+    const queueIndex = getQueueOrder(snapshot, nowMs).indexOf(feederId);
+    if (queueIndex !== -1) queuePosition = queueIndex + 1;
+    const currentBlock = resolveBlockForTime(nowMs);
+    activeEndMs = currentBlock.endMs;
+    const projectedStartMs = projectedStartTime(feederId, snapshot.state.rotation, nowMs);
+    nextStartMs =
+      projectedStartMs <= nowMs
+        ? projectedStartTime(feederId, snapshot.state.rotation, currentBlock.endMs)
+        : projectedStartMs;
+    const windowStartMs = projectedStartMs <= nowMs ? currentBlock.startMs : projectedStartMs;
+    if (Number.isFinite(windowStartMs)) {
+      blockWindow = { startMs: windowStartMs, endMs: windowStartMs + currentBlock.endMs - currentBlock.startMs };
+    }
+  }
+
   return createPortal(
     <div className="fixed inset-0 z-(--z-drawer) flex justify-end p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div
@@ -84,34 +112,37 @@ function DrawerBody({
         data-testid="feeder-detail-drawer"
         className="relative flex h-full max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto break-words rounded-2xl border border-border bg-background text-foreground md:max-w-md"
       >
-        <header className="sticky top-0 flex items-center justify-between gap-2 border-b border-border bg-background px-5 py-4">
+        <header className="sticky top-0 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background px-5 py-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h2 id="feeder-drawer-title" className="min-w-0 truncate text-lg font-semibold">
               {name}
             </h2>
             {status && <StatusPill status={status} />}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
-          >
-            <CloseIcon size={24} aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <BellToggle feederId={feederId} feederName={feeder.name} compact />
+            <PinButton feederId={feederId} feederName={feeder.name} compact />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("common.close")}
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
+            >
+              <CloseIcon size={24} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         <div className="flex flex-col gap-6 p-5">
-          <section aria-labelledby="feeder-drawer-fairness" className="flex flex-col gap-2">
-            <h3 id="feeder-drawer-fairness" className="text-base font-semibold">
-              {t("page.fairness.title")}
-            </h3>
-            <FairnessWeek
-              feederId={feederId}
-              rotation={snapshot.state.rotation}
-              nowMs={nowMs}
-            />
-          </section>
+          <DrawerStatusBlock
+            status={status}
+            nowMs={nowMs}
+            queuePosition={queuePosition}
+            blockWindow={blockWindow}
+            activeEndMs={activeEndMs}
+            nextStartMs={nextStartMs}
+            compensation={compensation}
+          />
 
           <section className="rounded-lg border border-border bg-surface p-4">
             {fault ? (
@@ -160,6 +191,19 @@ function DrawerBody({
               {copyState === "copied" && t("contact.copied")}
               {copyState === "failed" && t("contact.copyManual")}
             </p>
+          </section>
+
+          <DrawerFeederInfo feeder={feeder} />
+
+          <section aria-labelledby="feeder-drawer-fairness" className="flex flex-col gap-2">
+            <h3 id="feeder-drawer-fairness" className="text-base font-semibold">
+              {t("page.fairness.title")}
+            </h3>
+            <FairnessWeek
+              feederId={feederId}
+              rotation={snapshot.state.rotation}
+              nowMs={nowMs}
+            />
           </section>
 
           {status === "FAULT" && (
