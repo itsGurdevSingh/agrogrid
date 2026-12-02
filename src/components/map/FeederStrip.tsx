@@ -32,7 +32,7 @@ export interface FeederStripProps {
 
 /**
  * One 48px button per feeder in queue order. Horizontal scroll row below `md`,
- * vertical list on the side from `md`. Activating a button zooms the map to
+ * vertical list on the side from `lg`. Activating a button zooms the map to
  * that feeder's zone.
  */
 export function FeederStrip({
@@ -48,7 +48,7 @@ export function FeederStrip({
   return (
     <nav
       aria-label={t("map.feederStrip")}
-      className={`absolute inset-x-0 bottom-14 z-(--z-map-chrome) flex gap-2 overflow-x-auto px-3 md:inset-x-auto md:right-3 md:top-20 md:bottom-12 md:w-44 md:flex-col md:overflow-x-visible md:overflow-y-auto md:px-0 ${className}`}
+      className={`absolute inset-x-0 bottom-16 z-(--z-map-chrome) flex gap-2 overflow-x-auto px-3 lg:inset-x-auto lg:right-3 lg:top-20 lg:bottom-12 lg:w-52 lg:flex-col lg:overflow-x-visible lg:overflow-y-auto lg:px-0 ${className}`}
     >
       {ordered.map(({ feeder, status }) => {
         const { dot, Icon } = STATUS_STYLE[status];
@@ -65,7 +65,7 @@ export function FeederStrip({
               if (bounds) handle?.fitBounds(bounds);
               onSelect?.(feeder.id);
             }}
-            className={`inline-flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-lg border bg-surface px-3 text-left text-sm font-semibold tabular-nums text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-foreground md:w-full ${
+            className={`inline-flex min-h-12 min-w-12 shrink-0 items-center gap-2 rounded-lg border bg-surface px-3 text-left text-sm font-semibold tabular-nums text-foreground hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-foreground lg:w-full ${
               selected ? "border-foreground" : "border-border"
             }`}
           >

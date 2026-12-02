@@ -183,14 +183,14 @@ export function MapScreen() {
       />
 
       <MapControls
-        className="absolute right-3 top-3 z-(--z-map-chrome) md:left-3 md:right-auto md:top-20"
+        className="absolute right-3 top-3 z-(--z-map-chrome) lg:left-3 lg:right-auto lg:top-20"
         onZoomIn={() => handle?.zoomIn()}
         onZoomOut={() => handle?.zoomOut()}
         onLocate={handleLocate}
       />
 
       {(notice || offer) && (
-        <div className="absolute left-3 right-20 top-[4.75rem] z-(--z-map-chrome) space-y-2 md:left-20 md:right-auto md:top-20 md:max-w-md">
+        <div className="absolute left-3 right-20 top-[4.75rem] z-(--z-map-chrome) space-y-2 lg:left-20 lg:right-auto lg:top-20 lg:max-w-md">
           {notice && (
             <p role="status" className="rounded-lg border border-border bg-surface p-3 text-base text-foreground">
               {notice}
@@ -213,7 +213,7 @@ export function MapScreen() {
       )}
 
       <LocateCard
-        className="absolute bottom-[7.5rem] left-3 right-3 z-(--z-map-chrome) md:bottom-12 md:right-auto md:max-w-md"
+        className="absolute bottom-[7.5rem] left-3 right-3 z-(--z-map-chrome) lg:bottom-12 lg:right-auto lg:max-w-md"
         locating={locate.status === "locating"}
         failed={locate.denied || locate.unavailable}
         armed={armed}

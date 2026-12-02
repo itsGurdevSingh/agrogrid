@@ -176,7 +176,7 @@ export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: 
   }
 
   return (
-    <div className={`pointer-events-auto relative w-full max-w-md ${className ?? ""}`}>
+    <div className={`pointer-events-auto max-w-md ${className ?? "relative w-full"}`}>
       <form
         role="search"
         onSubmit={onSubmit}

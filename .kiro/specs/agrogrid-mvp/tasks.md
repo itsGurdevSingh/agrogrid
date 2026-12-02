@@ -1010,10 +1010,16 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Re-check `/` at 390px, 768px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): keep KPI tiles uniform on desktop`
   - _Requirements: 19.2, 39.3_
 
-- [-] 54. Fit feeder cards at tablet width (768px)
+- [x] 54. Fit feeder cards at tablet width (768px)
   - At 768px the 240px sidebar leaves about 480px, so the two-column feeder grid clips Contact Lineman and the times. Keep one column until there is room for two full cards (for example `grid-cols-1 lg:grid-cols-2`), or reuse the compact mobile card layout between `md` and `lg`; keep all cards the same height within a breakpoint
   - Re-check `/` at 390px, 768px, 1024px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit feeder cards at tablet width`
   - _Requirements: 19.1, 39.3_
+
+- [-] 55. Fix Live Map overlays and KPI names at tablet width (768px)
+  - On `/map` at `md` widths, keep the search bar, map controls, credit, locate card, and `FeederStrip` from overlapping (for example place the strip below the map viewport or as a narrower right column only from `lg`, and give the search a max width that leaves room for the controls)
+  - In `KpiStrip`, make sure feeder names do not truncate at 768px (one column between `md` and `lg`, or a container query on the strip)
+  - Re-check `/` and `/map` at 390px, 768px, 1024px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit map overlays and KPI tiles on tablets`
+  - _Requirements: 19.2, 35.1, 39.3_
 
 ## Notes
 
@@ -1082,7 +1088,8 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 48, "tasks": ["51"] },
     { "id": 49, "tasks": ["52"] },
     { "id": 50, "tasks": ["53"] },
-    { "id": 51, "tasks": ["54"] }
+    { "id": 51, "tasks": ["54"] },
+    { "id": 52, "tasks": ["55"] }
   ]
 }
 ```
