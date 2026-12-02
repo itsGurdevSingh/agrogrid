@@ -1034,7 +1034,7 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`
   - _Requirements: 6.9, 28.2, 29.2, 34.1, 39.3_
 
-- [-] 58. Remove horizontal overflow on mobile and verify
+- [x] 58. Remove horizontal overflow on mobile and verify
   - Find every element wider than the viewport at 320px and 390px on `/`, `/map`, `/operator` (locked and unlocked with PIN 1234), and `/settings`, including with the detail drawer, contact sheet, report drawer and notification panel open, in both themes and in Punjabi
   - Measure with headless Chrome (`document.documentElement.scrollWidth` vs `clientWidth` and list offending elements), fix the causes (`min-w-0`, wrapping, `overflow-x-auto` only for tables, `max-w-full` on media), and keep the UX clear: one primary action per card row, readable labels, no truncated key numbers
   - Fix the truncated Operator label in the bottom bar with a shorter label
