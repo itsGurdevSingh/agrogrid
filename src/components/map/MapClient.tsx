@@ -5,22 +5,22 @@ import L from "leaflet";
 import { useMemo, useState } from "react";
 import { MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, useMapEvents } from "react-leaflet";
 import type { LatLngBoundsExpression, LatLngExpression } from "leaflet";
-import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
-import markerIcon from "leaflet/dist/images/marker-icon.png";
-import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { Coord, FeederId, FeederStatus } from "@/lib/types";
 import { FeederPopupBody } from "./FeederPopupBody";
 import type { MapFeederItem, MapProps } from "./types";
 
-// Bundlers rewrite Leaflet's icon paths, so the defaults must be set explicitly.
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x.src,
-  iconUrl: markerIcon.src,
-  shadowUrl: markerShadow.src,
+// Bundlers rewrite Leaflet's default icon paths, so the marker icon is built
+// explicitly from static copies of Leaflet's images in /public/leaflet.
+const MARKER_ICON = L.icon({
+  iconUrl: "/leaflet/marker-icon.png",
+  iconRetinaUrl: "/leaflet/marker-icon-2x.png",
+  shadowUrl: "/leaflet/marker-shadow.png",
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
 });
-
 const STATUS_COLOR: Record<FeederStatus, string> = {
   ACTIVE: "#4ade80",
   QUEUED: "#93c5fd",
@@ -178,6 +178,7 @@ export default function MapClient({
               </Polyline>
               <Marker
                 position={marker as LatLngExpression}
+                icon={MARKER_ICON}
                 bubblingMouseEvents={false}
                 eventHandlers={{ click: tap(feeder.id) }}
               >
