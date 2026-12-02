@@ -1015,7 +1015,7 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Re-check `/` at 390px, 768px, 1024px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit feeder cards at tablet width`
   - _Requirements: 19.1, 39.3_
 
-- [-] 55. Fix Live Map overlays and KPI names at tablet width (768px)
+- [x] 55. Fix Live Map overlays and KPI names at tablet width (768px)
   - On `/map` at `md` widths, keep the search bar, map controls, credit, locate card, and `FeederStrip` from overlapping (for example place the strip below the map viewport or as a narrower right column only from `lg`, and give the search a max width that leaves room for the controls)
   - In `KpiStrip`, make sure feeder names do not truncate at 768px (one column between `md` and `lg`, or a container query on the strip)
   - Re-check `/` and `/map` at 390px, 768px, 1024px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit map overlays and KPI tiles on tablets`
