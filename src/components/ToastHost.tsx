@@ -1,0 +1,72 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useLanguage } from "@/hooks/useLanguage";
+import type { AlertEvent } from "@/lib/alerts";
+import { alertText, subscribeIncomingAlerts } from "@/store/notificationStore";
+
+const TOAST_DURATION_MS = 8000;
+const MAX_TOASTS = 4;
+
+/**
+ * Shows a toast for each incoming alert synchronously on the store event
+ * (well within 1 second). Text is rendered in the selected language.
+ * Requirements: 6.5, 6.6, 6.16
+ */
+export function ToastHost() {
+  const { lang, t } = useLanguage();
+  const [toasts, setToasts] = useState<readonly AlertEvent[]>([]);
+
+  useEffect(() => {
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const unsubscribe = subscribeIncomingAlerts((incoming) => {
+      setToasts((prev) => [...prev, ...incoming].slice(-MAX_TOASTS));
+      for (const alert of incoming) {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          setToasts((prev) => prev.filter((a) => a.id !== alert.id));
+        }, TOAST_DURATION_MS);
+        timers.add(timer);
+      }
+    });
+    return () => {
+      unsubscribe();
+      timers.forEach(clearTimeout);
+    };
+  }, []);
+
+  if (toasts.length === 0) return null;
+
+  return (
+    <div
+      role="region"
+      aria-label={t("toast.region")}
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
+    >
+      {toasts.map((alert) => {
+        const { title, body } = alertText(alert, lang);
+        return (
+          <div
+            key={alert.id}
+            role="status"
+            data-testid="toast"
+            className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border-2 border-accent bg-surface p-4 shadow-lg"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-bold">{title}</p>
+              <p className="text-base">{body}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToasts((prev) => prev.filter((a) => a.id !== alert.id))}
+              className="min-h-12 min-w-12 rounded-lg border-2 border-border px-3 font-semibold"
+            >
+              {t("toast.dismiss")}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

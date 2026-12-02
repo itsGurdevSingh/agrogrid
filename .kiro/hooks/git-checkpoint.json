@@ -1,0 +1,10 @@
+{
+  "version": "v1",
+  "name": "Git checkpoint",
+  "description": "Commits all changes after each spec task finishes. Shell command only, no LLM calls.",
+  "event": "PostTaskExec",
+  "action": {
+    "type": "command",
+    "command": "git add -A && git diff --cached --quiet || git commit -m \"chore(spec): checkpoint completed spec task\""
+  }
+}
