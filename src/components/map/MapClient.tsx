@@ -2,9 +2,10 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useMemo, useState } from "react";
-import { MapContainer, Marker, Polygon, Polyline, Popup, TileLayer, useMapEvents } from "react-leaflet";
-import type { LatLngBoundsExpression, LatLngExpression } from "leaflet";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createLeafletContext, LeafletContext, type LeafletContextInterface } from "@react-leaflet/core";
+import { Marker, Polygon, Polyline, Popup, TileLayer, useMapEvents } from "react-leaflet";
+import type { FitBoundsOptions, LatLngBoundsExpression, LatLngExpression } from "leaflet";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { Coord, FeederId, FeederStatus } from "@/lib/types";
 import { FeederPopupBody } from "./FeederPopupBody";
@@ -129,12 +130,7 @@ export default function MapClient({
 
   return (
     <div className={`agrogrid-map overflow-hidden rounded-xl border-2 border-border ${className}`}>
-      <MapContainer
-        {...(bounds ? { bounds, boundsOptions: { padding: [24, 24] as [number, number] } } : { center: DEFAULT_CENTER, zoom: 10 })}
-        className="h-full w-full"
-        scrollWheelZoom
-        aria-label={t("map.title")}
-      >
+      <SafeMapContainer bounds={bounds} ariaLabel={t("map.title")}>
         <TileLayer
           url={OSM_URL}
           attribution={OSM_ATTRIBUTION}
@@ -187,11 +183,68 @@ export default function MapClient({
             </FeederLayers>
           );
         })}
-      </MapContainer>
+      </SafeMapContainer>
     </div>
   );
 }
 
-function FeederLayers({ children }: { children: React.ReactNode }) {
+function FeederLayers({ children }: { children: ReactNode }) {
   return <>{children}</>;
+}
+
+const BOUNDS_OPTIONS: FitBoundsOptions = { padding: [24, 24] };
+
+/**
+ * Replacement for react-leaflet's MapContainer.
+ *
+ * MapContainer creates its map once in a ref callback but removes it in an
+ * effect cleanup. React re-runs effects without remounting (Strict Mode, and
+ * the <Activity> boundaries that Cache Components use to keep routes alive),
+ * so after a cleanup it kept handing children a removed map. That caused
+ * "Map container is being reused", "_targets of null" and "appendChild of
+ * undefined" errors. Here every effect run gets a fresh DOM node and map, and
+ * the cleanup removes both.
+ */
+function SafeMapContainer({
+  bounds,
+  ariaLabel,
+  children,
+}: {
+  bounds: LatLngBoundsExpression | undefined;
+  ariaLabel: string;
+  children: ReactNode;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const boundsRef = useRef(bounds);
+  const [context, setContext] = useState<LeafletContextInterface | null>(null);
+
+  useEffect(() => {
+    boundsRef.current = bounds;
+  }, [bounds]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const node = document.createElement("div");
+    node.style.height = "100%";
+    node.style.width = "100%";
+    host.appendChild(node);
+    const map = L.map(node, { scrollWheelZoom: true });
+    const initialBounds = boundsRef.current;
+    if (initialBounds) map.fitBounds(initialBounds, BOUNDS_OPTIONS);
+    else map.setView(DEFAULT_CENTER, 10);
+    // Syncing React with an external system (the Leaflet map) is the intended use of this effect.
+    setContext(createLeafletContext(map));
+    return () => {
+      setContext(null);
+      map.remove();
+      node.remove();
+    };
+  }, []);
+
+  return (
+    <div ref={hostRef} role="region" aria-label={ariaLabel} className="h-full w-full">
+      {context ? <LeafletContext value={context}>{children}</LeafletContext> : null}
+    </div>
+  );
 }
