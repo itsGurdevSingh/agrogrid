@@ -69,7 +69,7 @@ function DrawerBody({
   const name = feeder.name[lang];
 
   return createPortal(
-    <div className="fixed inset-0 z-(--z-drawer) flex justify-end">
+    <div className="fixed inset-0 z-(--z-drawer) flex justify-end p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div
         className="absolute inset-0 bg-black/60"
         data-testid="feeder-drawer-backdrop"
@@ -82,11 +82,11 @@ function DrawerBody({
         aria-modal="true"
         aria-labelledby="feeder-drawer-title"
         data-testid="feeder-detail-drawer"
-        className="relative flex h-full w-full flex-col overflow-y-auto border-border bg-background text-foreground md:max-w-md md:border-l"
+        className="relative flex h-full max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-[calc(100vw-2rem)] flex-col overflow-y-auto break-words rounded-2xl border border-border bg-background text-foreground md:max-w-md"
       >
-        <header className="sticky top-0 flex items-center justify-between gap-2 border-b border-border bg-background px-4 py-3">
+        <header className="sticky top-0 flex items-center justify-between gap-2 border-b border-border bg-background px-5 py-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h2 id="feeder-drawer-title" className="min-w-0 truncate text-xl font-bold">
+            <h2 id="feeder-drawer-title" className="min-w-0 truncate text-lg font-semibold">
               {name}
             </h2>
             {status && <StatusPill status={status} />}
@@ -101,9 +101,9 @@ function DrawerBody({
           </button>
         </header>
 
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-6 p-5">
           <section aria-labelledby="feeder-drawer-fairness" className="flex flex-col gap-2">
-            <h3 id="feeder-drawer-fairness" className="text-lg font-bold">
+            <h3 id="feeder-drawer-fairness" className="text-base font-semibold">
               {t("page.fairness.title")}
             </h3>
             <FairnessWeek
@@ -113,7 +113,7 @@ function DrawerBody({
             />
           </section>
 
-          <section className="rounded-xl border border-border bg-surface p-4">
+          <section className="rounded-lg border border-border bg-surface p-4">
             {fault ? (
               <FaultDetails fault={fault} compensation={compensation} />
             ) : (
@@ -125,19 +125,19 @@ function DrawerBody({
 
           <section
             aria-labelledby="feeder-drawer-lineman"
-            className="rounded-xl border border-border bg-surface p-4"
+            className="rounded-lg border border-border bg-surface p-4"
           >
-            <h3 id="feeder-drawer-lineman" className="text-lg font-bold">
+            <h3 id="feeder-drawer-lineman" className="text-base font-semibold">
               {t("contact.title")}
             </h3>
-            <p className="mt-2 inline-flex min-w-0 items-center gap-2 text-base font-semibold">
+            <p className="mt-3 inline-flex min-w-0 items-center gap-2 text-[15px] font-semibold">
               <LinemanIcon size={20} aria-hidden="true" />
               <span className="truncate">{feeder.lineman.name}</span>
             </p>
             <p
               ref={manualRef}
               data-testid="feeder-drawer-phone"
-              className="mt-1 select-all text-xl font-bold tabular-nums"
+              className="mt-1 select-all text-lg font-semibold tabular-nums"
             >
               {feeder.lineman.phone}
             </p>
@@ -170,7 +170,7 @@ function DrawerBody({
                   setReportSaved(false);
                   setReportOpen(true);
                 }}
-                className="flex min-h-12 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-lg font-bold text-on-primary"
+                className="flex min-h-12 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-[15px] font-semibold text-on-primary"
               >
                 {t("report.button")}
               </button>
@@ -183,7 +183,7 @@ function DrawerBody({
           )}
 
           <section aria-labelledby="feeder-drawer-reports" className="flex flex-col gap-2">
-            <h3 id="feeder-drawer-reports" className="text-lg font-bold">
+            <h3 id="feeder-drawer-reports" className="text-base font-semibold">
               {t("reports.title")}
             </h3>
             <ReportList feederId={feederId} />

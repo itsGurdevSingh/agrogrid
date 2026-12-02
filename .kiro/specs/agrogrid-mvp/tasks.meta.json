@@ -2392,6 +2392,37 @@
         "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
         "timestamp": 1796202193274
       }
+    ],
+    "56. Apply a calmer type scale and more breathing room": [
+      {
+        "executionId": "7ff84527-12b7-449a-a432-31a0048cd793",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796218755292
+      },
+      {
+        "executionId": "7ff84527-12b7-449a-a432-31a0048cd793",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796219282704
+      }
+    ],
+    "57. Keep every popup, sheet and drawer inside the viewport": [
+      {
+        "executionId": "7ff84527-12b7-449a-a432-31a0048cd793",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796219289128
+      },
+      {
+        "executionId": "7ff84527-12b7-449a-a432-31a0048cd793",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796220278827
+      }
+    ],
+    "58. Remove horizontal overflow on mobile and verify": [
+      {
+        "executionId": "7ff84527-12b7-449a-a432-31a0048cd793",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796220284954
+      }
     ]
   }
 }

@@ -302,6 +302,7 @@ const STRINGS = {
   'nav.rail.label': { en: 'Side menu', pa: 'ਪਾਸੇ ਦਾ ਮੀਨੂ' },
   'nav.bottom.label': { en: 'Bottom menu', pa: 'ਹੇਠਲਾ ਮੀਨੂ' },
   'nav.operator': { en: 'Operator panel', pa: 'ਆਪਰੇਟਰ ਪੈਨਲ' },
+  'nav.operator.short': { en: 'Operator', pa: 'ਆਪਰੇਟਰ' },
   'nav.current': { en: 'Current page', pa: 'ਮੌਜੂਦਾ ਸਫ਼ਾ' },
 
   'drawer.noFault': {

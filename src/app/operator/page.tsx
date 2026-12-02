@@ -17,15 +17,15 @@ export const metadata: Metadata = {
 export default function OperatorPage() {
   return (
     <OperatorGate>
-      <div className="space-y-6">
-        <h1 className="text-3xl font-extrabold">Operator panel</h1>
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-          <div className="space-y-6">
+      <div className="space-y-8">
+        <h1 className="text-2xl font-semibold">Operator panel</h1>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="space-y-8">
             <PowerControls />
             <OperatorReports />
             <FaultForm />
           </div>
-          <div className="space-y-6">
+          <div className="space-y-8">
             <RotateShift />
             <ClockControl />
             <ActionLog />

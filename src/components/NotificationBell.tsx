@@ -19,6 +19,10 @@ export interface NotificationBellProps {
   renderDrawer?: (props: NotificationDrawerSlotProps) => ReactNode;
 }
 
+/** Viewport-fitted panel: full-width sheet under the top bar on mobile, beside the sidebar from md. */
+export const DRAWER_PANEL_CLASS =
+  "fixed inset-x-4 top-[4.5rem] z-(--z-drawer) max-h-[calc(100dvh-6rem)] md:inset-x-auto md:left-64 md:top-4 md:max-h-[calc(100dvh-2rem)] md:w-96 min-w-0 overflow-y-auto break-words";
+
 function DrawerPlaceholder({ open, onClose }: NotificationDrawerSlotProps) {
   const { t } = useLanguage();
   if (!open) return null;
@@ -26,7 +30,7 @@ function DrawerPlaceholder({ open, onClose }: NotificationDrawerSlotProps) {
     <div
       role="dialog"
       aria-label={t("notif.drawer.title")}
-      className="absolute right-0 top-full z-(--z-drawer) mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-4"
+      className={`${DRAWER_PANEL_CLASS} rounded-lg border border-border bg-surface p-4`}
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t("notif.drawer.title")}</h2>

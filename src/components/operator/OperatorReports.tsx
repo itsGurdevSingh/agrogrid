@@ -70,9 +70,9 @@ export function OperatorReports() {
   }
 
   return (
-    <section aria-labelledby="operator-reports-heading" className="space-y-3">
+    <section aria-labelledby="operator-reports-heading" className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="operator-reports-heading" className="text-2xl font-extrabold">
+        <h2 id="operator-reports-heading" className="text-base font-semibold">
           Field reports
         </h2>
         <span
@@ -134,7 +134,7 @@ export function OperatorReports() {
           aria-labelledby="mark-known-heading"
           className="space-y-3 rounded-lg border border-primary bg-surface p-4"
         >
-          <h3 id="mark-known-heading" className="text-lg font-bold">
+          <h3 id="mark-known-heading" className="text-base font-semibold">
             Mark {nameOf(activeTarget)} fault as Known
           </h3>
           <div>

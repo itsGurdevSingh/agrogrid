@@ -44,7 +44,7 @@ export function ToastHost() {
       role="region"
       aria-label={t("toast.region")}
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-toast) flex flex-col items-center gap-2 p-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-toast) flex max-h-[calc(100dvh-2rem)] flex-col items-center gap-2 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       {toasts.map((alert) => {
         const { title, body } = alertText(alert, lang, undefined, formatTime);
@@ -53,7 +53,7 @@ export function ToastHost() {
             key={alert.id}
             role="status"
             data-testid="toast"
-            className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border border-foreground bg-surface p-4"
+            className="pointer-events-auto flex w-full max-w-[calc(100vw-2rem)] items-start break-words md:max-w-md gap-3 rounded-lg border border-foreground bg-surface p-4"
           >
             <div className="min-w-0 flex-1">
               <p className="text-lg font-bold">{title}</p>

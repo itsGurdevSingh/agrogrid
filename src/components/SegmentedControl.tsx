@@ -95,7 +95,7 @@ export function SegmentedControl<V extends string>({
             data-testid={opt.testId}
             onClick={() => select(i)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`flex h-12 min-w-11 flex-1 items-center justify-center gap-2 rounded-md px-4 text-base font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
+            className={`flex min-h-12 min-w-11 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-center text-[15px] font-semibold leading-tight sm:gap-2 sm:px-4 sm:text-base tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
               checked
                 ? "bg-primary text-on-primary"
                 : "bg-transparent text-muted hover:bg-surface hover:text-foreground"

@@ -54,7 +54,7 @@ export function LocateCard({
             type="button"
             onClick={onSimulate}
             aria-pressed={armed}
-            className="min-h-12 w-full rounded-lg border border-foreground bg-surface px-3 text-lg font-bold text-foreground"
+            className="min-h-12 w-full rounded-lg border border-foreground bg-surface px-3 text-[15px] font-semibold text-foreground"
           >
             {t("locate.simulate")}
           </button>
@@ -65,7 +65,7 @@ export function LocateCard({
 
       {result && feeder && (
         <>
-          <p className="text-lg font-bold">
+          <p className="text-base font-semibold">
             {t(result.nearest ? "locate.nearest" : "locate.covering", { feeder: name })}
           </p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -84,7 +84,7 @@ export function LocateCard({
                 type="button"
                 onClick={() => onPin(feeder.id)}
                 aria-label={t("zone.pin.aria", { feeder: name })}
-                className="min-h-12 min-w-12 rounded-lg border border-foreground bg-surface px-3 text-lg font-bold text-foreground"
+                className="min-h-12 min-w-12 rounded-lg border border-foreground bg-surface px-3 text-[15px] font-semibold text-foreground"
               >
                 {t("zone.pin")}
               </button>

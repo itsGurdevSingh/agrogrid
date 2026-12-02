@@ -168,9 +168,9 @@ export default function FaultForm() {
   }
 
   return (
-    <section aria-labelledby="fault-form-heading" className="space-y-6">
-      <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-lg border border-border bg-surface p-4">
-        <h2 id="fault-form-heading" className="text-xl font-bold">
+    <section aria-labelledby="fault-form-heading" className="space-y-8">
+      <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-lg border border-border bg-surface p-4 md:p-5">
+        <h2 id="fault-form-heading" className="text-base font-semibold">
           Log fault
         </h2>
 
@@ -306,7 +306,7 @@ export default function FaultForm() {
       </form>
 
       <div className="rounded-lg border border-border bg-surface p-4">
-        <h2 className="mb-2 text-xl font-bold">Unresolved faults</h2>
+        <h2 className="mb-3 text-base font-semibold">Unresolved faults</h2>
         {faultyFeeders.length === 0 ? (
           <p className="text-muted">No unresolved faults.</p>
         ) : (

@@ -29,8 +29,8 @@ export function FeederPopupBody({ item, saved, onPin, onZoom, onDetails }: Feede
   const name = feeder.name[lang];
 
   return (
-    <div className="min-w-56 space-y-2 text-base text-foreground">
-      <h3 className="text-xl font-bold">{name}</h3>
+    <div className="min-w-56 space-y-2 text-sm text-foreground">
+      <h3 className="text-base font-semibold">{name}</h3>
       <div className="flex items-center gap-2">
         <span className="text-muted">{t("map.popup.status")}:</span>
         <StatusPill status={item.status} />

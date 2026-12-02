@@ -23,7 +23,7 @@ interface Row {
   faultSummary?: string;
 }
 
-const GRID_CLASS = "grid grid-cols-1 gap-4 xl:grid-cols-2";
+const GRID_CLASS = "grid grid-cols-1 gap-4 lg:gap-6 xl:grid-cols-2";
 
 /** Overview: KPI strip, saved feeders (when any), and all feeders in Queue_Order. */
 export function OverviewScreen() {
@@ -117,7 +117,7 @@ export function OverviewScreen() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <KpiStrip />
       <FeederDetailDrawer
         feederId={selectedId}
@@ -126,37 +126,37 @@ export function OverviewScreen() {
       />
 
       {rows === null ? (
-        <p role="status" className="text-lg text-muted">
+        <p role="status" className="text-sm text-muted">
           {t("common.loading")}
         </p>
       ) : rows.length === 0 ? (
-        <p className="text-lg text-muted">{t("feeder.noData")}</p>
+        <p className="text-sm text-muted">{t("feeder.noData")}</p>
       ) : (
         <>
           {savedRows.length > 0 && (
-            <section aria-labelledby="overview-saved-heading" className="space-y-3">
-              <h2 id="overview-saved-heading" className="text-2xl font-bold">
+            <section aria-labelledby="overview-saved-heading" className="space-y-4">
+              <h2 id="overview-saved-heading" className="text-base font-semibold">
                 {t("overview.saved")}
               </h2>
               <ul className={GRID_CLASS}>{savedRows.map(renderCard)}</ul>
             </section>
           )}
 
-          <section aria-labelledby="overview-all-heading" className="space-y-3">
-            <h2 id="overview-all-heading" className="text-2xl font-bold">
+          <section aria-labelledby="overview-all-heading" className="space-y-4">
+            <h2 id="overview-all-heading" className="text-base font-semibold">
               {t("overview.all")}
             </h2>
             <ul className={GRID_CLASS}>{rows.map(renderCard)}</ul>
             {watchlist.length === 0 && (
               <div
                 data-testid="overview-empty-hint"
-                className="space-y-2 rounded-xl border border-border bg-surface p-4"
+                className="space-y-3 rounded-lg border border-border bg-surface p-4 md:p-5"
               >
-                <p className="text-xl font-bold">{t("watchlist.empty.title")}</p>
-                <p className="text-lg text-muted">{t("watchlist.empty.help")}</p>
+                <p className="text-base font-semibold">{t("watchlist.empty.title")}</p>
+                <p className="text-sm text-muted">{t("watchlist.empty.help")}</p>
                 <Link
                   href="/map"
-                  className="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-4 text-lg font-bold text-on-primary"
+                  className="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary px-4 text-[15px] font-semibold text-on-primary"
                 >
                   {t("nav.map")}
                 </Link>

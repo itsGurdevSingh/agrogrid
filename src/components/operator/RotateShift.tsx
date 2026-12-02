@@ -57,8 +57,8 @@ export function RotateShift() {
   }
 
   return (
-    <section aria-labelledby="rotate-shift-heading" className="rounded-lg border border-border bg-surface p-4">
-      <h2 id="rotate-shift-heading" className="text-lg font-semibold">
+    <section aria-labelledby="rotate-shift-heading" className="rounded-lg border border-border bg-surface p-4 md:p-5">
+      <h2 id="rotate-shift-heading" className="text-base font-semibold">
         Rotate Shift
       </h2>
       <p className="mt-1 text-sm">Advance every feeder by one slot in the rotation sequence.</p>
@@ -77,8 +77,8 @@ export function RotateShift() {
           aria-labelledby="rotate-dialog-title"
           className="fixed inset-0 z-(--z-sheet) flex items-center justify-center bg-black/80 p-4"
         >
-          <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-5 text-foreground">
-            <h3 id="rotate-dialog-title" className="text-lg font-bold">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100vw-2rem)] min-w-0 overflow-y-auto break-words rounded-lg border border-border bg-surface p-5 text-foreground md:max-w-lg">
+            <h3 id="rotate-dialog-title" className="text-base font-semibold">
               Confirm rotation
             </h3>
 

@@ -11,6 +11,8 @@ import type { TranslationKey } from "@/lib/translate";
 export interface NavItem {
   href: string;
   labelKey: TranslationKey;
+  /** Shorter label for the narrow bottom bar. */
+  shortLabelKey?: TranslationKey;
   Icon: ComponentType<IconProps>;
 }
 
@@ -18,7 +20,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/", labelKey: "nav.overview", Icon: HomeIcon },
   { href: "/map", labelKey: "nav.map", Icon: MapPinIcon },
-  { href: "/operator", labelKey: "nav.operator", Icon: LinemanIcon },
+  { href: "/operator", labelKey: "nav.operator", shortLabelKey: "nav.operator.short", Icon: LinemanIcon },
   { href: "/settings", labelKey: "nav.settings", Icon: SettingsIcon },
 ];
 

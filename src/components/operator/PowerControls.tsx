@@ -64,8 +64,8 @@ export default function PowerControls() {
   }
 
   return (
-    <section aria-labelledby="power-controls-heading" className="space-y-3">
-      <h2 id="power-controls-heading" className="text-2xl font-bold text-foreground">
+    <section aria-labelledby="power-controls-heading" className="space-y-4">
+      <h2 id="power-controls-heading" className="text-base font-semibold text-foreground">
         Feeder power
       </h2>
 
@@ -98,7 +98,7 @@ export default function PowerControls() {
               const action = isOn ? "Switch off" : "Switch on";
               return (
                 <tr key={feeder.id} className="border-b border-border last:border-b-0">
-                  <th scope="row" className="px-4 py-3 text-lg font-semibold text-foreground">
+                  <th scope="row" className="px-4 py-3 text-[15px] font-semibold text-foreground">
                     {feeder.name.en}
                   </th>
                   <td className="px-4 py-3" data-testid={`power-status-${feeder.id}`}>
@@ -133,17 +133,17 @@ export default function PowerControls() {
             aria-modal="true"
             aria-labelledby="overload-title"
             aria-describedby="overload-desc"
-            className="w-full max-w-md space-y-4 rounded-lg border border-border bg-surface-2 p-5"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100vw-2rem)] min-w-0 space-y-4 overflow-y-auto break-words rounded-lg border border-border bg-surface-2 p-5 md:max-w-md"
           >
             <div className="flex items-center gap-3">
               <span aria-hidden="true" className="inline-flex text-foreground">
                 <FaultIcon size={28} />
               </span>
-              <h3 id="overload-title" className="text-2xl font-bold text-foreground">
+              <h3 id="overload-title" className="text-base font-semibold text-foreground">
                 Overload warning
               </h3>
             </div>
-            <p id="overload-desc" className="text-lg text-foreground">
+            <p id="overload-desc" className="text-[15px] text-foreground">
               Switching on {nameOf(pending.feederId)} while{" "}
               {joinNames(pending.activeFeederIds.map(nameOf))}{" "}
               {pending.activeFeederIds.length === 1 ? "is" : "are"} active risks overloading the

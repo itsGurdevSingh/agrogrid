@@ -38,7 +38,7 @@ export function ContactSheet({ open, onClose, name, phone }: ContactSheetProps) 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center lg:items-center">
+    <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:items-center">
       <div
         className="absolute inset-0 bg-black/60"
         data-testid="contact-backdrop"
@@ -50,7 +50,7 @@ export function ContactSheet({ open, onClose, name, phone }: ContactSheetProps) 
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-sheet-title"
-        className="relative z-10 flex max-h-[90vh] w-full flex-col gap-4 overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 text-foreground lg:max-w-md lg:rounded-2xl"
+        className="relative z-10 flex max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-[calc(100vw-2rem)] flex-col gap-4 overflow-y-auto break-words rounded-2xl border border-border bg-surface p-4 text-foreground lg:max-w-md"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 id="contact-sheet-title" className="text-xl font-bold">

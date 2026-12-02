@@ -1021,6 +1021,26 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Re-check `/` and `/map` at 390px, 768px, 1024px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit map overlays and KPI tiles on tablets`
   - _Requirements: 19.2, 35.1, 39.3_
 
+- [x] 56. Apply a calmer type scale and more breathing room
+  - Follow the Type scale and Spacing rules in `.kiro/steering/tech.md`: lower the base font size in `globals.css` from 18px to 15px, shrink oversized headings, card text, KPI values and countdowns, and keep `tabular-nums`
+  - Increase whitespace: card padding, gaps between sections and grids, line height, and padding in the shell (sidebar, top bar, bottom bar) and workspace; keep the fixed uniform card height but recompute it for the new sizes
+  - Keep touch targets at least 44x44 even where text gets smaller
+  - Run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`
+  - _Requirements: 16.1, 19.1, 33.1_
+
+- [x] 57. Keep every popup, sheet and drawer inside the viewport
+  - Audit and fix `ContactSheet`, `ReportDrawer`, `FeederDetailDrawer`, `NotificationDrawer` / bell dropdown, `ToastHost`, the overload and rotate dialogs, `LocateCard`, `MapSearch` results, and Leaflet popups and tooltips (`maxWidth`, `autoPanPadding`, `keepInView`)
+  - Each must fit at 320px, 390px and 1280px: cap width and height to the viewport with margins, scroll inside, respect safe-area insets, and never open off-screen (anchor the bell dropdown to the right edge on mobile or make it a full-width sheet)
+  - Run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`
+  - _Requirements: 6.9, 28.2, 29.2, 34.1, 39.3_
+
+- [-] 58. Remove horizontal overflow on mobile and verify
+  - Find every element wider than the viewport at 320px and 390px on `/`, `/map`, `/operator` (locked and unlocked with PIN 1234), and `/settings`, including with the detail drawer, contact sheet, report drawer and notification panel open, in both themes and in Punjabi
+  - Measure with headless Chrome (`document.documentElement.scrollWidth` vs `clientWidth` and list offending elements), fix the causes (`min-w-0`, wrapping, `overflow-x-auto` only for tables, `max-w-full` on media), and keep the UX clear: one primary action per card row, readable labels, no truncated key numbers
+  - Fix the truncated Operator label in the bottom bar with a shorter label
+  - Re-check at 320px, 390px, 768px and 1280px with screenshots outside the repo, run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): add breathing room and fit popups on mobile` (`git add -A`, no `.env*`)
+  - _Requirements: 16.7, 39.3_
+
 ## Notes
 
 - Tasks 35-51 cover Requirements 33-39 and the design's "Architecture additions (Requirements 33-39)"; Properties 54-57 map to sub-tasks 36.2, 36.3, 36.5, and 36.7
@@ -1089,7 +1109,10 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 49, "tasks": ["52"] },
     { "id": 50, "tasks": ["53"] },
     { "id": 51, "tasks": ["54"] },
-    { "id": 52, "tasks": ["55"] }
+    { "id": 52, "tasks": ["55"] },
+    { "id": 53, "tasks": ["56"] },
+    { "id": 54, "tasks": ["57"] },
+    { "id": 55, "tasks": ["58"] }
   ]
 }
 ```

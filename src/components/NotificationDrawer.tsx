@@ -13,7 +13,7 @@ import {
   requestWebNotificationPermission,
   type WebNotificationPermission,
 } from "@/store/notificationStore";
-import type { NotificationDrawerSlotProps } from "./NotificationBell";
+import { DRAWER_PANEL_CLASS, type NotificationDrawerSlotProps } from "./NotificationBell";
 
 /**
  * Notification drawer: newest alerts first, marks everything read when it
@@ -48,7 +48,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
     <div
       role="dialog"
       aria-label={t("notif.drawer.title")}
-      className="absolute right-0 top-full z-(--z-drawer) mt-2 flex max-h-[80vh] w-[min(24rem,calc(100vw-2rem))] flex-col rounded-lg border border-border bg-surface p-4"
+      className={`${DRAWER_PANEL_CLASS} flex flex-col rounded-lg border border-border bg-surface p-4`}
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t("notif.drawer.title")}</h2>

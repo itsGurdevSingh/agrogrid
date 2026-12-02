@@ -356,7 +356,7 @@ export default function MapClient({
           const ring = feeder.boundary.coordinates[0] ?? [];
           const marker = ring.length > 0 ? ringCentroid(ring) : DEFAULT_CENTER;
           const popup = (
-            <Popup>
+            <Popup maxWidth={280} keepInView autoPanPaddingTopLeft={[16, 96]} autoPanPaddingBottomRight={[16, 16]}>
               <FeederPopupBody item={item} saved={saved} onPin={onPin} onZoom={zoomToFeeder} onDetails={onDetails} />
             </Popup>
           );

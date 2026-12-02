@@ -14,7 +14,7 @@ import { summarize, type Summary } from "@/lib/summary";
 import type { CompensationWindow, FeederId } from "@/lib/types";
 import { getEffectiveStatuses, getQueueOrder } from "@/store/substationStore";
 
-const VALUE_CLASS = "truncate text-xl font-bold leading-tight tabular-nums md:text-3xl";
+const VALUE_CLASS = "truncate text-xl font-semibold leading-tight tabular-nums md:text-[24px]";
 
 /** Three uniform KPI cards: Active Feeder, Next in Queue, System Status. */
 export function KpiStrip() {
@@ -51,14 +51,14 @@ export function KpiStrip() {
       const id = summary.activeFeederId;
       active = (
         <>
-          <p className="truncate text-xl font-bold leading-tight md:text-3xl">{nameOf(id)}</p>
+          <p className="truncate text-xl font-semibold leading-tight md:text-[24px]">{nameOf(id)}</p>
           <div className="mt-1">
             <StatusPill status="ACTIVE" />
           </div>
         </>
       );
     } else {
-      active = <p className="text-base font-semibold leading-tight">{t("kpi.noneActive")}</p>;
+      active = <p className="text-[15px] font-semibold leading-tight">{t("kpi.noneActive")}</p>;
     }
   }
 
@@ -68,10 +68,10 @@ export function KpiStrip() {
       const minutes = Math.max(0, Math.ceil((summary.next.startMs - nowMs) / 60_000));
       next = (
         <>
-          <p className="truncate text-xl font-bold leading-tight md:text-3xl">
+          <p className="truncate text-xl font-semibold leading-tight md:text-[24px]">
             {nameOf(summary.next.feederId)}
           </p>
-          <p className="truncate text-base font-semibold tabular-nums">{formatDuration(minutes)}</p>
+          <p className="truncate text-sm font-semibold tabular-nums text-muted">{formatDuration(minutes)}</p>
         </>
       );
     } else {
@@ -80,7 +80,7 @@ export function KpiStrip() {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-1 xl:grid-cols-3" data-testid="kpi-strip">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:grid-cols-1 lg:gap-6 xl:grid-cols-3" data-testid="kpi-strip">
       <KpiCard testId="kpi-active" label={t("kpi.active")}>
         {active}
       </KpiCard>
@@ -90,12 +90,12 @@ export function KpiStrip() {
       <KpiCard testId="kpi-system" label={t("kpi.system")}>
         <div className="flex items-center gap-2 tabular-nums">
           <FaultIcon size={20} />
-          <span className="text-base font-bold md:text-xl">{num(summary?.faults)}</span>
+          <span className="text-[15px] font-semibold md:text-lg">{num(summary?.faults)}</span>
           <span className="truncate text-sm text-muted">{t("kpi.faults")}</span>
         </div>
         <div className="flex items-center gap-2 tabular-nums">
           <MakeUpPowerIcon size={20} />
-          <span className="text-base font-bold md:text-xl">{num(summary?.makeUpWindows)}</span>
+          <span className="text-[15px] font-semibold md:text-lg">{num(summary?.makeUpWindows)}</span>
           <span className="truncate text-sm text-muted">{t("kpi.makeUp")}</span>
         </div>
       </KpiCard>

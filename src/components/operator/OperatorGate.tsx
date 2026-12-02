@@ -151,9 +151,9 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-md space-y-4" aria-labelledby="operator-gate-title">
+    <section className="mx-auto w-full max-w-md space-y-6" aria-labelledby="operator-gate-title">
       <BackToOverview />
-      <h1 id="operator-gate-title" className="text-3xl font-extrabold">
+      <h1 id="operator-gate-title" className="text-2xl font-semibold">
         Operator access
       </h1>
 
@@ -165,7 +165,7 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
-        <label htmlFor="operator-pin" className="block text-xl font-bold">
+        <label htmlFor="operator-pin" className="block text-base font-semibold">
           Enter PIN
         </label>
         <input
@@ -181,12 +181,12 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
           disabled={locked}
           aria-invalid={error !== null}
           aria-describedby="operator-pin-status"
-          className="h-14 w-full rounded-lg border border-muted bg-surface-2 px-4 text-2xl tracking-widest text-foreground disabled:opacity-60"
+          className="h-14 w-full rounded-lg border border-muted bg-surface-2 px-4 text-xl tracking-widest text-foreground disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={locked || pin.length === 0}
-          className="h-14 w-full rounded-lg border border-primary bg-primary px-4 text-xl font-extrabold text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-14 w-full rounded-lg border border-primary bg-primary px-4 text-lg font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           Unlock
         </button>
@@ -194,12 +194,12 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
 
       <div id="operator-pin-status" aria-live="polite" className="space-y-2">
         {error !== null && (
-          <p role="alert" className="text-lg font-bold text-foreground">
+          <p role="alert" className="text-base font-semibold text-foreground">
             {error}
           </p>
         )}
         {locked && (
-          <p className="text-lg font-bold text-foreground">
+          <p className="text-base font-semibold text-foreground">
             PIN entry is blocked. Try again in {remaining} second{remaining === 1 ? "" : "s"}.
           </p>
         )}

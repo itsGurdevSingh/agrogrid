@@ -77,9 +77,9 @@
   --font-sans: var(--font-noto-sans), var(--font-noto-gurmukhi), system-ui, sans-serif;
 }
 
-/* Base font size 18px: rem-based Tailwind sizes scale from here. */
+/* Base font size 15px: rem-based Tailwind sizes scale from here. */
 html {
-  font-size: 18px;
+  font-size: 15px;
 }
 
 body {
@@ -87,7 +87,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.6;
   overflow-x: hidden;
 }
 
@@ -195,9 +195,18 @@ body {
   box-shadow: none;
 }
 
+.agrogrid-map .leaflet-popup-content-wrapper {
+  max-width: calc(100vw - 2rem);
+}
+
 .agrogrid-map .leaflet-popup-content {
   margin: 12px 14px;
   font-size: 1rem;
+  max-width: calc(100vw - 2rem - 28px);
+  max-height: calc(100dvh - 12rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 .agrogrid-map .leaflet-popup-close-button {

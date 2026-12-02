@@ -177,20 +177,20 @@ export function MapScreen() {
 
       <MapSearch
         feeders={feeders}
-        className="absolute left-3 right-20 top-3 z-(--z-map-chrome)"
+        className="absolute left-4 right-20 top-4 z-(--z-map-chrome)"
         onSelectLocal={selectLocal}
         onSelectPlace={selectPlace}
       />
 
       <MapControls
-        className="absolute right-3 top-3 z-(--z-map-chrome) lg:left-3 lg:right-auto lg:top-20"
+        className="absolute right-4 top-4 z-(--z-map-chrome) lg:left-4 lg:right-auto lg:top-20"
         onZoomIn={() => handle?.zoomIn()}
         onZoomOut={() => handle?.zoomOut()}
         onLocate={handleLocate}
       />
 
       {(notice || offer) && (
-        <div className="absolute left-3 right-20 top-[4.75rem] z-(--z-map-chrome) space-y-2 lg:left-20 lg:right-auto lg:top-20 lg:max-w-md">
+        <div className="absolute left-4 right-20 top-[5rem] z-(--z-map-chrome) max-h-[calc(100dvh-14rem)] space-y-2 overflow-y-auto break-words lg:left-20 lg:right-auto lg:top-20 lg:max-w-md">
           {notice && (
             <p role="status" className="rounded-lg border border-border bg-surface p-3 text-base text-foreground">
               {notice}
@@ -213,7 +213,7 @@ export function MapScreen() {
       )}
 
       <LocateCard
-        className="absolute bottom-[7.5rem] left-3 right-3 z-(--z-map-chrome) lg:bottom-12 lg:right-auto lg:max-w-md"
+        className="absolute bottom-[7.5rem] left-4 right-4 z-(--z-map-chrome) max-h-[calc(100dvh-16rem)] overflow-y-auto lg:bottom-12 lg:right-auto lg:max-w-md"
         locating={locate.status === "locating"}
         failed={locate.denied || locate.unavailable}
         armed={armed}
@@ -238,7 +238,7 @@ export function MapScreen() {
       <MapCredit
         collapsible={tiles.creditCollapsible}
         interactionCount={interactionCount}
-        className="absolute bottom-2 left-3 z-(--z-map-chrome)"
+        className="absolute bottom-2 left-4 z-(--z-map-chrome)"
       />
 
       <FeederDetailDrawer feederId={detailsId} onClose={() => setDetailsId(null)} />

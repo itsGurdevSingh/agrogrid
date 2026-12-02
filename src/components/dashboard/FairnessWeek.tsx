@@ -110,21 +110,21 @@ export function FairnessWeek({ feederId, rotation, nowMs }: FairnessWeekProps) {
               data-kind={kind}
               data-today={isToday}
               aria-current={isToday ? "date" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-lg border bg-surface px-3 py-2 ${
+              className={`flex min-h-11 items-center gap-3 rounded-lg border bg-surface px-3 py-2.5 ${
                 isToday ? "border-foreground" : "border-border"
               }`}
             >
               <KindIcon size={24} className="shrink-0 text-foreground" />
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-base font-semibold text-foreground">{dayLabel}</span>
-                <span className="text-base text-muted">
+                <span className="text-sm font-semibold text-foreground">{dayLabel}</span>
+                <span className="text-sm text-muted">
                   {t(`block.short.${block}`)}
                   {" · "}
                   {t(`block.kind.${kind}`)}
                 </span>
               </div>
               {window !== null && (
-                <span className="shrink-0 text-base font-semibold tabular-nums text-foreground">
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
                   {formatTime(window.startMs)}
                   {" – "}
                   {formatTime(window.endMs)}

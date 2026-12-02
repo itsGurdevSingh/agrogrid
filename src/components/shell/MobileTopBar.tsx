@@ -23,8 +23,8 @@ export function MobileTopBar() {
   const { t } = useLanguage();
   const pathname = usePathname();
   return (
-    <header className="fixed inset-x-0 top-0 z-(--z-chrome) flex h-14 items-center justify-between gap-2 border-b border-border bg-surface px-4 md:hidden">
-      <h1 className="min-w-0 truncate text-lg font-bold text-foreground">
+    <header className="fixed inset-x-0 top-0 z-(--z-chrome) flex h-14 items-center justify-between gap-2 border-b border-border bg-surface px-5 md:hidden">
+      <h1 className="min-w-0 truncate text-base font-semibold text-foreground">
         {t(titleKeyFor(pathname))}
       </h1>
       <NotificationBell />

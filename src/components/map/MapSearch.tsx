@@ -214,7 +214,7 @@ export function MapSearch({ onSelectLocal, onSelectPlace, feeders, className }: 
 
       <div
         hidden={!showPanel}
-        className="absolute inset-x-0 top-full z-10 mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-border bg-surface"
+        className="absolute inset-x-0 top-full z-10 mt-2 max-h-[min(60dvh,calc(100dvh-10rem))] overflow-y-auto rounded-2xl border border-border bg-surface"
       >
         <ul id={listId} role="listbox" aria-label={t("mapSearch.results")}>
           {localOptions.length > 0 ? (

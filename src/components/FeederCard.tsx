@@ -51,7 +51,7 @@ export interface FeederCardProps {
  * Middle: large shift window and countdown (or make-up badge).
  * Bottom: turn and lineman name (or fault summary) | Details, Contact Lineman.
  * Report issue lives in the detail drawer. The phone number lives only in
- * ContactSheet. Long text truncates so the height never changes.
+ * ContactSheet. Long text wraps to two lines so the height never changes.
  */
 export function FeederCard({
   feeder,
@@ -121,21 +121,21 @@ export function FeederCard({
       : [turnText, feeder.lineman.name].filter(Boolean).join(" · ");
 
   const buttonClass =
-    "inline-flex min-h-12 min-w-12 items-center justify-center whitespace-nowrap rounded-lg border px-2 text-sm font-bold @lg:shrink-0 @lg:px-3 @lg:text-base";
+    "inline-flex min-h-12 min-w-12 items-center justify-center whitespace-nowrap rounded-lg border px-2 text-sm font-semibold @lg:shrink-0 @lg:px-3";
 
   return (
     <div className="@container">
       <article
         aria-label={feeder.name[lang]}
         data-status={status}
-        className="flex h-60 flex-col @lg:h-[11rem] justify-between overflow-hidden rounded-lg border border-border bg-surface p-4"
+        className="flex h-64 flex-col @lg:h-[14rem] justify-between overflow-hidden rounded-lg border border-border bg-surface p-4 md:p-5"
       >
         <div className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 @lg:flex @lg:justify-between">
           <div className="min-w-0 @lg:flex-1">
-            <h3 className="truncate text-lg font-bold leading-tight">
+            <h3 className="truncate text-base font-semibold leading-tight">
               {feeder.name[lang]}
             </h3>
-            <p className="truncate text-base leading-tight text-muted">
+            <p className="truncate text-sm leading-tight text-muted">
               {t("icon.transformer")} {feeder.transformers[0]?.id ?? ""}
             </p>
           </div>
@@ -164,14 +164,14 @@ export function FeederCard({
         >
           <p
             data-testid="feeder-window"
-            className="min-w-0 truncate text-xl font-bold tabular-nums leading-tight @lg:text-2xl"
+            className="min-w-0 truncate text-lg font-semibold tabular-nums leading-tight @lg:text-xl"
           >
             {windowText}
           </p>
           {status === "COMPENSATION" ? (
             <span
               data-testid="feeder-compensation"
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-2 px-2 py-0.5 text-sm font-semibold @lg:px-3 @lg:text-base"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-2 px-2 py-0.5 text-sm font-semibold @lg:px-3"
             >
               <MakeUpPowerIcon size={20} aria-hidden="true" />
               <span>{t("feeder.makeUp")}</span>
@@ -181,7 +181,7 @@ export function FeederCard({
               <p
                 data-testid="feeder-timer"
                 aria-live="off"
-                className="min-w-0 shrink truncate text-sm font-semibold tabular-nums text-muted @lg:text-base"
+                className="min-w-0 shrink truncate text-sm font-semibold tabular-nums text-muted"
               >
                 {countdown}
               </p>
@@ -192,7 +192,7 @@ export function FeederCard({
         <div className="flex min-h-12 items-center justify-between gap-2">
           <p
             data-testid="feeder-turn"
-            className="min-w-0 flex-1 truncate text-base tabular-nums text-muted"
+            className="min-w-0 flex-1 break-words text-sm leading-tight tabular-nums text-muted line-clamp-2"
           >
             {bottomText}
           </p>

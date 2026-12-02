@@ -148,7 +148,7 @@ function ReportDrawerForm({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center lg:items-stretch lg:justify-end">
+    <div className="fixed inset-0 z-(--z-sheet) flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:items-stretch lg:justify-end">
       <div
         className="absolute inset-0 bg-black/60"
         data-testid="report-backdrop"
@@ -160,7 +160,7 @@ function ReportDrawerForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-drawer-title"
-        className="relative z-10 flex max-h-[92vh] w-full flex-col rounded-t-2xl border border-border bg-surface text-foreground lg:max-h-none lg:max-w-md lg:rounded-none lg:rounded-l-2xl"
+        className="relative z-10 flex max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-[calc(100vw-2rem)] flex-col break-words rounded-2xl border border-border bg-surface text-foreground lg:max-w-md"
       >
         <form onSubmit={onSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-start justify-between gap-2 p-4 pb-2">

@@ -15,19 +15,19 @@ export function BottomBar() {
       className="fixed inset-x-0 bottom-0 z-(--z-chrome) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid h-16 grid-cols-4">
-        {NAV_ITEMS.map(({ href, labelKey, Icon }) => {
+        {NAV_ITEMS.map(({ href, labelKey, shortLabelKey, Icon }) => {
           const active = isActivePath(pathname, href);
           return (
             <li key={href} className="min-w-0">
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-full min-h-12 min-w-12 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-xs font-semibold leading-tight ${
+                className={`flex h-full min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs font-semibold leading-tight ${
                   active ? "bg-surface-2 text-foreground" : "text-muted"
                 }`}
               >
                 <Icon size={24} />
-                <span className="max-w-full truncate">{t(labelKey)}</span>
+                <span className="max-w-full truncate">{t(shortLabelKey ?? labelKey)}</span>
               </Link>
             </li>
           );

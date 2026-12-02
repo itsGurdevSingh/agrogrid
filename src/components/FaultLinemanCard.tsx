@@ -103,10 +103,10 @@ export function FaultLinemanCard({
   return (
     <section
       aria-label={t("fault.title", { feeder: feeder.name[lang] })}
-      className="rounded-xl border border-border bg-surface p-4"
+      className="rounded-lg border border-border bg-surface p-4 md:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xl font-bold">
+        <h3 className="text-base font-semibold">
           {t("fault.title", { feeder: feeder.name[lang] })}
         </h3>
         <StatusPill status="FAULT" />
@@ -114,7 +114,7 @@ export function FaultLinemanCard({
 
       <FaultDetails fault={fault} compensation={compensation} />
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <p className="inline-flex min-w-0 items-center gap-1.5 text-base">
           <LinemanIcon size={20} aria-hidden="true" />
           <span className="truncate font-semibold">{feeder.lineman.name}</span>
@@ -131,7 +131,7 @@ export function FaultLinemanCard({
         </button>
       </div>
 
-      <div className="mt-3">
+      <div className="mt-4">
         <button
           type="button"
           onClick={(e) => {
@@ -139,7 +139,7 @@ export function FaultLinemanCard({
             setReportSaved(false);
             setReportOpen(true);
           }}
-          className="flex min-h-12 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-lg font-bold text-on-primary"
+          className="flex min-h-12 w-full items-center justify-center rounded-lg border border-primary bg-primary px-4 text-[15px] font-semibold text-on-primary"
         >
           {t("report.button")}
         </button>

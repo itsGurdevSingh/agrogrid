@@ -28,6 +28,9 @@ All UI edits must use these tokens. Never hardcode other colors in components.
 - **Status:** shown only as an 8px dot inside a monochrome pill with a text label. Dot colors: ACTIVE `#22C55E`, FAULT `#EF4444`, COMPENSATION `#F59E0B`, QUEUED `#71717A`. Status is never shown by color alone.
 - **Contrast:** `--subtle` (`#71717A`) is about 4:1 on the dark canvas, below WCAG AA for small text. Use it only for text 18px or larger, icons, and decoration. Small labels use `--muted`.
 - **Numbers:** every clock, shift window, queue number, and countdown uses `tabular-nums` so cards align.
+- **Type scale:** base body text 15px (`text-[15px]`/`text-sm` for secondary, `text-xs` only for credits and captions). Headings: page 20-24px semibold, section 16px semibold, KPI values 24-28px. Clocks and countdowns may go larger but stay `tabular-nums`.
+- **Spacing:** 4px grid. Cards use `p-4` (`p-5` from `md`), sections are separated by `space-y-8`, grids use `gap-4` (`gap-6` from `lg`). Leave at least 16px between any overlay and the viewport edge.
+- **Overflow:** no horizontal scroll at any width from 320px. Popups, sheets and drawers must fit the viewport (`max-h-[calc(100dvh-2rem)]`, `max-w-[calc(100vw-2rem)]`, inner `overflow-y-auto`), and long text wraps (`min-w-0`, `break-words`) instead of pushing layout wider.
 - **Layout:** desktop (`md:`+) has a fixed 240px sidebar and a `max-w-6xl mx-auto px-6 py-6` workspace. Mobile has a 56px top bar with `border-b` and a 64px bottom navigation bar. Touch targets stay at least 44x44.
 
 ## Core logic
