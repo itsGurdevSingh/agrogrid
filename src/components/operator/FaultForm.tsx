@@ -6,6 +6,7 @@ import { computeNow, remainingTime } from "@/lib/clock";
 import { assignmentsForDay, blockWindowForDay, rotationDayFor } from "@/lib/schedule-engine";
 import type { FaultCategory, FeederId } from "@/lib/types";
 import { validateFaultDetails, validateLostMinutes } from "@/lib/validation";
+import { getReportRepository } from "@/services/report-repository";
 import {
   getServerSnapshot,
   getSnapshot,
@@ -51,8 +52,8 @@ function remainingBlockMinutes(
 }
 
 const inputClass =
-  "min-h-12 w-full rounded border border-zinc-500 bg-zinc-900 px-3 text-base text-zinc-100";
-const errorClass = "mt-1 text-sm font-medium text-red-400";
+  "min-h-12 w-full rounded border border-border bg-surface px-3 text-base text-foreground";
+const errorClass = "mt-1 text-sm font-medium text-danger";
 const subscribeNever = (): (() => void) => () => {};
 const buttonClass =
   "min-h-12 rounded px-4 text-base font-semibold disabled:opacity-50";
@@ -151,9 +152,18 @@ export default function FaultForm() {
     setMessage("Fault logged. Compensation window updated.");
   }
 
-  function onResolve(id: FeederId): void {
+  async function onResolve(id: FeederId): Promise<void> {
     const result = resolveFault(id);
-    setMessage(result.ok ? "Fault resolved. Feeder status follows the schedule." : result.message);
+    if (!result.ok) {
+      setMessage(result.message);
+      return;
+    }
+    setMessage("Fault resolved. Feeder status follows the schedule.");
+    try {
+      await getReportRepository().markFeederResolved(id);
+    } catch {
+      setMessage("Fault resolved, but field reports could not be updated.");
+    }
   }
 
   return (
@@ -244,7 +254,7 @@ export default function FaultForm() {
             aria-invalid={errors.lostMinutes !== undefined}
             aria-describedby="fault-lost-hint fault-lost-error"
           />
-          <p id="fault-lost-hint" className="mt-1 text-sm text-zinc-400">
+          <p id="fault-lost-hint" className="mt-1 text-sm text-muted">
             {maxMinutes === null
               ? "Select a feeder and outage start to see the maximum."
               : `Maximum allowed: ${maxMinutes} minutes (time left in the block).`}
@@ -299,7 +309,7 @@ export default function FaultForm() {
           </>
         )}
 
-        <button type="submit" className={`${buttonClass} bg-amber-400 text-black`}>
+        <button type="submit" className={`${buttonClass} bg-accent text-on-accent`}>
           Log fault
         </button>
       </form>
@@ -307,18 +317,18 @@ export default function FaultForm() {
       <div>
         <h2 className="mb-2 text-xl font-bold">Unresolved faults</h2>
         {faultyFeeders.length === 0 ? (
-          <p className="text-zinc-400">No unresolved faults.</p>
+          <p className="text-muted">No unresolved faults.</p>
         ) : (
           <ul className="space-y-2">
             {faultyFeeders.map((f) => (
               <li
                 key={f.id}
-                className="flex items-center justify-between gap-3 rounded border border-zinc-600 p-3"
+                className="flex items-center justify-between gap-3 rounded border border-border p-3"
               >
                 <span>{f.name.en}</span>
                 <button
                   type="button"
-                  className={`${buttonClass} bg-green-500 text-black`}
+                  className={`${buttonClass} bg-status-active text-on-accent`}
                   onClick={() => onResolve(f.id)}
                   aria-label={`Resolve fault on ${f.name.en}`}
                 >
@@ -331,7 +341,7 @@ export default function FaultForm() {
       </div>
 
       {message !== null && (
-        <p role="status" className="font-medium text-green-400">
+        <p role="status" className="font-medium text-status-active">
           {message}
         </p>
       )}

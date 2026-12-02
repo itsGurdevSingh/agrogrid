@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Gurmukhi } from "next/font/google";
-import { AppHeader } from "@/components/AppHeader";
 import { Providers } from "@/components/Providers";
+import { AppShell } from "@/components/shell/AppShell";
 import "./globals.css";
 
 const notoSans = Noto_Sans({
@@ -24,18 +24,30 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#000000",
   colorScheme: "dark",
+  viewportFit: "cover",
 };
+
+/**
+ * Runs synchronously before first paint: reads stored preferences, validates
+ * theme and language, and sets data-theme and lang on <html>. Any failure
+ * (no storage, bad JSON, unknown values) falls back to night / en.
+ */
+const THEME_INIT_SCRIPT = `(function(){var t="night",l="en";try{var r=window.localStorage.getItem("agrogrid.preferences.v1");if(r){var p=JSON.parse(r);if(p&&typeof p==="object"){if(p.theme==="day"||p.theme==="night")t=p.theme;if(p.language==="pa"||p.language==="en")l=p.language;}}}catch(e){}var d=document.documentElement;d.setAttribute("data-theme",t);d.setAttribute("lang",l);})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      data-theme="night"
+      suppressHydrationWarning
       className={`${notoSans.variable} ${notoGurmukhi.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <Providers>
-          <AppHeader />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-4">{children}</main>
+          <AppShell>{children}</AppShell>
         </Providers>
       </body>
     </html>

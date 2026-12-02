@@ -1,23 +1,28 @@
 "use client";
 
-import { useState } from "react";
 import { BellToggle } from "@/components/BellToggle";
+import { PinButton } from "@/components/PinButton";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ZoomToFeederButton } from "@/components/ZoomToFeederButton";
 import { useLanguage } from "@/hooks/useLanguage";
-import { formatTimeHHMM, localizeNumerals } from "@/lib/clock";
+import { useFormatTime } from "@/hooks/useFormatTime";
+import { localizeNumerals } from "@/lib/clock";
 import type { FeederId } from "@/lib/types";
 import type { MapFeederItem } from "./types";
 
 interface FeederPopupBodyProps {
   item: MapFeederItem;
   saved: boolean;
+  /** Called on a one-tap pin, instead of saving directly. */
   onPin?: (feederId: FeederId) => void;
+  /** Called when the zoom button is pressed. The button is hidden without it. */
+  onZoom?: (feederId: FeederId) => void;
 }
 
-/** Feeder details, alert bell and pin-with-confirmation. Used in popups and the list fallback. */
-export function FeederPopupBody({ item, saved, onPin }: FeederPopupBodyProps) {
+/** Feeder details with zoom, alert bell and one-tap pin. Used in popups and the list fallback. */
+export function FeederPopupBody({ item, saved, onPin, onZoom }: FeederPopupBodyProps) {
   const { lang, t } = useLanguage();
-  const [confirming, setConfirming] = useState(false);
+  const { formatTime } = useFormatTime();
   const { feeder } = item;
   const name = feeder.name[lang];
 
@@ -34,45 +39,13 @@ export function FeederPopupBody({ item, saved, onPin }: FeederPopupBodyProps) {
       </p>
       <p>
         <span className="text-muted">{t("map.popup.projectedStart")}: </span>
-        <span className="font-bold">{formatTimeHHMM(item.projectedStartMs, lang)}</span>
+        <span className="font-bold">{formatTime(item.projectedStartMs)}</span>
       </p>
-      <BellToggle feederId={feeder.id} feederName={feeder.name} />
-
-      {onPin &&
-        (saved ? (
-          <p className="font-bold text-accent">{t("map.popup.saved")}</p>
-        ) : confirming ? (
-          <div role="group" aria-label={t("watchlist.pin.confirm", { feeder: name })} className="space-y-2">
-            <p className="font-semibold">{t("watchlist.pin.confirm", { feeder: name })}</p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirming(false);
-                  onPin(feeder.id);
-                }}
-                className="min-h-12 min-w-12 flex-1 rounded-lg border-2 border-accent bg-accent px-3 text-lg font-bold text-background"
-              >
-                {t("common.confirm")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                className="min-h-12 min-w-12 flex-1 rounded-lg border-2 border-border bg-surface px-3 text-lg font-bold text-foreground"
-              >
-                {t("common.cancel")}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="min-h-12 w-full rounded-lg border-2 border-accent bg-surface px-3 text-lg font-bold text-accent"
-          >
-            {t("map.popup.pinAction")}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        {onZoom && <ZoomToFeederButton feederId={feeder.id} feederName={feeder.name} onZoom={onZoom} />}
+        <BellToggle feederId={feeder.id} feederName={feeder.name} />
+        <PinButton feederId={feeder.id} feederName={feeder.name} pinned={saved} onPin={onPin} />
+      </div>
     </div>
   );
 }

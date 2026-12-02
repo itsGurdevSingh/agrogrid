@@ -3,6 +3,7 @@ import { OperatorGate } from "@/components/operator/OperatorGate";
 import PowerControls from "@/components/operator/PowerControls";
 import FaultForm from "@/components/operator/FaultForm";
 import { RotateShift } from "@/components/operator/RotateShift";
+import { OperatorReports } from "@/components/operator/OperatorReports";
 import { ActionLog } from "@/components/operator/ActionLog";
 import { ClockControl } from "@/components/operator/ClockControl";
 import { ResetControl } from "@/components/operator/ResetControl";
@@ -18,12 +19,19 @@ export default function OperatorPage() {
     <OperatorGate>
       <div className="space-y-6">
         <h1 className="text-3xl font-extrabold">Operator panel</h1>
-        <PowerControls />
-        <FaultForm />
-        <RotateShift />
-        <ClockControl />
-        <ActionLog />
-        <ResetControl />
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="space-y-6">
+            <PowerControls />
+            <OperatorReports />
+            <FaultForm />
+          </div>
+          <div className="space-y-6">
+            <RotateShift />
+            <ClockControl />
+            <ActionLog />
+            <ResetControl />
+          </div>
+        </div>
       </div>
     </OperatorGate>
   );

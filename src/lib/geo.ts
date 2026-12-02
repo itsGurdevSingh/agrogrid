@@ -110,3 +110,22 @@ export function nearestFeederByLine(
   }
   return best;
 }
+
+export type IdentifyFeederResult =
+  | { kind: 'inside'; feederId: FeederId }
+  | { kind: 'nearest'; feederId: FeederId; distanceMeters: number };
+
+/**
+ * Classifies a point: `inside` when a feeder boundary contains it, otherwise
+ * `nearest` with the closest feeder line and its distance in meters.
+ * Throws RangeError if `feeders` is empty and no boundary matches.
+ */
+export function identifyFeeder(
+  point: [number, number],
+  feeders: Feeder[],
+): IdentifyFeederResult {
+  const containing = findFeederContainingPoint(point, feeders);
+  if (containing !== null) return { kind: 'inside', feederId: containing };
+  const { feederId, distanceMeters } = nearestFeederByLine(point, feeders);
+  return { kind: 'nearest', feederId, distanceMeters };
+}

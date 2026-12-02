@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { BellIcon } from "@/components/icons";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { FeederId, LocalizedName } from "@/lib/types";
 import {
@@ -24,17 +25,22 @@ export function BellToggle({ feederId, feederName }: BellToggleProps) {
   return (
     <button
       type="button"
-      onClick={() => toggleFeederSubscription(feederId)}
+      onClick={(e) => {
+        e.stopPropagation();
+        toggleFeederSubscription(feederId);
+      }}
       aria-pressed={on}
       aria-label={label}
       title={label}
       className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border-2 px-3 text-lg font-bold ${
         on
-          ? "border-accent bg-accent text-background"
+          ? "border-accent bg-accent text-on-accent"
           : "border-border bg-surface text-foreground"
       }`}
     >
-      <span aria-hidden="true">{on ? "🔔" : "🔕"}</span>
+      <span aria-hidden="true" data-testid="bell-icon" className="inline-flex">
+        <BellIcon size={24} fill={on ? "currentColor" : "none"} />
+      </span>
       <span>{t(on ? "bell.subscribed" : "bell.unsubscribed")}</span>
     </button>
   );

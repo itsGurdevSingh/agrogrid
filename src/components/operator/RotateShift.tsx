@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useFormatTime } from "@/hooks/useFormatTime";
 import { useSubstation } from "@/hooks/useSubstation";
+import { formatTime } from "@/lib/format-time";
 import { previewRotation, rotateShift } from "@/store/substationStore";
 import type { BlockId, FeederId } from "@/lib/types";
 
@@ -9,16 +11,23 @@ import type { BlockId, FeederId } from "@/lib/types";
 
 const SLOTS: readonly BlockId[] = ["A", "B", "C", "IDLE"];
 
-const SLOT_LABEL: Record<BlockId, string> = {
-  A: "Block A (06:00-14:00)",
-  B: "Block B (14:00-22:00)",
-  C: "Block C (22:00-06:00)",
-  IDLE: "Idle",
+/** Block start and end hours (wall clock); C ends at 06:00 the next day. */
+const BLOCK_HOURS: Record<Exclude<BlockId, "IDLE">, readonly [number, number]> = {
+  A: [6, 14],
+  B: [14, 22],
+  C: [22, 6],
 };
 
 /** Rotate Shift control with a preview and confirmation (Req 13.1, 13.2, 13.7). */
 export function RotateShift() {
   const snapshot = useSubstation();
+  const { timeFormat } = useFormatTime();
+  const slotLabel = (slot: BlockId): string => {
+    if (slot === "IDLE") return "Idle";
+    const [from, to] = BLOCK_HOURS[slot];
+    const at = (h: number): string => formatTime(h * 3_600_000, timeFormat, "en", 0);
+    return `Block ${slot} (${at(from)}-${at(to)})`;
+  };
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,7 +64,7 @@ export function RotateShift() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 min-h-12 rounded-md bg-emerald-700 px-5 text-base font-semibold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400"
+        className="mt-3 min-h-12 rounded-md bg-accent px-5 text-base font-semibold text-on-accent hover:opacity-90 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent"
       >
         Rotate Shift
       </button>
@@ -85,7 +94,7 @@ export function RotateShift() {
                 {SLOTS.map((slot, i) => (
                   <tr key={slot} className="border-t border-border">
                     <th scope="row" className="py-1 pr-2 font-medium">
-                      {SLOT_LABEL[slot]}
+                      {slotLabel(slot)}
                     </th>
                     <td className="py-1 pr-2">{nameOf(rotation.slots[i])}</td>
                     <td className="py-1 font-semibold">{nameOf(preview.slots[i])}</td>
@@ -97,7 +106,7 @@ export function RotateShift() {
             {hasFault && (
               <div
                 role="alert"
-                className="mt-3 rounded-md border-2 border-amber-600 bg-amber-100 p-3 text-sm font-medium text-amber-950"
+                className="mt-3 rounded-md border-2 border-accent bg-surface p-3 text-sm font-medium text-foreground"
               >
                 Warning: {faulted.map(nameOf).join(", ")} {faulted.length === 1 ? "has" : "have"} an
                 unresolved fault. The unresolved fault will keep the feeder in FAULT status after the
@@ -115,14 +124,14 @@ export function RotateShift() {
               <button
                 type="button"
                 onClick={cancel}
-                className="min-h-12 rounded-md border border-zinc-500 px-5 text-base font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-zinc-400"
+                className="min-h-12 rounded-md border border-border px-5 text-base font-medium focus:outline-none focus-visible:ring-4 focus-visible:ring-accent"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirm}
-                className="min-h-12 rounded-md bg-emerald-700 px-5 text-base font-semibold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400"
+                className="min-h-12 rounded-md bg-accent px-5 text-base font-semibold text-on-accent hover:opacity-90 focus:outline-none focus-visible:ring-4 focus-visible:ring-accent"
               >
                 {hasFault ? "Rotate anyway" : "Confirm rotation"}
               </button>

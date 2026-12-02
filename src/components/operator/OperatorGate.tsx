@@ -165,7 +165,7 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
         <button
           type="submit"
           disabled={locked || pin.length === 0}
-          className="h-14 w-full rounded-lg border-2 border-accent bg-accent px-4 text-xl font-extrabold text-black disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-14 w-full rounded-lg border-2 border-accent bg-accent px-4 text-xl font-extrabold text-on-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           Unlock
         </button>

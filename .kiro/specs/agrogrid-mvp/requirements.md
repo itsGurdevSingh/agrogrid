@@ -6,6 +6,8 @@ AgroGrid is a rural agricultural power-feeder and tubewell shift tracker for one
 
 This MVP runs on pre-seeded demo data with no backend. Feeder state, operator actions, and farmer preferences live in the browser. The MVP covers: seeded substation data, an All Feeders live board, a My Feeders watchlist, bell-icon alert subscriptions with a notification center, fair rotation with automatic compensation and fault transparency, an operator panel, and a bilingual high-contrast UI.
 
+This revision adds a global UI/UX overhaul (left navigation rail on large screens, bottom bar on mobile, a 12-column dashboard with summary tiles and compact Feeder cards, plain farmer-friendly wording, and custom SVG icons), a Settings page (time format, language, theme), a redesigned map (custom controls, compliant OpenStreetMap credit, search, Locate Me, Feeder zone interaction), progressive Lineman contact, and device-local Farmer field issue reports that the Operator_Panel can use to upgrade an Unknown_Fault to a Known_Fault. Where a new requirement conflicts with an earlier one, the earlier requirement has been amended in place.
+
 ### Assumptions
 
 The product steering leaves the allocation of four feeders to three blocks undefined. This document makes the following assumptions. They can be changed by editing this section and the requirements that reference it.
@@ -15,6 +17,10 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **A3 (Queue order):** The Queue_Order sorts feeders by Projected_Start_Time, earliest first. The ACTIVE feeder is position 1. The idle feeder for the day is last, and its Projected_Start_Time is the start of its Block on the next Rotation_Day.
 - **A4 (Clock):** All times use a single local time zone for the village substation. The MVP uses a Demo_Clock that can be set to the real device time or to a chosen time for demonstration.
 - **A5 (Heavy feeders):** Every feeder is classed as heavy agricultural load for the overload warning. Two feeders ACTIVE at the same time triggers the warning.
+- **A6 (Report storage):** Field_Reports are stored only in the IndexedDB of the browser on the device that submitted them. Field_Reports are not shared across devices, because the MVP has no backend or cloud storage. The Operator_Panel sees a Field_Report only when it runs in the same browser profile on the same device.
+- **A7 (Geocoding):** Place search beyond the local data uses the public Nominatim service. Its usage policy limits the request rate and forbids autocomplete, so the MVP queries Nominatim only on explicit submit.
+- **A8 (Demo_Clock scope):** The Demo_Clock is an operator and demonstration tool. It stays in the Operator_Panel and is not a Farmer preference.
+- **A9 (Plain wording):** The Farmer_App uses the farmer-facing labels in Requirement 20. Internal terms in this document, such as Compensation_Window, do not appear on farmer-facing screens.
 
 ## Glossary
 
@@ -58,6 +64,33 @@ The product steering leaves the allocation of four feeders to three blocks undef
 - **Translation_Layer**: The single store of all user-visible strings in English and Punjabi.
 - **Night_Theme**: The high-contrast dark theme with large text and large touch targets for outdoor night use.
 - **Demo_Clock**: The time source the application passes into the Schedule_Engine, per assumption A4.
+- **Navigation_Rail**: The compact vertical main navigation shown at viewport widths of 1024 CSS pixels and above.
+- **Bottom_Bar**: The main navigation bar fixed to the bottom of the viewport at widths below 1024 CSS pixels.
+- **Dashboard**: The responsive 12-column home screen of the Farmer_App containing Summary_Tiles, compact Feeder cards, and the Detail_Stage.
+- **Summary_Tile**: A Dashboard tile showing one count or time: Feeders running now, next turn, Feeders with faults, or make-up windows.
+- **Feeder_Card**: The compact card showing one Feeder's status, queue turn, countdown, make-up window, and Lineman name.
+- **Detail_Stage**: The Dashboard area showing the map and the details of the selected Feeder.
+- **Make_Up_Power**: The farmer-facing label for a Compensation_Window.
+- **Settings_Page**: The Farmer_App screen, reachable from the main navigation, where the Farmer sets Time_Format, Language, and Theme.
+- **Preferences**: The three persisted Farmer settings: Time_Format, Language, and Theme.
+- **Time_Format**: The Preferences choice of 12-hour AM/PM (default) or 24-hour display of times.
+- **Format_Time_Helper**: The single pure function `formatTime` in the shared library that renders every displayed time from an instant, a Time_Format, and a language.
+- **Theme**: The Preferences choice of Night Field Mode (dark, default) or Daylight Mode (light).
+- **Map_Controls**: The custom floating zoom, Locate Me, and search controls drawn over the map in place of the default Leaflet controls.
+- **Attribution_Credit**: The compact "© OpenStreetMap" credit linking to https://www.openstreetmap.org/copyright.
+- **Info_Button**: The (i) button into which the Attribution_Credit collapses and that re-reveals it.
+- **Local_Search**: Matching of typed text against Feeder names, Landmark names, and Transformer_IDs held in the Seed_Data.
+- **Place_Search**: A query to the Nominatim service at https://nominatim.openstreetmap.org/search, sent only on explicit submit.
+- **Locate_Me**: The map button that obtains the device position from the browser.
+- **You_Marker**: The pulsing marker labelled "You" showing the Farmer's position or simulated pin.
+- **Simulated_Pin**: A You_Marker placed by tapping the map after the Farmer chooses Simulate field pin.
+- **Feeder_Zone**: The boundary polygon of a Feeder drawn on the map.
+- **Contact_Sheet**: The sheet or popover opened from a Contact Lineman button, showing the Lineman phone number, a Copy Number action, and a Call Lineman action.
+- **Field_Report**: A Farmer-submitted record about a Feeder in FAULT, holding an Issue_Tag, notes, optional Media_Attachment, and a timestamp.
+- **Issue_Tag**: One of Fallen Pole, Tree Touching Line, Sparking Transformer, Broken Wire/Jumper, or Other.
+- **Media_Attachment**: An image or video file chosen by the Farmer for a Field_Report.
+- **Report_Store**: The IndexedDB database holding Field_Report metadata and Media_Attachment Blobs on the device.
+- **Report_Drawer**: The drawer in which a Farmer completes and submits a Field_Report.
 
 ## Requirements
 
@@ -106,8 +139,8 @@ The product steering leaves the allocation of four feeders to three blocks undef
 5. WHILE a Feeder is ACTIVE or in COMPENSATION, THE All Feeders screen SHALL display the remaining supply time for that Feeder in hours and minutes, updated once per minute.
 6. WHILE the Feeder_Status of a Feeder is QUEUED, THE All Feeders screen SHALL display the time remaining until the Projected_Start_Time of that Feeder.
 7. WHEN the Feeder_Status or Queue_Order changes, THE All Feeders screen SHALL update within 1 second without a page reload.
-8. THE All Feeders screen SHALL display a map showing all four Feeder lines and boundaries from the Seed_Data on OpenStreetMap tiles.
-9. WHEN a Farmer taps a Feeder on the map, THE Farmer_App SHALL show a popup with the Feeder name, Feeder_Status, Queue_Position, Projected_Start_Time, and the Bell toggle for that Feeder.
+8. THE All Feeders screen SHALL display a map showing all four Feeder lines and boundaries from the Seed_Data on OpenStreetMap tiles, with the Map_Controls and Attribution_Credit defined in Requirements 24 to 27.
+9. WHEN a Farmer taps a Feeder on the map, THE Farmer_App SHALL show a popup with the Feeder name, Feeder_Status, Queue_Position, Projected_Start_Time, the Bell toggle, and the Pin to My Feeders action for that Feeder.
 10. THE Farmer_App SHALL render the Projected_Start_Time of every Feeder assuming no interruption occurs after the current moment.
 
 ### Requirement 4: Multi-Feeder Farmer Watchlist (My Feeders)
@@ -118,9 +151,9 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 1. THE Farmer_App SHALL provide a My Feeders screen showing the Feeders in the Watchlist.
 2. WHEN a Farmer taps a Feeder on the Leaflet map and confirms the pin action, THE Farmer_App SHALL add that Feeder to the Watchlist.
-3. WHEN a Farmer requests a GPS location match and the browser grants location permission, THE Farmer_App SHALL identify the Feeder whose boundary contains the device coordinate and offer to add that Feeder to the Watchlist.
-4. IF the device coordinate lies outside every Feeder boundary, THEN THE Farmer_App SHALL display a message stating that no Feeder matches the location and SHALL offer the nearest Feeder by distance to its line.
-5. IF the browser denies location permission or location is unavailable, THEN THE Farmer_App SHALL display a message stating that location is unavailable and SHALL keep the map tap and search methods available.
+3. WHEN a Farmer activates Locate_Me or places a Simulated_Pin, THE Farmer_App SHALL identify the Feeder whose boundary contains the coordinate and offer to add that Feeder to the Watchlist.
+4. IF the coordinate lies outside every Feeder boundary, THEN THE Farmer_App SHALL display a message stating that no Feeder matches the location and SHALL offer the nearest Feeder by distance to its line.
+5. IF the browser denies location permission or location is unavailable, THEN THE Farmer_App SHALL display a message stating that location is unavailable, SHALL offer Simulate field pin per Requirement 26, and SHALL keep the map tap and search methods available.
 6. WHEN a Farmer enters search text, THE Farmer_App SHALL list Feeders matching the text against Feeder names, Landmark names, and Transformer_IDs in both English and Punjabi, ignoring letter case.
 7. WHEN a Farmer selects a search result, THE Farmer_App SHALL add the matching Feeder to the Watchlist.
 8. WHEN a Farmer adds or removes a Feeder, THE Farmer_App SHALL write the updated Watchlist to localStorage within 1 second.
@@ -211,11 +244,11 @@ The product steering leaves the allocation of four feeders to three blocks undef
 2. THE Fault and Lineman card SHALL show the Fault category as Known or Unknown.
 3. WHERE the Fault is a Known_Fault, THE Fault and Lineman card SHALL show the reason and an ETA for restoration.
 4. WHERE the Fault is an Unknown_Fault, THE Fault and Lineman card SHALL show a label stating that the cause is under investigation.
-5. THE Fault and Lineman card SHALL show the Lineman name and phone number for the Feeder.
-6. THE Fault and Lineman card SHALL include a Call Lineman button that opens a tel: link with the Lineman phone number.
-7. THE Call Lineman button SHALL have a touch target of at least 48 by 48 CSS pixels.
-8. THE Fault and Lineman card SHALL show the Compensation_Window computed for the lost minutes of the Fault.
-9. THE Farmer_App SHALL display the Lineman name and phone number on every Feeder card, whether or not a Fault is logged.
+5. THE Fault and Lineman card SHALL show the Lineman name for the Feeder and SHALL show the Lineman phone number only inside the Contact_Sheet per Requirement 28.
+6. THE Call Lineman button inside the Contact_Sheet SHALL open a tel: link with the Lineman phone number.
+7. THE Call Lineman button and the Contact Lineman button SHALL have a touch target of at least 48 by 48 CSS pixels.
+8. THE Fault and Lineman card SHALL show the Make_Up_Power computed for the lost minutes of the Fault.
+9. THE Farmer_App SHALL display the Lineman name and a Contact Lineman button on every Feeder_Card, whether or not a Fault is logged, and SHALL NOT display the Lineman phone number on any Feeder_Card.
 10. WHEN a Fault is resolved, THE Farmer_App SHALL remove the Fault and Lineman fault details for that Feeder and SHALL set the Feeder_Status per the Schedule_Engine.
 
 ### Requirement 10: Substation Operator Access
@@ -299,16 +332,16 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. THE Farmer_App SHALL display a Language_Toggle in the header of every farmer-facing screen.
-2. WHEN the Farmer activates the Language_Toggle, THE Farmer_App SHALL switch every user-visible string on the current screen between English and Punjabi (ਪੰਜਾਬੀ) without a page reload within 200 ms.
+1. THE Farmer_App SHALL provide the Language_Toggle on the Settings_Page and SHALL NOT display the Language_Toggle in the header.
+2. WHEN the Farmer activates the Language_Toggle, THE Farmer_App SHALL switch every user-visible string on every farmer-facing screen between English and Punjabi (ਪੰਜਾਬੀ) without a page reload within 200 ms.
 3. THE Farmer_App SHALL obtain every user-visible string from the Translation_Layer.
 4. FOR ALL string keys in the Translation_Layer, THE Translation_Layer SHALL provide both an English value and a Punjabi value that are non-empty.
 5. WHEN the Farmer selects a language, THE Farmer_App SHALL store the selection in localStorage and SHALL restore it at the next start.
 6. IF no language selection is stored, THEN THE Farmer_App SHALL default to English.
 7. THE Farmer_App SHALL render Punjabi text in a font that supports the Gurmukhi script.
-8. THE Farmer_App SHALL format times as 24-hour HH:MM and SHALL display Punjabi numerals or Western numerals consistently according to the selected language.
+8. THE Farmer_App SHALL format times per the Time_Format preference in Requirement 22, and SHALL display Gurmukhi numerals when Punjabi is selected and Western numerals when English is selected.
 9. THE Farmer_App SHALL localize Feeder names, Landmark names, Fault categories, Feeder_Status labels, and Block names through data in the Seed_Data or the Translation_Layer.
-10. THE Operator_Panel SHALL display its text in English only for the MVP.
+10. THE Operator_Panel SHALL display its text in English only for the MVP, and SHALL display times per the Time_Format preference.
 
 ### Requirement 16: High-Contrast Night Theme and Accessibility
 
@@ -316,15 +349,15 @@ The product steering leaves the allocation of four feeders to three blocks undef
 
 #### Acceptance Criteria
 
-1. THE Farmer_App SHALL display the Night_Theme on every farmer-facing screen.
-2. THE Night_Theme SHALL use a text-to-background contrast ratio of at least 7:1 for body text and at least 4.5:1 for large text and interface component boundaries.
-3. THE Night_Theme SHALL use a base body font size of at least 18 CSS pixels and a size of at least 32 CSS pixels for the live timer of a Feeder.
+1. THE Farmer_App SHALL display the Night_Theme on every farmer-facing screen WHILE the Theme preference is Night Field Mode, and SHALL display the Daylight Mode palette WHILE the Theme preference is Daylight Mode.
+2. THE Night_Theme and the Daylight Mode palette SHALL each use a text-to-background contrast ratio of at least 7:1 for body text and at least 4.5:1 for large text and interface component boundaries.
+3. THE Night_Theme and the Daylight Mode palette SHALL each use a base body font size of at least 18 CSS pixels and a size of at least 32 CSS pixels for the live timer of a Feeder.
 4. THE Farmer_App SHALL provide every interactive control with a touch target of at least 48 by 48 CSS pixels.
 5. THE Farmer_App SHALL convey Feeder_Status through both a label and a color or icon, so that status is not conveyed by color alone.
 6. THE Farmer_App SHALL use a distinct color and icon for each of ACTIVE, QUEUED, FAULT, and COMPENSATION.
 7. THE Farmer_App SHALL render all farmer-facing screens without horizontal scrolling at a viewport width of 360 CSS pixels.
 8. THE Farmer_App SHALL load Leaflet map components on the client only.
-9. THE Farmer_App SHALL render the Leaflet map with a dark-compatible presentation that keeps Feeder lines and markers distinguishable from the tiles.
+9. THE Farmer_App SHALL render the Leaflet map with a presentation matching the selected Theme that keeps Feeder lines and markers distinguishable from the tiles.
 10. IF OpenStreetMap tiles fail to load, THEN THE Farmer_App SHALL continue to display Feeder lines, markers, and a list view of all Feeders.
 
 ### Requirement 17: Quality and Test Coverage of Core Logic
@@ -338,3 +371,269 @@ The product steering leaves the allocation of four feeders to three blocks undef
 3. THE Schedule_Engine SHALL have unit tests for Outages that start before, end after, or span the 00:00 boundary of Block C.
 4. THE Seed_Data parser and Watchlist, Alert_Subscription, and shared-state serializers SHALL have round-trip property-based tests.
 5. THE project SHALL provide a single command that runs all unit and property-based tests once and exits.
+6. THE Format_Time_Helper SHALL have unit tests for midnight (00:00), noon (12:00), 12:59, 13:00, and 23:59 in each Time_Format and each language, and a property-based test that the 12-hour and 24-hour outputs of the same instant denote the same minute of the day.
+7. THE Preferences serializer, the Field_Report metadata serializer, and the Place_Search cache key function SHALL have round-trip or idempotence property-based tests.
+8. THE pure functions for Feeder zone matching, nearest-Feeder lookup, Local_Search, Place_Search rate limiting, media size validation, and Unknown_Fault to Known_Fault upgrade validation SHALL reside in the shared library with no React or browser dependencies and SHALL have unit tests.
+
+### Requirement 18: Responsive Navigation Shell
+
+**User Story:** As a Farmer, I want navigation that suits my phone or my computer, so that I can reach every screen with one tap.
+
+#### Acceptance Criteria
+
+1. WHILE the viewport width is 1024 CSS pixels or more, THE Farmer_App SHALL display the Navigation_Rail on the left edge of every farmer-facing screen.
+2. WHILE the viewport width is below 1024 CSS pixels, THE Farmer_App SHALL display the Bottom_Bar fixed to the bottom of every farmer-facing screen.
+3. THE Navigation_Rail and the Bottom_Bar SHALL each provide entries for the Dashboard, All Feeders, My Feeders, Fair Schedule, and Settings_Page.
+4. THE Navigation_Rail and the Bottom_Bar SHALL each mark the entry of the current screen with a label and a visual highlight.
+5. THE Navigation_Rail and the Bottom_Bar SHALL each give every entry a touch target of at least 48 by 48 CSS pixels and a text label.
+6. THE Farmer_App SHALL keep the Notification Bell visible in the header of every farmer-facing screen, per Requirement 6.
+7. THE Farmer_App SHALL provide a way to open the Operator_Panel that is separate from the Navigation_Rail and the Bottom_Bar entries listed in criterion 3.
+8. THE Bottom_Bar SHALL NOT cover the last row of screen content, so that all content remains reachable by scrolling.
+
+### Requirement 19: Dashboard with Summary Tiles and Compact Cards
+
+**User Story:** As a Farmer, I want to see the state of the village power at a glance, so that I can decide within seconds whether to run my tubewell.
+
+#### Acceptance Criteria
+
+1. THE Dashboard SHALL arrange its content on a 12-column grid that reflows to one column at viewport widths below 640 CSS pixels.
+2. THE Dashboard SHALL display four Summary_Tiles: Feeders running now, next turn, Feeders with faults, and Make_Up_Power windows.
+3. THE Summary_Tile for Feeders running now SHALL show the count of Feeders whose Feeder_Status is ACTIVE or COMPENSATION.
+4. THE Summary_Tile for next turn SHALL show the name of the Feeder with Queue_Position next after the running Feeder and the time remaining until its Projected_Start_Time.
+5. THE Summary_Tile for Feeders with faults SHALL show the count of Feeders whose Feeder_Status is FAULT.
+6. THE Summary_Tile for Make_Up_Power windows SHALL show the count of Feeders that have a Compensation_Window pending or running.
+7. THE Dashboard SHALL display one Feeder_Card for each of the four Feeders in Queue_Order.
+8. THE Feeder_Card SHALL show the Feeder name, the Feeder_Status label with its icon, the Queue_Position, the live countdown, the Make_Up_Power start time, end time, and minutes when one exists, the Lineman name, the Bell toggle, and the Contact Lineman button.
+9. WHEN a Farmer selects a Feeder_Card, THE Dashboard SHALL show that Feeder in the Detail_Stage with the map centred on its Feeder_Zone, its Fault and Lineman card when a Fault exists, and its Field_Reports.
+10. WHILE no Feeder is selected, THE Detail_Stage SHALL show the map of all four Feeders.
+11. WHEN the shared state changes, THE Dashboard SHALL update the Summary_Tiles and Feeder_Cards within 1 second without a page reload.
+12. THE Feeder_Card SHALL present Feeder_Status, queue turn, countdown, and Make_Up_Power in a fixed order and position that is identical for all four Feeders.
+
+### Requirement 20: Plain Farmer-Friendly Language and Custom Icons
+
+**User Story:** As a Farmer with little technical background, I want simple words and clear pictures, so that I understand every screen without help.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL label a Compensation_Window as "Make-up power" in English and with an equivalent Punjabi label from the Translation_Layer.
+2. THE Farmer_App SHALL NOT display raw Feeder identifiers, raw Transformer_IDs outside search results, raw ISO date strings, or epoch values on any farmer-facing screen.
+3. THE Farmer_App SHALL express durations as hours and minutes in words or with the labels "h" and "min" from the Translation_Layer.
+4. THE Farmer_App SHALL express a Fault category as the labels "Cause known" and "Cause not known yet", with Punjabi equivalents, in place of the terms Known_Fault and Unknown_Fault.
+5. THE Farmer_App SHALL draw every icon as an inline SVG authored in the project, with no external icon font or icon image request.
+6. THE Farmer_App SHALL provide custom inline SVG icons for each of: Feeder, tubewell, transformer, power line, lineman, bell, make-up power, fault, map pin, location, settings, and each Feeder_Status.
+7. THE Farmer_App SHALL give each informative icon an accessible text alternative and SHALL mark each decorative icon as hidden from assistive technology.
+8. THE Farmer_App SHALL obtain every label named in this requirement from the Translation_Layer.
+
+### Requirement 21: Settings Page and Persisted Preferences
+
+**User Story:** As a Farmer, I want one place to choose my time format, language, and screen theme, so that the app looks and reads the way I prefer.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL provide the Settings_Page as an entry in the main navigation.
+2. THE Settings_Page SHALL provide a Time_Format control with the options 12-hour AM/PM and 24-hour.
+3. THE Settings_Page SHALL provide a Language control with the options English and ਪੰਜਾਬੀ.
+4. THE Settings_Page SHALL provide a Theme control with the options Night Field Mode and Daylight Mode.
+5. THE Settings_Page SHALL NOT provide a Demo_Clock control.
+6. IF no Time_Format is stored, THEN THE Farmer_App SHALL use 12-hour AM/PM.
+7. IF no Theme is stored, THEN THE Farmer_App SHALL use Night Field Mode.
+8. WHEN a Farmer changes a Preference, THE Farmer_App SHALL apply the change to every open farmer-facing screen within 200 ms without a page reload.
+9. WHEN a Farmer changes a Preference, THE Farmer_App SHALL write all Preferences to localStorage within 1 second.
+10. WHEN the Farmer_App starts, THE Farmer_App SHALL restore the Preferences from localStorage.
+11. IF the stored Preferences are missing, malformed, or contain an unknown value, THEN THE Farmer_App SHALL use the default for each invalid or missing Preference and SHALL keep each valid stored Preference.
+12. FOR ALL Preferences, saving to localStorage then loading SHALL produce equal Preferences (round-trip property).
+13. WHEN a Preference changes in one browser tab, THE Farmer_App SHALL apply the change in other open tabs of the same browser within 1 second.
+14. THE Settings_Page SHALL give every control a touch target of at least 48 by 48 CSS pixels and a text label from the Translation_Layer.
+
+### Requirement 22: Shared Time Formatting
+
+**User Story:** As a Farmer, I want every time on every screen to follow my chosen format, so that I never misread a shift time.
+
+#### Acceptance Criteria
+
+1. THE Format_Time_Helper SHALL be a pure function of an instant, a Time_Format, and a language, with no React or browser dependencies and no reading of the system clock.
+2. THE Farmer_App SHALL render every displayed time through the Format_Time_Helper, including shift Block times, Projected_Start_Time, Compensation_Window start and end times, fault ETA, and Alert_Event timestamps.
+3. THE Operator_Panel SHALL render every displayed time through the Format_Time_Helper.
+4. WHILE the Time_Format is 12-hour AM/PM, THE Format_Time_Helper SHALL return hours 1 to 12 with a minute value of two digits and a localized AM or PM marker, so that 00:00 renders as 12:00 AM and 12:00 renders as 12:00 PM.
+5. WHILE the Time_Format is 24-hour, THE Format_Time_Helper SHALL return hours 00 to 23 and a minute value of two digits.
+6. WHILE the language is Punjabi, THE Format_Time_Helper SHALL render digits as Gurmukhi numerals and SHALL render the AM and PM markers using the Punjabi strings from the Translation_Layer.
+7. WHILE the language is English, THE Format_Time_Helper SHALL render digits as Western numerals and SHALL render the markers as AM and PM.
+8. WHEN the Time_Format preference changes, THE Farmer_App SHALL re-render all displayed times in the new format.
+9. FOR ALL instants, THE Format_Time_Helper SHALL return identical output when called twice with identical arguments (determinism property).
+10. FOR ALL instants, the 12-hour output and the 24-hour output SHALL denote the same minute of the day (metamorphic property).
+
+### Requirement 23: Light and Night Themes
+
+**User Story:** As a Farmer, I want a dark screen for the field at night and a light screen for bright daylight, so that I can read the app in any light.
+
+#### Acceptance Criteria
+
+1. WHILE the Theme is Night Field Mode, THE Farmer_App SHALL apply the dark palette to every farmer-facing screen, the Map_Controls, the Contact_Sheet, and the Report_Drawer.
+2. WHILE the Theme is Daylight Mode, THE Farmer_App SHALL apply the light palette to every farmer-facing screen, the Map_Controls, the Contact_Sheet, and the Report_Drawer.
+3. THE Farmer_App SHALL keep a contrast ratio of at least 7:1 between body text and its background in both Themes.
+4. THE Farmer_App SHALL keep a contrast ratio of at least 4.5:1 for large text, icons, and interface component boundaries in both Themes.
+5. THE Farmer_App SHALL convey Feeder_Status through a label and an icon in both Themes, with a distinct color for each of ACTIVE, QUEUED, FAULT, and COMPENSATION.
+6. WHEN the Theme changes, THE Farmer_App SHALL apply the new Theme without a page reload and without a flash of the other Theme at the next start.
+7. THE Farmer_App SHALL present map tiles, Feeder lines, Feeder_Zones, and markers so that they remain distinguishable in both Themes.
+
+### Requirement 24: Map Controls and OpenStreetMap Attribution
+
+**User Story:** As a Farmer, I want clean, large map controls and a clear map credit, so that I can use the map with one hand and the map data is properly credited.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL hide the default Leaflet zoom controls and the default Leaflet attribution control on every map.
+2. THE Farmer_App SHALL provide Map_Controls floating over the map with zoom in, zoom out, and Locate_Me buttons.
+3. THE Map_Controls SHALL each have a touch target of at least 48 by 48 CSS pixels and an accessible label from the Translation_Layer.
+4. WHEN a map first appears, THE Farmer_App SHALL display the Attribution_Credit as the text "© OpenStreetMap" linking to https://www.openstreetmap.org/copyright.
+5. WHEN 5 seconds have passed since the Attribution_Credit appeared, THE Farmer_App SHALL collapse the Attribution_Credit into the Info_Button.
+6. WHEN the Farmer first pans, zooms, or taps the map, THE Farmer_App SHALL collapse the Attribution_Credit into the Info_Button.
+7. WHEN the Farmer activates the Info_Button, THE Farmer_App SHALL display the Attribution_Credit again and SHALL collapse the Attribution_Credit again after 5 seconds or on the next map interaction.
+8. THE Info_Button SHALL remain visible and operable by keyboard and touch at all times while the map is displayed.
+9. THE Farmer_App SHALL open the OpenStreetMap copyright link in a new browsing context.
+10. THE Farmer_App SHALL display the Attribution_Credit in every Theme with a contrast ratio of at least 4.5:1 against the map behind it.
+11. IF OpenStreetMap tiles fail to load, THEN THE Farmer_App SHALL keep the Attribution_Credit and the Info_Button available.
+
+### Requirement 25: Map Search
+
+**User Story:** As a Farmer, I want to type a feeder, landmark, transformer, or place name on the map and jump to it, so that I can find my field quickly.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL display a search bar overlaid on the map.
+2. WHEN the Farmer types text in the search bar, THE Farmer_App SHALL list Local_Search matches for Feeders, Landmarks, and Transformer_IDs within 200 ms of each keystroke, ignoring letter case, in English and Punjabi.
+3. WHEN the Farmer selects a Local_Search match, THE Farmer_App SHALL fly the map to that item and SHALL highlight the related Feeder.
+4. THE Farmer_App SHALL send a Place_Search request only when the Farmer submits the search explicitly by the Enter key or the search button.
+5. THE Farmer_App SHALL NOT send any request to Nominatim while the Farmer is typing.
+6. WHEN the Farmer submits a search, THE Farmer_App SHALL send one Place_Search request in the form https://nominatim.openstreetmap.org/search?format=json&q=<URL-encoded text> with a limit of at most 5 results.
+7. THE Farmer_App SHALL send at most one Place_Search request per second.
+8. IF the Farmer submits a search less than 1 second after the previous Place_Search request, THEN THE Farmer_App SHALL delay the request until 1 second has passed and SHALL show that the search is in progress.
+9. WHEN the Farmer submits a search text that matches a previous Place_Search text after trimming whitespace and ignoring letter case, THE Farmer_App SHALL show the cached results and SHALL NOT send a new request (idempotence property).
+10. WHEN a Place_Search returns results, THE Farmer_App SHALL list them and SHALL fly the map to the result the Farmer selects.
+11. WHEN a Place_Search returns no results, THE Farmer_App SHALL display a message stating that no place was found.
+12. IF a Place_Search request fails, times out after 10 seconds, or the device is offline, THEN THE Farmer_App SHALL display a message stating that place search is unavailable and SHALL keep Local_Search working.
+13. THE Farmer_App SHALL keep an empty or whitespace-only submit from sending any request.
+
+### Requirement 26: Locate Me and Simulate Field Pin
+
+**User Story:** As a Farmer standing in my field, I want the map to find my position and tell me which feeder supplies it, so that I can see my turn for that field.
+
+#### Acceptance Criteria
+
+1. WHEN the Farmer activates Locate_Me, THE Farmer_App SHALL request the device position from the browser.
+2. WHEN the browser returns a position, THE Farmer_App SHALL place a pulsing You_Marker labelled "You" at that position and SHALL fly the map to it.
+3. WHEN a You_Marker is placed, THE Farmer_App SHALL highlight the Feeder_Zone that contains the position and SHALL show the Feeder name, Feeder_Status, and Queue_Position.
+4. IF the position lies outside every Feeder_Zone, THEN THE Farmer_App SHALL highlight the Feeder whose line is nearest and SHALL state that this Feeder is the nearest.
+5. IF the browser denies location permission or the position is unavailable, THEN THE Farmer_App SHALL display a message stating that location is unavailable and SHALL offer a Simulate field pin button.
+6. WHEN the Farmer activates Simulate field pin, THE Farmer_App SHALL place a Simulated_Pin at the position of the next map tap and SHALL then identify the covering or nearest Feeder as for a device position.
+7. THE Farmer_App SHALL make the You_Marker pulse animation respect the operating system reduced-motion setting by showing a static ring when reduced motion is requested.
+8. THE Farmer_App SHALL offer Pin to My Feeders and the Bell toggle for the identified Feeder.
+9. WHEN the Farmer activates Locate_Me again, THE Farmer_App SHALL replace the existing You_Marker.
+10. THE Farmer_App SHALL keep the position only in memory and SHALL NOT write it to localStorage or IndexedDB or send it to any server.
+
+### Requirement 27: Feeder Zone Interaction
+
+**User Story:** As a Farmer, I want to see each feeder area clearly and act on it from the map, so that I can zoom in, save it, and subscribe in one tap.
+
+#### Acceptance Criteria
+
+1. THE Farmer_App SHALL display a text label with the Feeder name on each Feeder_Zone.
+2. WHEN the pointer hovers over a Feeder_Zone or the Farmer presses a Feeder_Zone, THE Farmer_App SHALL highlight that Feeder_Zone.
+3. THE Farmer_App SHALL provide a zoom-to-feeder button for each Feeder that fits the map bounds to that Feeder_Zone.
+4. WHEN the Farmer activates a zoom-to-feeder button, THE Farmer_App SHALL fly the map to the bounds of that Feeder_Zone.
+5. THE Farmer_App SHALL provide a one-tap Pin to My Feeders action and the Bell toggle for each Feeder, on the Feeder_Zone popup and on the Feeder_Card.
+6. WHEN the Farmer activates Pin to My Feeders for a Feeder, THE Farmer_App SHALL add the Feeder to the Watchlist per Requirement 4 without a separate confirmation step.
+7. WHILE a Feeder is already in the Watchlist, THE Farmer_App SHALL show the Pin to My Feeders action in a pinned state with a label and an icon.
+8. THE Farmer_App SHALL give the zoom-to-feeder, Pin to My Feeders, and Bell controls a touch target of at least 48 by 48 CSS pixels.
+9. THE Farmer_App SHALL show the Feeder_Status of each Feeder_Zone by label and icon on the map in addition to color.
+
+### Requirement 28: Progressive Lineman Contact
+
+**User Story:** As a Farmer, I want to see who the lineman is and reach him only when I need to, so that cards stay simple and the phone number is one tap away.
+
+#### Acceptance Criteria
+
+1. THE Feeder_Card SHALL show the Lineman name and a Contact Lineman button.
+2. WHEN the Farmer activates the Contact Lineman button, THE Farmer_App SHALL open the Contact_Sheet for that Feeder.
+3. THE Contact_Sheet SHALL show the Lineman name and the Lineman phone number.
+4. THE Contact_Sheet SHALL provide a Copy Number button and a Call Lineman button.
+5. WHEN the Farmer activates Copy Number and the clipboard is available, THE Farmer_App SHALL copy the Lineman phone number to the clipboard and SHALL display the text "Copied" for at least 2 seconds.
+6. IF the clipboard is unavailable or the copy fails, THEN THE Farmer_App SHALL display the phone number as selectable text and SHALL display a message asking the Farmer to copy it manually.
+7. THE Call Lineman button SHALL open a tel: link with the Lineman phone number.
+8. WHEN the Farmer presses the Escape key, taps outside the Contact_Sheet, or activates a close button, THE Farmer_App SHALL close the Contact_Sheet and return focus to the Contact Lineman button.
+9. WHILE the Contact_Sheet is open, THE Farmer_App SHALL keep keyboard focus inside the Contact_Sheet.
+10. THE Contact Lineman button, Copy Number button, Call Lineman button, and close button SHALL each have a touch target of at least 48 by 48 CSS pixels.
+11. THE Farmer_App SHALL take the Contact_Sheet text, including "Copied", from the Translation_Layer.
+
+### Requirement 29: Farmer Field Issue Reporting
+
+**User Story:** As a Farmer who sees a problem on the line, I want to report it with a photo or video, so that the operator can understand the fault and fix it faster.
+
+#### Acceptance Criteria
+
+1. WHILE the Feeder_Status of a Feeder is FAULT, whether the Fault is Known or Unknown, THE Farmer_App SHALL display a prominent Report field issue button on the Feeder_Card and in the Detail_Stage of that Feeder.
+2. WHEN the Farmer activates Report field issue, THE Farmer_App SHALL open the Report_Drawer for that Feeder.
+3. THE Report_Drawer SHALL provide a required choice of one Issue_Tag from Fallen Pole, Tree Touching Line, Sparking Transformer, Broken Wire/Jumper, and Other.
+4. THE Report_Drawer SHALL provide a location details and notes field accepting at most 500 characters.
+5. THE Report_Drawer SHALL provide a file input of type file with accept="image/*,video/*" for one Media_Attachment.
+6. WHEN the Farmer chooses a Media_Attachment that is within the size limit, THE Report_Drawer SHALL show an instant local preview created with URL.createObjectURL, as an image for image files and as a video player for video files.
+7. IF the Media_Attachment is larger than 25 MB, THEN THE Report_Drawer SHALL reject the file, SHALL display a message stating the 25 MB limit, and SHALL keep the form content already entered.
+8. IF the Media_Attachment is neither an image nor a video, THEN THE Report_Drawer SHALL reject the file and SHALL display a message stating that only photos and videos are accepted.
+9. THE Report_Drawer SHALL provide a Call Lineman button that opens the tel: link for the Lineman phone number of that Feeder.
+10. WHEN the Farmer closes the Report_Drawer, replaces the Media_Attachment, or submits the report, THE Farmer_App SHALL revoke every object URL created for the preview with URL.revokeObjectURL.
+11. IF the Farmer submits without an Issue_Tag, THEN THE Report_Drawer SHALL display a validation message and SHALL NOT save the Field_Report.
+12. WHEN the Farmer submits a valid Field_Report, THE Farmer_App SHALL save it per Requirement 30, close the Report_Drawer, and display a confirmation message.
+13. THE Report_Drawer SHALL state that reports are saved on this device only and are not shared with other devices.
+14. IF the Feeder_Status of the Feeder changes from FAULT while the Report_Drawer is open, THEN THE Farmer_App SHALL keep the Report_Drawer open and SHALL allow the Farmer to submit the Field_Report.
+15. THE Report_Drawer SHALL give every control a touch target of at least 48 by 48 CSS pixels and SHALL take all of its text from the Translation_Layer.
+
+### Requirement 30: Device-Local Report Storage
+
+**User Story:** As a Farmer, I want my report and its photo to be kept after I reload, so that I do not lose the evidence.
+
+#### Acceptance Criteria
+
+1. WHEN a valid Field_Report is submitted, THE Farmer_App SHALL store the Field_Report metadata and the Media_Attachment Blob in the Report_Store.
+2. THE Field_Report metadata SHALL contain a report identifier, the Feeder identifier, the Issue_Tag, the notes, the submission timestamp, and the media type and size when a Media_Attachment exists.
+3. THE Farmer_App SHALL NOT send any Field_Report or Media_Attachment to a cloud service or any server.
+4. WHEN the Farmer_App starts, THE Farmer_App SHALL load the stored Field_Reports from the Report_Store.
+5. WHEN a Field_Report is stored in one browser tab, THE Farmer_App and the Operator_Panel SHALL show it in other open tabs of the same browser profile within 2 seconds.
+6. IF the Report_Store is unavailable or the write fails, THEN THE Farmer_App SHALL keep the Report_Drawer open with the entered data and SHALL display a message stating that the report could not be saved on this device.
+7. IF the Report_Store reaches the browser storage quota, THEN THE Farmer_App SHALL display a message stating that device storage is full and SHALL keep the Report_Drawer open.
+8. IF a stored Field_Report is malformed, THEN THE Farmer_App SHALL skip that Field_Report and SHALL display the valid Field_Reports.
+9. FOR ALL valid Field_Report metadata, serializing then parsing SHALL produce equal metadata (round-trip property).
+10. WHEN the Substation_Operator activates the reset control per Requirement 14, THE AgroGrid SHALL delete all Field_Reports from the Report_Store after confirmation.
+11. WHEN a displayed stored Media_Attachment is no longer shown, THE Farmer_App SHALL revoke the object URL created for it.
+
+### Requirement 31: Field Reports in Detail View and Operator Panel
+
+**User Story:** As a Farmer or Substation_Operator, I want to see submitted reports with their photos, so that I can judge what is wrong with the line.
+
+#### Acceptance Criteria
+
+1. THE Detail_Stage of a Feeder SHALL list the Field_Reports for that Feeder, newest first.
+2. THE Field_Report entry SHALL show the Issue_Tag, the notes, the submission time formatted by the Format_Time_Helper with the date, and the Media_Attachment inline as an image or a video player.
+3. WHILE a Feeder has no Field_Report, THE Detail_Stage SHALL display a message stating that no field reports exist for that Feeder.
+4. WHILE the Operator_Panel is unlocked, THE Operator_Panel SHALL list the Field_Reports of every Feeder, newest first, with the Feeder name, Issue_Tag, notes, timestamp, and inline Media_Attachment.
+5. THE Operator_Panel SHALL state that Field_Reports are visible only on the device that submitted them.
+6. WHEN a Fault on a Feeder is resolved, THE AgroGrid SHALL keep the Field_Reports of that Feeder in the Report_Store and SHALL mark them as belonging to a resolved Fault.
+7. IF a Media_Attachment cannot be decoded for display, THEN THE AgroGrid SHALL display the Field_Report without the media and SHALL display a message stating that the media cannot be shown.
+8. THE Farmer_App SHALL give each inline image a text alternative that names the Issue_Tag and the Feeder.
+
+### Requirement 32: Operator Upgrade of Unknown Fault to Known
+
+**User Story:** As a Substation_Operator, I want to turn an unknown fault into a known one after reading a field report, so that farmers see the cause and the expected restore time.
+
+#### Acceptance Criteria
+
+1. WHILE the Operator_Panel is unlocked and a Feeder has an unresolved Unknown_Fault, THE Operator_Panel SHALL provide a Mark as Known action for that Fault, including on each Field_Report of that Feeder.
+2. WHEN the Substation_Operator activates Mark as Known, THE Operator_Panel SHALL request a reason and an ETA.
+3. IF the reason is empty or the ETA is missing, THEN THE Operator_Panel SHALL reject the upgrade and display a validation message, using the same validation as Known_Fault logging in Requirement 12.
+4. WHEN the Substation_Operator submits a valid reason and ETA, THE AgroGrid SHALL change the Fault category from Unknown to Known in one action.
+5. WHEN a Fault is upgraded to Known, THE AgroGrid SHALL keep the Fault lost minutes, Compensation_Window, and Feeder_Status unchanged.
+6. WHEN a Fault is upgraded to Known, THE AgroGrid SHALL raise an Alert_Event of type FAULT for the affected Feeder if the Feeder has an Alert_Subscription.
+7. WHEN a Fault is upgraded to Known and the ETA changes the Projected_Start_Time of another Feeder, THE AgroGrid SHALL raise an Alert_Event of type SCHEDULE_CHANGE for each subscribed Feeder whose Projected_Start_Time changed.
+8. WHEN a Fault is upgraded to Known, THE Farmer_App SHALL show the reason and ETA on the Fault and Lineman card within 1 second.
+9. WHEN the Substation_Operator upgrades a Fault, THE Operator_Panel SHALL record the upgrade in the operator action log with a timestamp, the Feeder, and the action type.
+10. IF the Fault is already Known or resolved, THEN THE Operator_Panel SHALL NOT offer the Mark as Known action.
+11. FOR ALL Faults, upgrading an Unknown_Fault to a Known_Fault twice with the same reason and ETA SHALL produce the same state as upgrading once (idempotence property).

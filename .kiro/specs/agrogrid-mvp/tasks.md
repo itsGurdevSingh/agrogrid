@@ -373,8 +373,398 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
 - [x] 15. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [x] 16. Translation keys and time formatting (Requirements 20, 22)
+  - [x] 16.1 Append translation keys for Requirements 18-32
+    - Append (do not reorder or remove) English and Punjabi values to `src/lib/translate.ts` for: navigation entries, Settings labels, Make-up power, "Cause known" / "Cause not known yet", "h" / "min", AM / PM markers, map control labels, attribution, search, Locate Me, Simulate field pin, Contact_Sheet text including "Copied", Report_Drawer text, Issue_Tag names, the 25 MB and photos-only messages, storage messages, operator report and Mark as Known text
+    - Later tasks may append further keys the same way
+    - _Requirements: 15.3, 15.4, 20.1, 20.3, 20.4, 20.8, 22.6, 28.11, 29.15_
+
+  - [x] 16.2 Implement `src/lib/format-time.ts`
+    - Implement `formatTime`, `formatDateTime`, and `formatDuration` as pure functions that use the supplied `tzOffsetMin` and never read the host clock or zone
+    - 12-hour output maps hour 0 to 12 AM and hour 12 to 12 PM; Punjabi output uses Gurmukhi numerals (U+0A66-U+0A6F) and AM/PM strings from the Translation_Layer
+    - _Requirements: 20.3, 22.1, 22.4, 22.5, 22.6, 22.7_
+
+  - [ ]* 16.3 Write unit tests for `formatTime`
+    - Cover 00:00, 12:00, 12:59, 13:00, and 23:59 in each Time_Format and each language, plus `formatDuration`
+    - _Requirements: 17.6_
+
+  - [ ]* 16.4 Write property test for 12-hour and 24-hour agreement
+    - **Property 38: 12-hour and 24-hour time output denote the same minute of day**
+    - **Validates: Requirements 22.4, 22.5, 22.10, 17.6**
+
+  - [ ]* 16.5 Write property test for language-specific digits and markers
+    - **Property 39: Time formatting uses the digits and markers of the selected language**
+    - **Validates: Requirements 22.6, 22.7**
+
+  - [ ]* 16.6 Write property test for `formatTime` determinism
+    - **Property 40: formatTime determinism**
+    - **Validates: Requirements 22.9**
+
+- [x] 17. Preferences and place-search pure modules (Requirements 21, 25)
+  - [x] 17.1 Implement `src/lib/preferences.ts`
+    - Implement `Preferences`, `DEFAULT_PREFERENCES` (`12h`, `en`, `night`), `sanitizePreferences` (per-field fallback, never throws), `serializePreferences`, and `parsePreferences`
+    - _Requirements: 21.6, 21.7, 21.11, 21.12_
+
+  - [ ]* 17.2 Write property test for preferences sanitization
+    - **Property 36: Preferences sanitization keeps valid fields and defaults the rest**
+    - **Validates: Requirements 21.6, 21.7, 21.11**
+
+  - [ ]* 17.3 Write property test for preferences round trip
+    - **Property 37: Preferences round trip**
+    - **Validates: Requirements 21.12, 17.7**
+
+  - [x] 17.4 Implement `src/lib/place-search.ts`
+    - Implement `normalizeQuery`, `cacheKey`, `buildNominatimUrl` (format=json, URL-encoded `q`, limit clamped to 1..5), and `nextAllowedTime`
+    - _Requirements: 25.6, 25.7, 25.8, 25.9_
+
+  - [ ]* 17.5 Write property test for the cache key
+    - **Property 41: Place-search cache key is a stable normalization**
+    - **Validates: Requirements 25.9, 17.7**
+
+  - [ ]* 17.6 Write property test for request throttling
+    - **Property 43: Place-search request throttling**
+    - **Validates: Requirements 25.7, 25.8**
+
+  - [ ]* 17.7 Write unit tests for place-search helpers
+    - Cover URL encoding, limit clamping, and blank-text normalization
+    - _Requirements: 17.8, 25.6, 25.13_
+
+- [x] 18. Media, reports, summary, and fault-upgrade pure modules (Requirements 19, 29-32)
+  - [x] 18.1 Implement `src/lib/media.ts`
+    - Implement `MAX_MEDIA_BYTES` (25 MB) and `validateMedia` returning `too-large` or `wrong-type` reasons, with size checked first
+    - _Requirements: 29.7, 29.8_
+
+  - [ ]* 18.2 Write property test for media validation
+    - **Property 45: Media validation rejects oversized or wrong-type files**
+    - **Validates: Requirements 29.7, 29.8**
+
+  - [x] 18.3 Implement `src/lib/reports.ts`
+    - Implement `IssueTag`, `FieldReportMeta`, `validateReportDraft` (tag required, notes at most 500 characters), `sanitizeReports`, `reportsForFeeder`, `reportsNewestFirst`, `serializeReportMeta`, and `parseReportMeta`
+    - _Requirements: 29.3, 29.4, 29.11, 30.2, 30.8, 30.9, 31.1_
+
+  - [ ]* 18.4 Write property test for report metadata round trip
+    - **Property 46: Field_Report metadata round trip**
+    - **Validates: Requirements 30.9, 17.7**
+
+  - [ ]* 18.5 Write property test for stored report sanitization
+    - **Property 47: Stored report sanitization discards only malformed or orphaned entries**
+    - **Validates: Requirements 30.8**
+
+  - [ ]* 18.6 Write property test for report ordering and filtering
+    - **Property 48: Report ordering and per-feeder filtering**
+    - **Validates: Requirements 31.1, 31.4**
+
+  - [x] 18.7 Implement `src/lib/summary.ts`
+    - Implement `summarize` returning running count (ACTIVE or COMPENSATION), fault count, pending or running make-up window count, and the next Feeder with its start time
+    - _Requirements: 19.3, 19.4, 19.5, 19.6_
+
+  - [ ]* 18.8 Write unit tests for `summarize`
+    - Use fixtures with one Feeder of each status
+    - _Requirements: 19.3, 19.4, 19.5, 19.6, 17.8_
+
+  - [x] 18.9 Implement `src/lib/fault-upgrade.ts`
+    - Implement `canUpgrade` (UNKNOWN and unresolved) and `upgradeFault` (reuses the Known-fault reason and ETA validation, preserves all other fields, never mutates input)
+    - _Requirements: 32.1, 32.3, 32.4, 32.5, 32.10, 32.11_
+
+  - [ ]* 18.10 Write property test for the upgrade predicate
+    - **Property 49: Fault upgrade predicate matches category and resolution state**
+    - **Validates: Requirements 32.1, 32.10**
+
+  - [ ]* 18.11 Write property test for incomplete upgrade input
+    - **Property 50: Fault upgrade rejects incomplete input**
+    - **Validates: Requirements 32.3**
+
+  - [ ]* 18.12 Write property test for field preservation
+    - **Property 51: Fault upgrade preserves unrelated fields**
+    - **Validates: Requirements 32.4, 32.5**
+
+  - [ ]* 18.13 Write property test for upgrade idempotence
+    - **Property 52: Fault upgrade is idempotent**
+    - **Validates: Requirements 32.11**
+
+- [x] 19. Geo, search, and attribution extensions (Requirements 24-26)
+  - [x] 19.1 Add `identifyFeeder` to `src/lib/geo.ts`
+    - Return `inside` when a boundary contains the point, otherwise `nearest` with distance in meters, reusing `findFeederContainingPoint` and `nearestFeederByLine`
+    - _Requirements: 26.3, 26.4_
+
+  - [ ]* 19.2 Write property test for point classification
+    - **Property 53: Point classification matches containment or nearest line**
+    - **Validates: Requirements 26.3, 26.4**
+
+  - [x] 19.3 Add `searchItems` and `SearchHit` to `src/lib/search.ts`
+    - Match Feeder names, Landmark names, and Transformer_IDs in both languages, ignoring case, and return coordinates where available
+    - Keep `searchFeeders` unchanged
+    - _Requirements: 25.2, 25.3, 17.8_
+
+  - [ ]* 19.4 Write unit tests for `searchItems` and `identifyFeeder`
+    - Cover both languages, case mixing, landmark coordinates, inside, outside, and nearest results
+    - _Requirements: 17.8, 25.2, 26.3, 26.4_
+
+  - [x] 19.5 Implement `src/lib/attribution.ts`
+    - Implement the pure `attributionReducer(state, event)` with events `appear`, `timeout`, `interact`, and `infoPressed`
+    - _Requirements: 24.4, 24.5, 24.6, 24.7_
+
+  - [ ]* 19.6 Write unit tests for `attributionReducer`
+    - Cover appear, timeout, first interaction, and re-reveal then collapse
+    - _Requirements: 24.4, 24.5, 24.6, 24.7_
+
+- [x] 20. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 21. Preferences store, themes, and Settings page (Requirements 15, 16, 21, 23)
+  - [x] 21.1 Implement `src/store/preferencesStore.ts`
+    - Follow the `persistedStore` pattern: validated read of `agrogrid.preferences.v1`, write within 1 second, `storage` listener for cross-tab sync
+    - Expose `usePreferences()` and `setPreference(key, value)`
+    - Make `languageStore` and `useLanguage` thin selectors over it, reading the old `agrogrid.language` key once as a migration source
+    - _Requirements: 15.5, 15.6, 21.6, 21.7, 21.8, 21.9, 21.10, 21.11, 21.13_
+
+  - [x] 21.2 Define theme palettes in `globals.css`
+    - Add CSS variables under `:root[data-theme="night"]` and `:root[data-theme="day"]` and map Tailwind colors to them (for example `bg-surface`, `text-fg`, `border-border`)
+    - Meet contrast of at least 7:1 for body text and 4.5:1 for large text and component boundaries in both themes, and keep a distinct color per status
+    - _Requirements: 16.1, 16.2, 16.3, 23.1, 23.2, 23.3, 23.4, 23.5_
+
+  - [x] 21.3 Apply the theme before first paint
+    - In `layout.tsx`, add `suppressHydrationWarning` and an inline `<head>` script that reads `agrogrid.preferences.v1`, validates the values, and sets `data-theme` and `lang` on `<html>`, defaulting to night
+    - Add a small client component in `Providers.tsx` that updates both attributes when preferences change
+    - _Requirements: 21.8, 23.6_
+
+  - [x] 21.4 Add the `useFormatTime` hook
+    - Create `src/hooks/useFormatTime.ts` binding `formatTime`, `formatDateTime`, and `formatDuration` to the current preferences and the village time zone offset
+    - _Requirements: 22.2, 22.8_
+
+  - [x] 21.5 Build the Settings page at `/settings`
+    - Create `src/app/settings/page.tsx` and a client `SettingsScreen` with Time_Format, Language, and Theme controls (touch targets of at least 48x48, labels from the Translation_Layer) and no Demo_Clock control
+    - _Requirements: 15.1, 21.1, 21.2, 21.3, 21.4, 21.5, 21.14_
+
+  - [ ]* 21.6 Write unit tests for preferences, theme, and Settings
+    - Cover defaults, per-field fallback, cross-tab update through a mocked storage event, the pre-paint script setting `data-theme`, and Settings control changes
+    - _Requirements: 21.6, 21.7, 21.8, 21.9, 21.11, 21.13, 23.6_
+
+- [x] 22. Migrate every displayed time to `formatTime` (Requirements 15, 22)
+  - [x] 22.1 Migrate feeder components
+    - Update `FeederCard.tsx`, `FaultLinemanCard.tsx`, and `map/FeederPopupBody.tsx` to render times through `useFormatTime`
+    - _Requirements: 15.8, 22.2, 22.8_
+
+  - [x] 22.2 Migrate farmer screens
+    - Update `FeedersBoard.tsx`, `MyFeedersScreen.tsx`, and `FairnessScreen.tsx` (block times, projected starts, compensation windows)
+    - _Requirements: 15.8, 22.2, 22.8_
+
+  - [x] 22.3 Migrate notification UI
+    - Update `NotificationDrawer.tsx` and `ToastHost.tsx` so Alert_Event timestamps and fault ETAs use the helper
+    - _Requirements: 22.2, 22.8_
+
+  - [x] 22.4 Migrate operator components
+    - Update `ActionLog.tsx`, `FaultForm.tsx`, `ClockControl.tsx`, `RotateShift.tsx`, and `PowerControls.tsx`; operator text stays English-only
+    - _Requirements: 15.10, 22.3_
+
+  - [ ]* 22.5 Write unit tests for time rendering
+    - Render a feeder card and the action log under 12-hour and 24-hour preferences and assert the output changes without reload
+    - _Requirements: 22.2, 22.3, 22.8_
+
+- [x] 23. SVG icons, app shell, and summary tiles (Requirements 16, 18, 19, 20)
+  - [x] 23.1 Create the inline SVG icon set
+    - Create `src/components/icons/` with one component per icon: feeder, tubewell, transformer, power line, lineman, bell, make-up power, fault, map pin, location, settings, and the four statuses
+    - Each takes `title?: string`, rendering `role="img"` with `<title>` when given and `aria-hidden="true"` otherwise; no external icon font or image
+    - _Requirements: 20.5, 20.6, 20.7_
+
+  - [x] 23.2 Apply icons to status and bell components
+    - Update `StatusBadge.tsx` and `BellToggle.tsx` to use the new icons, keeping label plus icon plus color and the 48x48 target
+    - _Requirements: 5.8, 16.5, 16.6, 20.6, 23.5_
+
+  - [x] 23.3 Build the app shell
+    - Create `src/components/shell/AppShell.tsx`, `NavRail.tsx`, and `BottomBar.tsx` with entries for Dashboard, All Feeders, My Feeders, Fair Schedule, and Settings, `aria-current="page"`, labels, and 48x48 targets
+    - Render the shell from `layout.tsx` for every route except `/operator`, add bottom padding equal to bar height plus safe-area inset, remove `LanguageToggle` and `MainNav` from `AppHeader`, keep the bell, and add a separate Operator link outside the five entries
+    - _Requirements: 15.1, 18.1, 18.2, 18.3, 18.4, 18.5, 18.6, 18.7, 18.8_
+
+  - [x] 23.4 Build Summary tiles
+    - Create `src/components/dashboard/SummaryTile.tsx` and `SummaryRow.tsx` using `summarize` for running now, next turn, faults, and make-up power windows, using `useNow`
+    - _Requirements: 19.2, 19.3, 19.4, 19.5, 19.6_
+
+  - [ ]* 23.5 Write unit tests for icons and shell
+    - Snapshot each icon with and without a title, and assert the five nav entries, active highlight, `aria-current`, and the separate Operator link
+    - _Requirements: 18.3, 18.4, 18.7, 20.7_
+
+- [x] 24. Contact_Sheet and compact Feeder cards (Requirements 9, 19, 28)
+  - [x] 24.1 Build `ContactSheet`
+    - Create `src/components/ContactSheet.tsx`: modal dialog in a portal with a focus trap, closing on Escape, backdrop tap, or close button and restoring focus to the trigger
+    - Show name and number, a Copy Number button (shows "Copied" for at least 2 seconds, or selectable text with a manual-copy message on failure), and a Call Lineman `tel:` link built with `telHref`
+    - _Requirements: 9.6, 9.7, 28.2, 28.3, 28.4, 28.5, 28.6, 28.7, 28.8, 28.9, 28.10, 28.11_
+
+  - [ ]* 24.2 Write unit tests for the Contact_Sheet
+    - Cover the focus trap, all three close paths returning focus, and the clipboard success and fallback paths
+    - _Requirements: 28.5, 28.6, 28.8, 28.9_
+
+  - [x] 24.3 Redesign `FeederCard` and `FaultLinemanCard`
+    - Update `FeederCard.tsx` to the compact layout with a fixed order (status label and icon, queue turn, countdown, make-up power), the Lineman name, Bell toggle, and a Contact Lineman button that opens the `ContactSheet`
+    - Remove the phone number from both cards, show the Make-up power label, and use "Cause known" / "Cause not known yet"
+    - _Requirements: 9.5, 9.8, 9.9, 19.7, 19.8, 19.12, 20.1, 20.4, 28.1_
+
+- [x] 25. Dashboard and plain wording (Requirements 19, 20)
+  - [x] 25.1 Build `DetailStage`
+    - Create `src/components/dashboard/DetailStage.tsx` showing the all-feeder map when nothing is selected, and for a selected Feeder the map, its Fault and Lineman card when a fault exists, and a slot for field reports
+    - Load the map through the existing client wrapper; map-focus wiring is completed in task 29.2
+    - _Requirements: 19.9, 19.10_
+
+  - [x] 25.2 Build the Dashboard at `/`
+    - Rewrite `src/app/page.tsx` with a 12-column grid reflowing to one column below 640px, the `SummaryRow`, Feeder cards in Queue_Order, and the `DetailStage`, with selection kept in component state
+    - Update within 1 second of store changes and keep no horizontal scroll at 360px
+    - _Requirements: 16.7, 19.1, 19.2, 19.7, 19.9, 19.10, 19.11_
+
+  - [ ]* 25.3 Write unit tests for the Dashboard
+    - Cover tile counts from fixtures, selection and deselection in the detail stage, and the 12-column class names
+    - _Requirements: 19.2, 19.7, 19.9, 19.10_
+
+  - [x] 25.4 Plain-wording sweep on farmer screens
+    - Update `FeedersBoard.tsx`, `MyFeedersScreen.tsx`, `FairnessScreen.tsx`, `NotificationDrawer.tsx`, and `ToastHost.tsx` so no raw Feeder id, raw Transformer_ID (outside search), ISO date, or epoch value is shown, durations use `formatDuration`, and compensation reads "Make-up power"
+    - _Requirements: 20.1, 20.2, 20.3, 20.4, 20.8_
+
+- [x] 26. Map chrome and attribution (Requirements 16, 23, 24)
+  - [x] 26.1 Refactor `MapClient` for custom chrome
+    - Set `zoomControl: false` and `attributionControl: false`, expose a `MapHandle` (`zoomIn`, `zoomOut`, `flyTo`, `fitBounds`) from `SafeMapContainer`, extend `MapProps` in `types.ts` with `selectedFeederId`, `highlightedFeederId`, `youPosition`, `simulatePinArmed`, and `onZoomToFeeder`, and add the night tile CSS filter and theme-aware line and zone strokes
+    - _Requirements: 16.9, 23.7, 24.1_
+
+  - [x] 26.2 Build map overlay components
+    - Create `MapControls.tsx` (zoom in, zoom out, Locate Me; 48x48 targets and translated labels), `AttributionCredit.tsx` (text "© OpenStreetMap" linking to https://www.openstreetmap.org/copyright in a new context, 4.5:1 contrast), and `InfoButton.tsx` driven by `attributionReducer` with a 5-second timer
+    - _Requirements: 24.2, 24.3, 24.4, 24.5, 24.7, 24.8, 24.9, 24.10_
+
+  - [x] 26.3 Wire overlays into the map
+    - Render the overlays over `MapClient`, send the first pan, zoom, or tap as an `interact` event, and keep the credit and Info_Button when tiles fail and the list fallback shows
+    - _Requirements: 3.8, 16.10, 24.6, 24.8, 24.11_
+
+  - [ ]* 26.4 Write unit tests for map chrome
+    - Use fake timers for collapse at 5 seconds, collapse on first interaction, and re-reveal; assert the default Leaflet controls are absent and control targets are at least 48x48
+    - _Requirements: 24.1, 24.2, 24.3, 24.5, 24.6, 24.7_
+
+- [x] 27. Map search and Place_Search service (Requirement 25)
+  - [x] 27.1 Implement `src/services/nominatim.ts`
+    - Create `createNominatimClient({ fetch, now, sleep, timeoutMs })` with an in-memory cache keyed by `cacheKey`, delay to honour 1 request per second, a 10-second timeout, and outcomes `results`, `empty`, `unavailable`, and `ignored`; it never rejects
+    - _Requirements: 25.4, 25.6, 25.7, 25.8, 25.9, 25.11, 25.12, 25.13_
+
+  - [ ]* 27.2 Write property test for blank submissions
+    - **Property 44: Blank search text never triggers a request**
+    - **Validates: Requirements 25.13**
+
+  - [ ]* 27.3 Write property test for cache hits
+    - **Property 42: Repeated submission of a cache-equivalent query never re-fetches**
+    - **Validates: Requirements 25.9**
+
+  - [ ]* 27.4 Write unit tests for the Nominatim client
+    - Cover the request URL, the delay when submitted within 1 second, timeout, network error, non-2xx, and empty results
+    - _Requirements: 25.6, 25.8, 25.11, 25.12_
+
+  - [x] 27.5 Build `MapSearch`
+    - Create `src/components/map/MapSearch.tsx` with a search bar overlay, Local_Search results updated within 200 ms of each keystroke through `searchItems`, and an explicit submit (Enter or button) that calls the Nominatim client, with in-progress, no-result, and unavailable messages
+    - Typing never calls the client
+    - _Requirements: 25.1, 25.2, 25.4, 25.5, 25.8, 25.10, 25.11, 25.12_
+
+  - [x] 27.6 Wire search into the map
+    - Add `MapSearch` to the map overlay; selecting a local match flies to it and sets the highlighted Feeder; selecting a place result flies to it
+    - _Requirements: 25.3, 25.10_
+
+- [x] 28. Locate Me and simulated field pin (Requirement 26)
+  - [x] 28.1 Build `useLocate` and `YouMarker`
+    - Create `src/hooks/useLocate.ts` returning `position`, `denied`, or `unavailable` and never throwing, and `src/components/map/YouMarker.tsx` as a `divIcon` labelled "You" with a pulse that becomes a static ring under `prefers-reduced-motion`
+    - _Requirements: 26.1, 26.2, 26.5, 26.7_
+
+  - [x] 28.2 Wire Locate Me and Simulate field pin
+    - On a position, replace any existing You_Marker, fly to it, call `identifyFeeder`, and show the Feeder name, status, queue position, a "nearest" statement when outside every zone, plus Pin to My Feeders and Bell actions
+    - On denial or unavailability, show the message and a Simulate field pin button that arms the next map tap to place a Simulated_Pin
+    - Keep the position in component state only, never in localStorage, IndexedDB, or a request
+    - _Requirements: 4.3, 4.4, 4.5, 26.2, 26.3, 26.4, 26.5, 26.6, 26.8, 26.9, 26.10_
+
+  - [ ]* 28.3 Write unit tests for Locate Me
+    - Cover denied and unavailable branches, marker replacement, simulated pin placement, the reduced-motion ring, and that nothing is written to storage
+    - _Requirements: 26.5, 26.6, 26.7, 26.9, 26.10_
+
+- [x] 29. Feeder zone interaction (Requirements 4, 5, 27)
+  - [x] 29.1 Zone labels, highlight, and status on the map
+    - In `MapClient.tsx`, render a name label on each Feeder_Zone, highlight on hover or press and for `highlightedFeederId`, and show status by label and icon in addition to color
+    - _Requirements: 27.1, 27.2, 27.9_
+
+  - [x] 29.2 Zoom-to-feeder, one-tap pin, and bell
+    - Update `FeederPopupBody.tsx` and `FeederCard.tsx` with a zoom-to-feeder button (fits the zone bounds), a one-tap Pin to My Feeders action with no confirmation step and a pinned state with label and icon, and the Bell toggle, all 48x48
+    - Update `DetailStage.tsx` to pass `selectedFeederId` and centre the map on the selected zone, and update the pin flow in `FeedersBoard.tsx`, `MyFeedersScreen.tsx`, and `PinTools.tsx` to match
+    - _Requirements: 4.2, 4.13, 5.1, 19.9, 27.3, 27.4, 27.5, 27.6, 27.7, 27.8_
+
+  - [ ]* 29.3 Write unit tests for zone interaction
+    - Cover the highlight, fit-bounds call, one-tap pin adding to the Watchlist, the duplicate message, and the pinned state
+    - _Requirements: 4.13, 27.2, 27.4, 27.6, 27.7_
+
+- [x] 30. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [x] 31. Field reports: storage, drawer, and detail view (Requirements 29, 30, 31)
+  - [x] 31.1 Implement `src/services/report-repository.ts`
+    - Wrap IndexedDB database `agrogrid-reports`, store `reports` keyed by `id` with index `byFeeder`, exposing `add`, `list`, `markFeederResolved`, `clear`, and `subscribe`
+    - `add` rejects with `'quota'` or `'unavailable'`, `list` uses `sanitizeReports`, and every write or clear posts on `BroadcastChannel('agrogrid-reports')`, falling back to the `agrogrid.reports.ping` localStorage key
+    - _Requirements: 30.1, 30.2, 30.3, 30.4, 30.5, 30.6, 30.7, 30.8_
+
+  - [ ]* 31.2 Write unit tests for the repository
+    - Use `fake-indexeddb` for add, list, mark resolved, and clear, a mocked `BroadcastChannel` and the storage-ping fallback for cross-tab notification, and quota and unavailable rejection
+    - _Requirements: 30.5, 30.6, 30.7, 30.8_
+
+  - [x] 31.3 Add `useReports` and `usePreviewUrl` hooks
+    - `useReports` loads on start and reloads on repository change; `usePreviewUrl(file)` creates an object URL and revokes it on file replacement, close, submit, and unmount
+    - _Requirements: 29.6, 29.10, 30.4, 30.5, 30.11_
+
+  - [x] 31.4 Build `ReportDrawer`
+    - Create `src/components/reports/ReportDrawer.tsx` with a required Issue_Tag, notes limited to 500 characters, a file input `accept="image/*,video/*"` with image or video preview, rejection messages for over 25 MB and wrong type that keep the other form data, a Call Lineman `tel:` link, and a note that reports stay on this device
+    - On submit, save through the repository, close, and confirm; on a failed save keep the drawer open with the error; keep it open if the Feeder leaves FAULT
+    - _Requirements: 29.2, 29.3, 29.4, 29.5, 29.6, 29.7, 29.8, 29.9, 29.10, 29.11, 29.12, 29.13, 29.14, 29.15, 30.6, 30.7_
+
+  - [ ]* 31.5 Write unit tests for the drawer
+    - Cover missing-tag validation, the 500-character limit, rejection keeping form content, preview revoke counts on close, replace, and submit, the Call Lineman link, and staying open when a fault clears
+    - _Requirements: 29.4, 29.7, 29.8, 29.10, 29.11, 29.14_
+
+  - [x] 31.6 Build `ReportList`
+    - Create `src/components/reports/ReportList.tsx` listing reports newest first with tag, notes, date and time through `formatDateTime`, and inline image (alt text naming the tag and Feeder) or video, creating object URLs for stored blobs and revoking them on unmount or removal
+    - On decode failure show a "media cannot be shown" message, and show an empty message when there are none
+    - _Requirements: 30.11, 31.1, 31.2, 31.3, 31.7, 31.8_
+
+  - [x] 31.7 Add the Report field issue button to cards
+    - Update `FeederCard.tsx` to show a prominent Report field issue button, 48x48, while the Feeder is in FAULT (Known or Unknown), opening the `ReportDrawer`
+    - _Requirements: 29.1, 29.2, 29.15_
+
+  - [x] 31.8 Show reports in the detail view
+    - Update `DetailStage.tsx` to list the selected Feeder's reports with `ReportList` and offer the Report field issue button while the Feeder is in FAULT
+    - _Requirements: 29.1, 31.1, 31.2, 31.3_
+
+  - [ ]* 31.9 Write unit tests for `ReportList`
+    - Cover newest-first order, empty message, image alt text, decode failure message, and object URL revocation
+    - _Requirements: 30.11, 31.1, 31.3, 31.7, 31.8_
+
+- [x] 32. Operator report review and Unknown-to-Known upgrade (Requirements 14, 30, 31, 32)
+  - [x] 32.1 Add `upgradeFaultToKnown` to the substation store
+    - In `substationStore.ts`, call `upgradeFault`, replace the fault, append an operator log entry `FAULT_UPGRADED_TO_KNOWN`, and pass old and new derived state through the transition diff so FAULT and SCHEDULE_CHANGE alerts reach subscribed Feeders only
+    - Leave lost minutes, compensation, and status unchanged
+    - _Requirements: 32.3, 32.4, 32.5, 32.6, 32.7, 32.8, 32.9_
+
+  - [x] 32.2 Build the operator report review
+    - Create `src/components/operator/OperatorReports.tsx` listing reports of every Feeder newest first with Feeder name, tag, notes, timestamp, inline media, and a note that reports are visible only on this device
+    - Add a Mark as Known action (on the Feeder fault and on each report of that Feeder) shown only for an unresolved Unknown fault, opening a reason and ETA form that shows `upgradeFault` validation messages
+    - Compose it into `src/app/operator/page.tsx`
+    - _Requirements: 31.4, 31.5, 32.1, 32.2, 32.3, 32.10_
+
+  - [x] 32.3 Keep reports in step with reset and resolve
+    - In `ResetControl.tsx`, clear the repository after the existing confirmation; in the resolve-fault handler in `FaultForm.tsx`, call `markFeederResolved` so that Feeder's reports are kept and marked resolved
+    - _Requirements: 30.10, 31.6_
+
+  - [ ]* 32.4 Write unit tests for the operator review
+    - Cover Mark as Known hidden for Known and resolved faults, validation of reason and ETA, the operator log entry, alerts limited to subscribed Feeders, reset clearing reports, and resolve keeping them marked
+    - _Requirements: 30.10, 31.6, 32.1, 32.3, 32.9, 32.10_
+
+- [x] 33. Checkpoint - Ensure all tests pass
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [-] 34. Final verification and commit
+  - Run `npx tsc --noEmit`, `npx eslint src`, and `npm run build`, and fix any failure until all three pass
+  - Stage `.kiro/` together with the code changes and commit with a Conventional Commit message in the imperative mood and under 60 characters, for example `feat: add dashboard, settings, map search, reports`
+  - Do not stage `.env*` files
+  - _Requirements: 17.5_
+
 ## Notes
 
+- Tasks 16-34 cover Requirements 18-32; Properties 36-53 each map to exactly one optional sub-task (Properties 42 and 44 sit under task 27)
 - Tasks marked with `*` are optional and can be skipped for faster MVP
 - Each task references specific requirements for traceability
 - Checkpoints ensure incremental validation
@@ -404,7 +794,26 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 14, "tasks": ["14.2", "14.3", "14.4", "14.5"] },
     { "id": 15, "tasks": ["14.6"] },
     { "id": 16, "tasks": ["14.7"] },
-    { "id": 17, "tasks": ["15"] }
+    { "id": 17, "tasks": ["15"] },
+    { "id": 18, "tasks": ["16.1", "17.1", "17.4", "18.1", "18.3", "18.7", "18.9", "19.1", "19.3", "19.5"] },
+    { "id": 19, "tasks": ["16.2", "17.2", "17.3", "17.5", "17.6", "17.7", "18.2", "18.4", "18.5", "18.6", "18.8", "18.10", "18.11", "18.12", "18.13", "19.2", "19.4", "19.6"] },
+    { "id": 20, "tasks": ["16.3", "16.4", "16.5", "16.6"] },
+    { "id": 21, "tasks": ["20"] },
+    { "id": 22, "tasks": ["21.1", "21.2", "23.1", "24.1", "27.1"] },
+    { "id": 23, "tasks": ["21.3", "21.4", "21.5", "23.2", "23.4", "24.2", "26.1", "26.2", "27.2", "27.3", "27.4", "27.5", "28.1"] },
+    { "id": 24, "tasks": ["21.6", "22.1", "22.2", "22.3", "22.4", "23.3", "26.3"] },
+    { "id": 25, "tasks": ["22.5", "23.5", "24.3", "26.4", "27.6"] },
+    { "id": 26, "tasks": ["25.1", "28.2"] },
+    { "id": 27, "tasks": ["25.2", "28.3", "29.1"] },
+    { "id": 28, "tasks": ["25.3", "29.2"] },
+    { "id": 29, "tasks": ["25.4", "29.3"] },
+    { "id": 30, "tasks": ["30"] },
+    { "id": 31, "tasks": ["31.1", "32.1"] },
+    { "id": 32, "tasks": ["31.2", "31.3", "32.3"] },
+    { "id": 33, "tasks": ["31.4", "31.6", "32.2"] },
+    { "id": 34, "tasks": ["31.5", "31.7", "31.8", "31.9", "32.4"] },
+    { "id": 35, "tasks": ["33"] },
+    { "id": 36, "tasks": ["34"] }
   ]
 }
 ```

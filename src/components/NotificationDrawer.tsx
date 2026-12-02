@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAlerts } from "@/hooks/useAlerts";
+import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
 import { sortedReverseChronological } from "@/lib/alerts";
 import {
@@ -22,6 +23,7 @@ import type { NotificationDrawerSlotProps } from "./NotificationBell";
 export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProps) {
   const { alerts, unread } = useAlerts();
   const { lang, t } = useLanguage();
+  const { formatTime } = useFormatTime();
   const [permission, setPermission] = useState<WebNotificationPermission>("unsupported");
 
   // Opening the drawer marks all alerts read (also covers alerts arriving while open).
@@ -83,7 +85,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerSlotProp
         <>
           <ul className="mt-3 flex-1 space-y-2 overflow-y-auto" data-testid="alert-list">
             {sorted.map((alert) => {
-              const { title, body } = alertText(alert, lang);
+              const { title, body } = alertText(alert, lang, undefined, formatTime);
               return (
                 <li
                   key={alert.id}

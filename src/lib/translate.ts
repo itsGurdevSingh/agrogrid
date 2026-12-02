@@ -32,12 +32,12 @@ const STRINGS = {
   // Navigation
   'nav.allFeeders': { en: 'All Feeders', pa: 'ਸਾਰੇ ਫੀਡਰ' },
   'nav.myFeeders': { en: 'My Feeders', pa: 'ਮੇਰੇ ਫੀਡਰ' },
-  'nav.fairness': { en: 'Fair Schedule', pa: 'ਨਿਰਪੱਖ ਸਮਾਂ-ਸਾਰਣੀ' },
+  'nav.fairness': { en: 'Fair turns', pa: 'ਬਰਾਬਰ ਵਾਰੀਆਂ' },
   'nav.label': { en: 'Main navigation', pa: 'ਮੁੱਖ ਮੀਨੂ' },
 
   // Feeder status labels
-  'status.ACTIVE': { en: 'Power ON', pa: 'ਬਿਜਲੀ ਚਾਲੂ' },
-  'status.QUEUED': { en: 'Waiting', pa: 'ਉਡੀਕ ਵਿੱਚ' },
+  'status.ACTIVE': { en: 'Power on now', pa: 'ਬਿਜਲੀ ਹੁਣ ਚਾਲੂ' },
+  'status.QUEUED': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
   'status.FAULT': { en: 'Fault', pa: 'ਖ਼ਰਾਬੀ' },
   'status.COMPENSATION': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
 
@@ -45,35 +45,35 @@ const STRINGS = {
   'block.A': { en: 'Block A (06:00-14:00)', pa: 'ਬਲਾਕ A (06:00-14:00)' },
   'block.B': { en: 'Block B (14:00-22:00)', pa: 'ਬਲਾਕ B (14:00-22:00)' },
   'block.C': { en: 'Block C (22:00-06:00)', pa: 'ਬਲਾਕ C (22:00-06:00)' },
-  'block.IDLE': { en: 'Idle (no supply)', pa: 'ਵਿਹਲਾ (ਬਿਜਲੀ ਨਹੀਂ)' },
+  'block.IDLE': { en: 'Rest day (no power)', pa: 'ਛੁੱਟੀ (ਬਿਜਲੀ ਨਹੀਂ)' },
   'block.short.A': { en: 'Block A', pa: 'ਬਲਾਕ A' },
   'block.short.B': { en: 'Block B', pa: 'ਬਲਾਕ B' },
   'block.short.C': { en: 'Block C', pa: 'ਬਲਾਕ C' },
-  'block.short.IDLE': { en: 'Idle', pa: 'ਵਿਹਲਾ' },
-  'block.kind.day': { en: 'Day supply', pa: 'ਦਿਨ ਦੀ ਬਿਜਲੀ' },
-  'block.kind.night': { en: 'Night supply', pa: 'ਰਾਤ ਦੀ ਬਿਜਲੀ' },
-  'block.kind.idle': { en: 'Idle day', pa: 'ਵਿਹਲਾ ਦਿਨ' },
+  'block.short.IDLE': { en: 'Rest', pa: 'ਛੁੱਟੀ' },
+  'block.kind.day': { en: 'Day power', pa: 'ਦਿਨ ਦੀ ਬਿਜਲੀ' },
+  'block.kind.night': { en: 'Night power', pa: 'ਰਾਤ ਦੀ ਬਿਜਲੀ' },
+  'block.kind.idle': { en: 'No power', pa: 'ਬਿਜਲੀ ਨਹੀਂ' },
 
   // Fault categories and fault card
-  'fault.category.KNOWN': { en: 'Known fault', pa: 'ਜਾਣੀ-ਪਛਾਣੀ ਖ਼ਰਾਬੀ' },
-  'fault.category.UNKNOWN': { en: 'Unknown fault', pa: 'ਅਣਜਾਣ ਖ਼ਰਾਬੀ' },
+  'fault.category.KNOWN': { en: 'Fault: cause known', pa: 'ਖ਼ਰਾਬੀ: ਕਾਰਨ ਪਤਾ ਹੈ' },
+  'fault.category.UNKNOWN': { en: 'Fault: cause not known yet', pa: 'ਖ਼ਰਾਬੀ: ਕਾਰਨ ਅਜੇ ਪਤਾ ਨਹੀਂ' },
   'fault.reason': { en: 'Reason', pa: 'ਕਾਰਨ' },
-  'fault.eta': { en: 'Expected fix time', pa: 'ਠੀਕ ਹੋਣ ਦਾ ਅੰਦਾਜ਼ਾ ਸਮਾਂ' },
+  'fault.eta': { en: 'Back by about', pa: 'ਲਗਭਗ ਠੀਕ ਹੋਵੇਗੀ' },
   'fault.underInvestigation': {
-    en: 'Cause under investigation',
-    pa: 'ਕਾਰਨ ਦੀ ਜਾਂਚ ਚੱਲ ਰਹੀ ਹੈ',
+    en: 'We are checking the cause',
+    pa: 'ਕਾਰਨ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ',
   },
   'fault.compensationWindow': {
     en: 'Make-up power window',
     pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ ਦਾ ਸਮਾਂ',
   },
-  'fault.title': { en: 'Fault on {feeder}', pa: '{feeder} ਵਿੱਚ ਖ਼ਰਾਬੀ' },
+  'fault.title': { en: 'Fault: {feeder}', pa: 'ਖ਼ਰਾਬੀ: {feeder}' },
 
   // Lineman
   'lineman.title': { en: 'Lineman', pa: 'ਲਾਈਨਮੈਨ' },
   'lineman.name': { en: 'Name', pa: 'ਨਾਮ' },
   'lineman.phone': { en: 'Phone', pa: 'ਫ਼ੋਨ' },
-  'lineman.call': { en: 'Call Lineman', pa: 'ਲਾਈਨਮੈਨ ਨੂੰ ਕਾਲ ਕਰੋ' },
+  'lineman.call': { en: 'Call lineman', pa: 'ਲਾਈਨਮੈਨ ਨੂੰ ਕਾਲ ਕਰੋ' },
   'lineman.call.aria': {
     en: 'Call lineman {name} at {phone}',
     pa: 'ਲਾਈਨਮੈਨ {name} ਨੂੰ {phone} ਉੱਤੇ ਕਾਲ ਕਰੋ',
@@ -82,9 +82,9 @@ const STRINGS = {
   'feeder.timer.label': { en: 'Time left', pa: 'ਬਾਕੀ ਸਮਾਂ' },
 
   // Feeder card / lists
-  'feeder.queuePosition': { en: 'Queue position {n}', pa: 'ਕਤਾਰ ਵਿੱਚ ਨੰਬਰ {n}' },
+  'feeder.queuePosition': { en: 'Turn {n}', pa: 'ਵਾਰੀ {n}' },
   'feeder.block': { en: 'Block', pa: 'ਬਲਾਕ' },
-  'feeder.nextStart': { en: 'Next power at', pa: 'ਅਗਲੀ ਬਿਜਲੀ' },
+  'feeder.nextStart': { en: 'Next power', pa: 'ਅਗਲੀ ਬਿਜਲੀ' },
   'feeder.remaining': { en: 'Power left', pa: 'ਬਿਜਲੀ ਬਾਕੀ' },
   'feeder.startsIn': { en: 'Starts in', pa: 'ਸ਼ੁਰੂ ਹੋਣ ਵਿੱਚ' },
   'feeder.compensationRemaining': {
@@ -104,14 +104,18 @@ const STRINGS = {
   // Pages
   'page.allFeeders.title': { en: 'All Feeders', pa: 'ਸਾਰੇ ਫੀਡਰ' },
   'page.allFeeders.subtitle': {
-    en: 'Feeders in order of their next power turn',
-    pa: 'ਫੀਡਰ ਬਿਜਲੀ ਦੀ ਅਗਲੀ ਵਾਰੀ ਦੇ ਕ੍ਰਮ ਅਨੁਸਾਰ',
+    en: 'Who gets power next, soonest first.',
+    pa: 'ਅਗਲੀ ਬਿਜਲੀ ਕਿਸ ਨੂੰ ਮਿਲੇਗੀ, ਜਲਦੀ ਵਾਲੇ ਪਹਿਲਾਂ।',
   },
   'page.myFeeders.title': { en: 'My Feeders', pa: 'ਮੇਰੇ ਫੀਡਰ' },
-  'page.fairness.title': { en: 'Fair Schedule', pa: 'ਨਿਰਪੱਖ ਸਮਾਂ-ਸਾਰਣੀ' },
+  'page.myFeeders.subtitle': {
+    en: 'Your saved feeders and when they get power.',
+    pa: 'ਤੁਹਾਡੇ ਸੰਭਾਲੇ ਫੀਡਰ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀ ਬਿਜਲੀ ਦਾ ਸਮਾਂ।',
+  },
+  'page.fairness.title': { en: 'Fair turns', pa: 'ਬਰਾਬਰ ਵਾਰੀਆਂ' },
   'page.fairness.subtitle': {
-    en: 'Who gets day, night and idle turns over the next 7 days',
-    pa: 'ਅਗਲੇ 7 ਦਿਨਾਂ ਵਿੱਚ ਦਿਨ, ਰਾਤ ਅਤੇ ਵਿਹਲੀ ਵਾਰੀ ਕਿਸ ਦੀ ਹੈ',
+    en: 'Day, night and rest turns for the next 7 days.',
+    pa: 'ਅਗਲੇ 7 ਦਿਨਾਂ ਦੀਆਂ ਦਿਨ, ਰਾਤ ਅਤੇ ਛੁੱਟੀ ਦੀਆਂ ਵਾਰੀਆਂ।',
   },
   'fairness.day': { en: 'Day', pa: 'ਦਿਨ' },
   'fairness.feeder': { en: 'Feeder', pa: 'ਫੀਡਰ' },
@@ -120,7 +124,7 @@ const STRINGS = {
   // Watchlist / pinning
   'watchlist.empty.title': { en: 'No feeders saved yet', pa: 'ਹਾਲੇ ਕੋਈ ਫੀਡਰ ਸੰਭਾਲਿਆ ਨਹੀਂ' },
   'watchlist.empty.help': {
-    en: 'Save your feeder in one of three ways: tap it on the map, use your location, or search by name.',
+    en: 'Save your feeder in one of three ways: tap the map, use your location, or search by name.',
     pa: 'ਆਪਣਾ ਫੀਡਰ ਤਿੰਨ ਤਰੀਕਿਆਂ ਨਾਲ ਸੰਭਾਲੋ: ਨਕਸ਼ੇ ਉੱਤੇ ਛੋਹੋ, ਆਪਣੀ ਥਾਂ ਵਰਤੋ, ਜਾਂ ਨਾਮ ਨਾਲ ਖੋਜੋ।',
   },
   'watchlist.pin': { en: 'Save this feeder', pa: 'ਇਹ ਫੀਡਰ ਸੰਭਾਲੋ' },
@@ -131,6 +135,14 @@ const STRINGS = {
     pa: '{feeder} ਪਹਿਲਾਂ ਹੀ ਸੰਭਾਲਿਆ ਹੋਇਆ ਹੈ।',
   },
   'watchlist.added': { en: '{feeder} saved.', pa: '{feeder} ਸੰਭਾਲਿਆ ਗਿਆ।' },
+  'pin.pin': { en: 'Pin', pa: 'ਪਿੰਨ ਕਰੋ' },
+  'pin.pinned': { en: 'Pinned', pa: 'ਪਿੰਨ ਕੀਤਾ' },
+  'pin.pin.aria': { en: 'Pin {feeder} to My Feeders', pa: '{feeder} ਨੂੰ ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਪਿੰਨ ਕਰੋ' },
+  'pin.pinned.aria': { en: '{feeder} is pinned to My Feeders', pa: '{feeder} ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਪਿੰਨ ਕੀਤਾ ਹੋਇਆ ਹੈ' },
+  'feeder.zoom': { en: 'Zoom', pa: 'ਜ਼ੂਮ' },
+  'feeder.zoom.aria': { en: 'Zoom map to {feeder}', pa: 'ਨਕਸ਼ੇ ਨੂੰ {feeder} ਉੱਤੇ ਜ਼ੂਮ ਕਰੋ' },
+  'feeder.details': { en: 'View details', pa: 'ਵੇਰਵੇ ਵੇਖੋ' },
+  'feeder.details.aria': { en: 'View details of {feeder}', pa: '{feeder} ਦੇ ਵੇਰਵੇ ਵੇਖੋ' },
   'pin.byMap': { en: 'Tap on the map', pa: 'ਨਕਸ਼ੇ ਉੱਤੇ ਛੋਹੋ' },
   'pin.byLocation': { en: 'Use my location', pa: 'ਮੇਰੀ ਥਾਂ ਵਰਤੋ' },
   'pin.bySearch': { en: 'Search', pa: 'ਖੋਜ' },
@@ -189,7 +201,7 @@ const STRINGS = {
   'toast.dismiss': { en: 'Dismiss', pa: 'ਹਟਾਓ' },
 
   // Alert messages, one set per AlertType. title/body take {feeder} and {time}.
-  'alert.ACTIVE.title': { en: 'Power ON: {feeder}', pa: 'ਬਿਜਲੀ ਚਾਲੂ: {feeder}' },
+  'alert.ACTIVE.title': { en: 'Power on now: {feeder}', pa: 'ਬਿਜਲੀ ਚਾਲੂ: {feeder}' },
   'alert.ACTIVE.body': {
     en: '{feeder} has power now. Run your tubewell. ({time})',
     pa: '{feeder} ਵਿੱਚ ਹੁਣ ਬਿਜਲੀ ਹੈ। ਆਪਣਾ ਟਿਊਬਵੈੱਲ ਚਲਾਓ। ({time})',
@@ -199,33 +211,33 @@ const STRINGS = {
     pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ: {feeder}',
   },
   'alert.COMPENSATION.body': {
-    en: '{feeder} has a make-up power window for lost supply. ({time})',
+    en: '{feeder} gets make-up power for the power it lost. ({time})',
     pa: '{feeder} ਨੂੰ ਗੁਆਚੀ ਬਿਜਲੀ ਦੀ ਪੂਰਤੀ ਲਈ ਸਮਾਂ ਮਿਲਿਆ ਹੈ। ({time})',
   },
   'alert.FAULT.title': { en: 'Fault: {feeder}', pa: 'ਖ਼ਰਾਬੀ: {feeder}' },
   'alert.FAULT.body': {
-    en: 'A fault was logged on {feeder}. Power is interrupted. ({time})',
-    pa: '{feeder} ਵਿੱਚ ਖ਼ਰਾਬੀ ਦਰਜ ਹੋਈ ਹੈ। ਬਿਜਲੀ ਰੁਕ ਗਈ ਹੈ। ({time})',
+    en: 'Fault on {feeder}. Power is off. ({time})',
+    pa: '{feeder} ਵਿੱਚ ਖ਼ਰਾਬੀ ਹੈ। ਬਿਜਲੀ ਬੰਦ ਹੈ। ({time})',
   },
   'alert.SCHEDULE_CHANGE.title': {
-    en: 'Schedule changed: {feeder}',
-    pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਬਦਲੀ: {feeder}',
+    en: 'Turn changed: {feeder}',
+    pa: 'ਵਾਰੀ ਬਦਲੀ: {feeder}',
   },
   'alert.SCHEDULE_CHANGE.body': {
-    en: 'The power schedule of {feeder} has changed. ({time})',
-    pa: '{feeder} ਦੀ ਬਿਜਲੀ ਦੀ ਸਮਾਂ-ਸਾਰਣੀ ਬਦਲ ਗਈ ਹੈ। ({time})',
+    en: 'The power turn of {feeder} has changed. ({time})',
+    pa: '{feeder} ਦੀ ਬਿਜਲੀ ਦੀ ਵਾਰੀ ਬਦਲ ਗਈ ਹੈ। ({time})',
   },
 
   // Map
   'map.title': { en: 'Feeder map', pa: 'ਫੀਡਰ ਦਾ ਨਕਸ਼ਾ' },
   'map.tilesFailed': {
-    en: 'Map tiles could not load. Showing the feeder list instead.',
-    pa: 'ਨਕਸ਼ੇ ਦੀਆਂ ਟਾਈਲਾਂ ਲੋਡ ਨਹੀਂ ਹੋਈਆਂ। ਇਸ ਦੀ ਥਾਂ ਫੀਡਰ ਸੂਚੀ ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ।',
+    en: 'The map did not load. Showing the feeder list instead.',
+    pa: 'ਨਕਸ਼ਾ ਨਹੀਂ ਖੁੱਲ੍ਹਿਆ। ਇਸ ਦੀ ਥਾਂ ਫੀਡਰਾਂ ਦੀ ਸੂਚੀ ਦਿਖਾਈ ਜਾ ਰਹੀ ਹੈ।',
   },
   'map.listView': { en: 'Feeder list', pa: 'ਫੀਡਰ ਸੂਚੀ' },
-  'map.popup.status': { en: 'Status', pa: 'ਸਥਿਤੀ' },
-  'map.popup.queue': { en: 'Queue position', pa: 'ਕਤਾਰ ਵਿੱਚ ਨੰਬਰ' },
-  'map.popup.projectedStart': { en: 'Next power at', pa: 'ਅਗਲੀ ਬਿਜਲੀ' },
+  'map.popup.status': { en: 'Now', pa: 'ਹੁਣ' },
+  'map.popup.queue': { en: 'Turn', pa: 'ਵਾਰੀ' },
+  'map.popup.projectedStart': { en: 'Next power', pa: 'ਅਗਲੀ ਬਿਜਲੀ' },
   'map.popup.pinAction': { en: 'Save to My Feeders', pa: 'ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਸੰਭਾਲੋ' },
   'map.popup.saved': { en: 'Saved in My Feeders', pa: 'ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਸੰਭਾਲਿਆ ਹੋਇਆ' },
   'map.loading': { en: 'Loading map.', pa: 'ਨਕਸ਼ਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ।' },
@@ -233,8 +245,8 @@ const STRINGS = {
   // Generic
   'error.generic': { en: 'Something went wrong.', pa: 'ਕੁਝ ਗਲਤ ਹੋ ਗਿਆ।' },
   'notice.stateReset': {
-    en: 'Saved data was invalid and has been reset.',
-    pa: 'ਸੰਭਾਲਿਆ ਡਾਟਾ ਗਲਤ ਸੀ ਅਤੇ ਰੀਸੈੱਟ ਕਰ ਦਿੱਤਾ ਗਿਆ ਹੈ।',
+    en: 'Saved data was damaged, so it was cleared.',
+    pa: 'ਸੰਭਾਲਿਆ ਡਾਟਾ ਖ਼ਰਾਬ ਸੀ, ਇਸ ਲਈ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ।',
   },
   'notif.permission.unsupported': {
     en: 'This device does not support phone notifications. Alerts still show in the app.',
@@ -250,8 +262,8 @@ const STRINGS = {
   'myFeeders.savedHeading': { en: 'Saved feeders', pa: 'ਸੰਭਾਲੇ ਹੋਏ ਫੀਡਰ' },
   'myFeeders.addHeading': { en: 'Add a feeder', pa: 'ਫੀਡਰ ਜੋੜੋ' },
   'myFeeders.instructions.map': {
-    en: '1. Map: tap your feeder on the map below, then confirm.',
-    pa: '1. ਨਕਸ਼ਾ: ਹੇਠਾਂ ਨਕਸ਼ੇ ਉੱਤੇ ਆਪਣੇ ਫੀਡਰ ਨੂੰ ਛੋਹੋ, ਫਿਰ ਪੱਕਾ ਕਰੋ।',
+    en: '1. Map: tap your feeder on the map below.',
+    pa: '1. ਨਕਸ਼ਾ: ਹੇਠਾਂ ਨਕਸ਼ੇ ਉੱਤੇ ਆਪਣੇ ਫੀਡਰ ਨੂੰ ਛੋਹੋ।',
   },
   'myFeeders.instructions.location': {
     en: '2. Location: press "Use my location" to find the feeder at your spot.',
@@ -274,19 +286,246 @@ const STRINGS = {
     pa: 'ਸੰਭਾਲਣ ਲਈ ਨਕਸ਼ੇ ਉੱਤੇ ਫੀਡਰ ਨੂੰ ਛੋਹੋ।',
   },
   'pin.dismiss': { en: 'Not now', pa: 'ਹੁਣ ਨਹੀਂ' },
-  'myFeeders.nextTurn': { en: 'Next turn starts', pa: 'ਅਗਲੀ ਵਾਰੀ ਸ਼ੁਰੂ' },
+  'myFeeders.nextTurn': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
   'myFeeders.remove.aria': { en: 'Remove {feeder} from My Feeders', pa: '{feeder} ਨੂੰ ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚੋਂ ਹਟਾਓ' },
 
   // Fairness screen
   'fairness.today': { en: 'Today', pa: 'ਅੱਜ' },
-  'fairness.legend': { en: 'Key', pa: 'ਸੰਕੇਤ' },
+  'fairness.legend': { en: 'What the colors mean', pa: 'ਰੰਗਾਂ ਦਾ ਮਤਲਬ' },
   'fairness.saved': { en: 'Saved', pa: 'ਸੰਭਾਲਿਆ' },
   'fairness.tableLabel': {
-    en: 'Seven-day power schedule for each feeder',
-    pa: 'ਹਰ ਫੀਡਰ ਲਈ ਸੱਤ ਦਿਨਾਂ ਦੀ ਬਿਜਲੀ ਸਮਾਂ-ਸਾਰਣੀ',
+    en: 'Power turns for each feeder over seven days',
+    pa: 'ਹਰ ਫੀਡਰ ਲਈ ਸੱਤ ਦਿਨਾਂ ਦੀਆਂ ਬਿਜਲੀ ਦੀਆਂ ਵਾਰੀਆਂ',
   },
   'fairness.cell.label': { en: '{feeder}, {day}: {block}, {kind}', pa: '{feeder}, {day}: {block}, {kind}' },
-  'fairness.loading': { en: 'Loading schedule…', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ…' },
+  'fairness.loading': { en: 'Loading turns…', pa: 'ਵਾਰੀਆਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…' },
+
+  // Requirements 18-32: navigation shell
+  'nav.dashboard': { en: 'Home', pa: 'ਮੁੱਖ ਸਫ਼ਾ' },
+  'nav.settings': { en: 'Settings', pa: 'ਸੈਟਿੰਗਾਂ' },
+  'nav.rail.label': { en: 'Side menu', pa: 'ਪਾਸੇ ਦਾ ਮੀਨੂ' },
+  'nav.bottom.label': { en: 'Bottom menu', pa: 'ਹੇਠਲਾ ਮੀਨੂ' },
+  'nav.operator': { en: 'Operator panel', pa: 'ਆਪਰੇਟਰ ਪੈਨਲ' },
+  'nav.current': { en: 'Current page', pa: 'ਮੌਜੂਦਾ ਸਫ਼ਾ' },
+
+  // Dashboard summary tiles
+  'dash.title': { en: 'Village power today', pa: 'ਅੱਜ ਪਿੰਡ ਦੀ ਬਿਜਲੀ' },
+  'dash.tile.running': { en: 'Running now', pa: 'ਹੁਣ ਚੱਲ ਰਹੇ' },
+  'dash.tile.next': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
+  'dash.tile.faults': { en: 'Faults', pa: 'ਖ਼ਰਾਬੀਆਂ' },
+  'dash.tile.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
+  'dash.tile.nextIn': { en: '{feeder} in {time}', pa: '{feeder} ਵਿੱਚ {time}' },
+  'dash.tile.none': { en: 'None', pa: 'ਕੋਈ ਨਹੀਂ' },
+  'dash.detail.title': { en: 'Details', pa: 'ਵੇਰਵਾ' },
+  'dash.detail.allFeeders': { en: 'All feeders on the map', pa: 'ਨਕਸ਼ੇ ਉੱਤੇ ਸਾਰੇ ਫੀਡਰ' },
+  'dash.detail.select': { en: 'Select a feeder card to see details', pa: 'ਵੇਰਵਾ ਦੇਖਣ ਲਈ ਫੀਡਰ ਕਾਰਡ ਚੁਣੋ' },
+  'dash.detail.back': { en: 'Show all feeders', pa: 'ਸਾਰੇ ਫੀਡਰ ਦਿਖਾਓ' },
+
+  // Plain-language labels
+  'plain.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
+  'plain.causeKnown': { en: 'Cause known', pa: 'ਕਾਰਨ ਪਤਾ ਹੈ' },
+  'plain.causeUnknown': { en: 'Cause not known yet', pa: 'ਕਾਰਨ ਹਾਲੇ ਪਤਾ ਨਹੀਂ' },
+  'plain.hours': { en: 'h', pa: 'ਘੰਟੇ' },
+  'plain.minutes': { en: 'min', pa: 'ਮਿੰਟ' },
+  'time.am': { en: 'AM', pa: 'ਪੂ.ਦੁ.' },
+  'time.pm': { en: 'PM', pa: 'ਬਾ.ਦੁ.' },
+  'icon.feeder': { en: 'Feeder', pa: 'ਫੀਡਰ' },
+  'icon.tubewell': { en: 'Tubewell', pa: 'ਟਿਊਬਵੈੱਲ' },
+  'icon.transformer': { en: 'Transformer', pa: 'ਟ੍ਰਾਂਸਫਾਰਮਰ' },
+  'icon.powerLine': { en: 'Power line', pa: 'ਬਿਜਲੀ ਦੀ ਤਾਰ' },
+  'icon.lineman': { en: 'Lineman', pa: 'ਲਾਈਨਮੈਨ' },
+  'icon.bell': { en: 'Bell', pa: 'ਘੰਟੀ' },
+  'icon.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
+  'icon.fault': { en: 'Fault', pa: 'ਖ਼ਰਾਬੀ' },
+  'icon.mapPin': { en: 'Map pin', pa: 'ਨਕਸ਼ੇ ਦਾ ਨਿਸ਼ਾਨ' },
+  'icon.location': { en: 'Location', pa: 'ਥਾਂ' },
+  'icon.settings': { en: 'Settings', pa: 'ਸੈਟਿੰਗਾਂ' },
+
+  // Settings
+  'settings.title': { en: 'Settings', pa: 'ਸੈਟਿੰਗਾਂ' },
+  'settings.timeFormat': { en: 'Time format', pa: 'ਸਮੇਂ ਦਾ ਢੰਗ' },
+  'settings.timeFormat.12h': { en: '12-hour (AM/PM)', pa: '12 ਘੰਟੇ (ਸਵੇਰ/ਸ਼ਾਮ)' },
+  'settings.timeFormat.24h': { en: '24-hour', pa: '24 ਘੰਟੇ' },
+  'settings.language': { en: 'Language', pa: 'ਭਾਸ਼ਾ' },
+  'settings.language.en': { en: 'English', pa: 'English' },
+  'settings.language.pa': { en: 'ਪੰਜਾਬੀ', pa: 'ਪੰਜਾਬੀ' },
+  'settings.theme': { en: 'Screen look', pa: 'ਸਕ੍ਰੀਨ ਦਾ ਰੂਪ' },
+  'settings.theme.night': { en: 'Night Field Mode', pa: 'ਰਾਤ ਦਾ ਖੇਤ ਮੋਡ' },
+  'settings.theme.day': { en: 'Daylight Mode', pa: 'ਦਿਨ ਦੀ ਰੌਸ਼ਨੀ ਮੋਡ' },
+  'settings.preview': { en: 'Current time', pa: 'ਮੌਜੂਦਾ ਸਮਾਂ' },
+  'settings.saved': { en: 'Settings saved', pa: 'ਸੈਟਿੰਗਾਂ ਸੰਭਾਲੀਆਂ ਗਈਆਂ' },
+
+  // Map controls, attribution
+  'mapctl.zoomIn': { en: 'Zoom in', pa: 'ਵੱਡਾ ਕਰੋ' },
+  'mapctl.zoomOut': { en: 'Zoom out', pa: 'ਛੋਟਾ ਕਰੋ' },
+  'mapctl.locateMe': { en: 'Find my location', pa: 'ਮੇਰੀ ਥਾਂ ਲੱਭੋ' },
+  'mapctl.group': { en: 'Map controls', pa: 'ਨਕਸ਼ੇ ਦੇ ਬਟਨ' },
+  'map.attribution.text': { en: '© OpenStreetMap', pa: '© OpenStreetMap' },
+  'map.attribution.link': {
+    en: 'OpenStreetMap copyright (opens in a new tab)',
+    pa: 'OpenStreetMap ਦਾ ਕਾਪੀਰਾਈਟ (ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੁੱਲ੍ਹੇਗਾ)',
+  },
+  'map.attribution.info': { en: 'Map credit', pa: 'ਨਕਸ਼ੇ ਦਾ ਸਿਹਰਾ' },
+
+  // Map search
+  'mapSearch.label': { en: 'Search the map', pa: 'ਨਕਸ਼ੇ ਉੱਤੇ ਖੋਜੋ' },
+  'mapSearch.placeholder': {
+    en: 'Feeder, landmark, transformer or place',
+    pa: 'ਫੀਡਰ, ਨਿਸ਼ਾਨੀ, ਟ੍ਰਾਂਸਫਾਰਮਰ ਜਾਂ ਥਾਂ',
+  },
+  'mapSearch.submit': { en: 'Search', pa: 'ਖੋਜੋ' },
+  'mapSearch.results': { en: 'Search results', pa: 'ਖੋਜ ਦੇ ਨਤੀਜੇ' },
+  'mapSearch.local': { en: 'In this village', pa: 'ਇਸ ਪਿੰਡ ਵਿੱਚ' },
+  'mapSearch.place': { en: 'Other places', pa: 'ਹੋਰ ਥਾਵਾਂ' },
+  'mapSearch.searching': { en: 'Searching…', pa: 'ਖੋਜ ਹੋ ਰਹੀ ਹੈ…' },
+  'mapSearch.noPlace': { en: 'No place was found.', pa: 'ਕੋਈ ਥਾਂ ਨਹੀਂ ਮਿਲੀ।' },
+  'mapSearch.unavailable': {
+    en: 'Place search is not available now. Village search still works.',
+    pa: 'ਥਾਂ ਦੀ ਖੋਜ ਹੁਣ ਉਪਲਬਧ ਨਹੀਂ। ਪਿੰਡ ਦੀ ਖੋਜ ਫਿਰ ਵੀ ਚੱਲਦੀ ਹੈ।',
+  },
+  'mapSearch.credit': { en: 'Search by OpenStreetMap', pa: 'ਖੋਜ OpenStreetMap ਵੱਲੋਂ' },
+  'mapSearch.kind.feeder': { en: 'Feeder', pa: 'ਫੀਡਰ' },
+  'mapSearch.kind.landmark': { en: 'Landmark', pa: 'ਨਿਸ਼ਾਨੀ' },
+  'mapSearch.kind.transformer': { en: 'Transformer', pa: 'ਟ੍ਰਾਂਸਫਾਰਮਰ' },
+
+  // Locate Me and Simulate field pin
+  'locate.button': { en: 'Find my location', pa: 'ਮੇਰੀ ਥਾਂ ਲੱਭੋ' },
+  'locate.you': { en: 'You', pa: 'ਤੁਸੀਂ' },
+  'locate.finding': { en: 'Finding your location…', pa: 'ਤੁਹਾਡੀ ਥਾਂ ਲੱਭੀ ਜਾ ਰਹੀ ਹੈ…' },
+  'locate.unavailable': {
+    en: 'Your location is not available.',
+    pa: 'ਤੁਹਾਡੀ ਥਾਂ ਦੀ ਜਾਣਕਾਰੀ ਨਹੀਂ ਮਿਲ ਰਹੀ।',
+  },
+  'locate.simulate': { en: 'Try a field spot', pa: 'ਖੇਤ ਦੀ ਥਾਂ ਅਜ਼ਮਾਓ' },
+  'locate.simulate.hint': {
+    en: 'Tap the map where your field is.',
+    pa: 'ਨਕਸ਼ੇ ਉੱਤੇ ਜਿੱਥੇ ਤੁਹਾਡਾ ਖੇਤ ਹੈ ਉੱਥੇ ਛੋਹੋ।',
+  },
+  'locate.covering': { en: 'Your spot is on {feeder}.', pa: 'ਤੁਹਾਡੀ ਥਾਂ {feeder} ਉੱਤੇ ਹੈ।' },
+  'locate.nearest': {
+    en: 'Nearest feeder to your spot: {feeder}',
+    pa: 'ਤੁਹਾਡੀ ਥਾਂ ਦੇ ਸਭ ਤੋਂ ਨੇੜੇ ਦਾ ਫੀਡਰ: {feeder}',
+  },
+  'locate.result.status': { en: 'Now', pa: 'ਹੁਣ' },
+  'locate.result.queue': { en: 'Turn', pa: 'ਵਾਰੀ' },
+
+  // Feeder zone interaction
+  'zone.zoomTo': { en: 'Zoom to {feeder}', pa: '{feeder} ਉੱਤੇ ਜ਼ੂਮ ਕਰੋ' },
+  'zone.pin': { en: 'Save to My Feeders', pa: 'ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਸੰਭਾਲੋ' },
+  'zone.pinned': { en: 'Saved', pa: 'ਸੰਭਾਲਿਆ ਹੋਇਆ' },
+  'zone.pin.aria': { en: 'Save {feeder} to My Feeders', pa: '{feeder} ਨੂੰ ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਸੰਭਾਲੋ' },
+  'zone.pinned.aria': { en: '{feeder} is saved in My Feeders', pa: '{feeder} ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਸੰਭਾਲਿਆ ਹੋਇਆ ਹੈ' },
+
+  // Contact sheet
+  'contact.button': { en: 'Contact lineman', pa: 'ਲਾਈਨਮੈਨ ਨਾਲ ਗੱਲ ਕਰੋ' },
+  'contact.title': { en: 'Contact lineman', pa: 'ਲਾਈਨਮੈਨ ਨਾਲ ਗੱਲ ਕਰੋ' },
+  'contact.name': { en: 'Lineman name', pa: 'ਲਾਈਨਮੈਨ ਦਾ ਨਾਮ' },
+  'contact.phone': { en: 'Phone number', pa: 'ਫ਼ੋਨ ਨੰਬਰ' },
+  'contact.copy': { en: 'Copy number', pa: 'ਨੰਬਰ ਕਾਪੀ ਕਰੋ' },
+  'contact.copied': { en: 'Copied', pa: 'ਕਾਪੀ ਹੋ ਗਿਆ' },
+  'contact.copyManual': {
+    en: 'Could not copy. Please select the number and copy it yourself.',
+    pa: 'ਕਾਪੀ ਨਹੀਂ ਹੋਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਨੰਬਰ ਚੁਣ ਕੇ ਆਪ ਕਾਪੀ ਕਰੋ।',
+  },
+  'contact.call': { en: 'Call lineman', pa: 'ਲਾਈਨਮੈਨ ਨੂੰ ਕਾਲ ਕਰੋ' },
+  'contact.close': { en: 'Close', pa: 'ਬੰਦ ਕਰੋ' },
+
+  // Report drawer
+  'report.button': { en: 'Report field issue', pa: 'ਖੇਤ ਦੀ ਸਮੱਸਿਆ ਦੱਸੋ' },
+  'report.title': { en: 'Report a field issue on {feeder}', pa: '{feeder} ਉੱਤੇ ਖੇਤ ਦੀ ਸਮੱਸਿਆ ਦੱਸੋ' },
+  'report.tag.label': { en: 'What is the problem?', pa: 'ਸਮੱਸਿਆ ਕੀ ਹੈ?' },
+  'report.tag.required': { en: 'Please choose what the problem is.', pa: 'ਕਿਰਪਾ ਕਰਕੇ ਸਮੱਸਿਆ ਚੁਣੋ।' },
+  'report.notes.label': { en: 'Where is it? Any details', pa: 'ਕਿੱਥੇ ਹੈ? ਹੋਰ ਵੇਰਵਾ' },
+  'report.notes.count': { en: '{n} of 500 characters', pa: '500 ਵਿੱਚੋਂ {n} ਅੱਖਰ' },
+  'report.media.label': { en: 'Add a photo or video', pa: 'ਫੋਟੋ ਜਾਂ ਵੀਡੀਓ ਜੋੜੋ' },
+  'report.media.preview': { en: 'Preview of your photo or video', pa: 'ਤੁਹਾਡੀ ਫੋਟੋ ਜਾਂ ਵੀਡੀਓ ਦੀ ਝਲਕ' },
+  'report.media.remove': { en: 'Remove photo or video', pa: 'ਫੋਟੋ ਜਾਂ ਵੀਡੀਓ ਹਟਾਓ' },
+  'report.media.tooLarge': {
+    en: 'This file is too big. The limit is 25 MB.',
+    pa: 'ਇਹ ਫਾਈਲ ਬਹੁਤ ਵੱਡੀ ਹੈ। ਹੱਦ 25 MB ਹੈ।',
+  },
+  'report.media.wrongType': {
+    en: 'Only photos and videos are accepted.',
+    pa: 'ਸਿਰਫ਼ ਫੋਟੋਆਂ ਅਤੇ ਵੀਡੀਓ ਮਨਜ਼ੂਰ ਹਨ।',
+  },
+  'report.call': { en: 'Call lineman', pa: 'ਲਾਈਨਮੈਨ ਨੂੰ ਕਾਲ ਕਰੋ' },
+  'report.urgent': { en: 'Urgent? Call lineman', pa: 'ਜ਼ਰੂਰੀ ਹੈ? ਲਾਈਨਮੈਨ ਨੂੰ ਕਾਲ ਕਰੋ' },
+  'report.media.hint': {
+    en: 'Tap to take or choose a photo or video (up to 25 MB)',
+    pa: 'ਫੋਟੋ ਜਾਂ ਵੀਡੀਓ ਖਿੱਚਣ ਜਾਂ ਚੁਣਨ ਲਈ ਛੋਹੋ (25 MB ਤੱਕ)',
+  },
+  'report.sending': { en: 'Saving…', pa: 'ਸੰਭਾਲਿਆ ਜਾ ਰਿਹਾ ਹੈ…' },
+  'report.submit': { en: 'Send report', pa: 'ਰਿਪੋਰਟ ਭੇਜੋ' },
+  'report.cancel': { en: 'Cancel', pa: 'ਰੱਦ ਕਰੋ' },
+  'report.close': { en: 'Close', pa: 'ਬੰਦ ਕਰੋ' },
+  'report.deviceOnly': {
+    en: 'This report is saved on this phone only. It is not shared with other phones.',
+    pa: 'ਇਹ ਰਿਪੋਰਟ ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਸੰਭਾਲੀ ਜਾਂਦੀ ਹੈ। ਇਹ ਹੋਰ ਫ਼ੋਨਾਂ ਨਾਲ ਸਾਂਝੀ ਨਹੀਂ ਕੀਤੀ ਜਾਂਦੀ।',
+  },
+  'report.saved': { en: 'Your report was saved.', pa: 'ਤੁਹਾਡੀ ਰਿਪੋਰਟ ਸੰਭਾਲ ਲਈ ਗਈ ਹੈ।' },
+  'report.tag.fallenPole': { en: 'Fallen Pole', pa: 'ਡਿੱਗਿਆ ਖੰਭਾ' },
+  'report.tag.treeTouchingLine': { en: 'Tree Touching Line', pa: 'ਦਰੱਖ਼ਤ ਤਾਰ ਨੂੰ ਛੂਹ ਰਿਹਾ ਹੈ' },
+  'report.tag.sparkingTransformer': { en: 'Sparking Transformer', pa: 'ਟ੍ਰਾਂਸਫਾਰਮਰ ਵਿੱਚ ਚੰਗਿਆੜੇ' },
+  'report.tag.brokenWire': { en: 'Broken Wire/Jumper', pa: 'ਟੁੱਟੀ ਤਾਰ/ਜੰਪਰ' },
+  'report.tag.other': { en: 'Other', pa: 'ਹੋਰ' },
+
+  // Report storage messages
+  'storage.saveFailed': {
+    en: 'The report could not be saved on this phone.',
+    pa: 'ਰਿਪੋਰਟ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ।',
+  },
+  'storage.full': {
+    en: 'Phone storage is full. Please free some space and try again.',
+    pa: 'ਫ਼ੋਨ ਦੀ ਥਾਂ ਭਰ ਗਈ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਕੁਝ ਥਾਂ ਖਾਲੀ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।',
+  },
+
+  // Field reports list (Detail_Stage)
+  'reports.title': { en: 'Field reports', pa: 'ਖੇਤ ਦੀਆਂ ਰਿਪੋਰਟਾਂ' },
+  'reports.empty': {
+    en: 'No field reports for this feeder.',
+    pa: 'ਇਸ ਫੀਡਰ ਲਈ ਕੋਈ ਖੇਤ ਦੀ ਰਿਪੋਰਟ ਨਹੀਂ।',
+  },
+  'reports.mediaError': { en: 'The photo or video cannot be shown.', pa: 'ਫੋਟੋ ਜਾਂ ਵੀਡੀਓ ਦਿਖਾਈ ਨਹੀਂ ਜਾ ਸਕਦੀ।' },
+  'reports.image.alt': { en: '{tag} on {feeder}', pa: '{feeder} ਉੱਤੇ {tag}' },
+  'reports.resolved': { en: 'Fault resolved', pa: 'ਖ਼ਰਾਬੀ ਠੀਕ ਹੋ ਗਈ' },
+  'reports.submittedAt': { en: 'Sent {time}', pa: 'ਭੇਜੀ ਗਈ {time}' },
+
+  // Operator panel (reports and Mark as Known)
+  'opReport.title': { en: 'Field reports', pa: 'ਖੇਤ ਦੀਆਂ ਰਿਪੋਰਟਾਂ' },
+  'opReport.deviceOnly': {
+    en: 'Field reports are visible only on the phone or computer that sent them.',
+    pa: 'ਖੇਤ ਦੀਆਂ ਰਿਪੋਰਟਾਂ ਸਿਰਫ਼ ਉਸੇ ਫ਼ੋਨ ਜਾਂ ਕੰਪਿਊਟਰ ਉੱਤੇ ਦਿਖਦੀਆਂ ਹਨ ਜਿਸ ਤੋਂ ਭੇਜੀਆਂ ਗਈਆਂ।',
+  },
+  'opReport.empty': { en: 'No field reports yet.', pa: 'ਹਾਲੇ ਕੋਈ ਖੇਤ ਦੀ ਰਿਪੋਰਟ ਨਹੀਂ।' },
+  'opReport.markKnown': { en: 'Mark cause as known', pa: 'ਕਾਰਨ ਪਤਾ ਹੈ ਵਜੋਂ ਚਿੰਨ੍ਹਿਤ ਕਰੋ' },
+  'opReport.markKnown.reason': { en: 'Reason', pa: 'ਕਾਰਨ' },
+  'opReport.markKnown.eta': { en: 'Back by about', pa: 'ਲਗਭਗ ਠੀਕ ਹੋਵੇਗੀ' },
+  'opReport.markKnown.invalid': {
+    en: 'Enter the reason and when power should be back.',
+    pa: 'ਕਾਰਨ ਅਤੇ ਬਿਜਲੀ ਕਦੋਂ ਆਵੇਗੀ ਇਹ ਭਰੋ।',
+  },
+  'opReport.markKnown.submit': { en: 'Save', pa: 'ਸੰਭਾਲੋ' },
+
+  // Compact feeder card (task 24.3)
+  'feeder.turn': { en: 'Turn {n}', pa: 'ਵਾਰੀ {n}' },
+  'feeder.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
+  'feeder.timer.left': { en: 'Left', pa: 'ਬਾਕੀ' },
+  'feeder.timer.startsIn': { en: 'Starts in', pa: 'ਸ਼ੁਰੂ ਹੋਣ ਵਿੱਚ' },
+  'feeder.timer.makeUpLeft': { en: 'Make-up left', pa: 'ਪੂਰਤੀ ਬਾਕੀ' },
+  'fault.causeKnown': { en: 'Cause known', pa: 'ਕਾਰਨ ਪਤਾ ਹੈ' },
+  'fault.causeUnknown': { en: 'Cause not known yet', pa: 'ਕਾਰਨ ਅਜੇ ਪਤਾ ਨਹੀਂ' },
+
+  // Dashboard page (task 25.2)
+  'dashboard.title': { en: 'Village power today', pa: 'ਅੱਜ ਪਿੰਡ ਦੀ ਬਿਜਲੀ' },
+  'dashboard.subtitle': {
+    en: 'See who has power now, who is next, and any faults.',
+    pa: 'ਦੇਖੋ ਹੁਣ ਕਿਸ ਕੋਲ ਬਿਜਲੀ ਹੈ, ਅਗਲੀ ਵਾਰੀ ਕਿਸ ਦੀ ਹੈ ਅਤੇ ਕੋਈ ਖ਼ਰਾਬੀ ਹੈ ਜਾਂ ਨਹੀਂ।',
+  },
+  'dashboard.feeders': { en: 'Feeders', pa: 'ਫੀਡਰ' },
+  'dashboard.tile.running': { en: 'Running now', pa: 'ਹੁਣ ਚੱਲ ਰਹੇ' },
+  'dashboard.tile.next': { en: 'Next turn', pa: 'ਅਗਲੀ ਵਾਰੀ' },
+  'dashboard.tile.faults': { en: 'Faults', pa: 'ਖ਼ਰਾਬੀਆਂ' },
+  'dashboard.tile.makeUp': { en: 'Make-up power', pa: 'ਪੂਰਤੀ ਦੀ ਬਿਜਲੀ' },
 } as const satisfies Record<string, Entry>;
 
 export type TranslationKey = keyof typeof STRINGS;

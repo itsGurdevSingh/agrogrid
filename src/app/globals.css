@@ -1,37 +1,86 @@
 @import "tailwindcss";
 
 /*
- * Night_Theme: the only theme. High contrast for outdoor night use.
- * Contrast against --background (#000000):
- *   foreground #ffffff  21:1
- *   muted      #d0d7e2  ~14:1
- *   accent     #ffd23f  ~15:1
- *   danger     #ff6b6b  ~8:1
- * All are well above the 7:1 minimum for body text.
+ * Themes. Night is the default (also when no data-theme attribute is set).
+ * Day applies with <html data-theme="day">.
+ *
+ * Contrast ratios (WCAG relative luminance), text/boundary vs background / surface:
+ *
+ * Night  bg #050b08, surface #0e1a14
+ *   foreground #f2faf5  18.69 / 16.80
+ *   muted      #b9cbc0  11.69 / 10.51
+ *   border     #7fa38f   7.13 /  6.41
+ *   accent     #ffd23f  13.75 / 12.36   (on-accent #050b08 on accent 13.75)
+ *   danger     #ff7b7b   7.91 /  7.12
+ *   status active #4ade80 11.39 / 10.24, queued #7db4ff 9.31 / 8.37,
+ *          fault #ff7b7b 7.91 / 7.12, compensation #c4a5ff 9.62 / 8.65
+ *
+ * Day    bg #faf7ee, surface #ffffff
+ *   foreground #10201a  15.76 / 16.89
+ *   muted      #3f5248   7.80 /  8.36
+ *   border     #5d7568   4.66 /  4.99
+ *   accent     #6e4400   7.87 /  8.43   (on-accent #ffffff on accent 8.43)
+ *   danger     #a50f1e   7.30 /  7.82
+ *   status active #09592a 7.92 / 8.49, queued #124ea8 7.31 / 7.83,
+ *          fault #a50f1e 7.30 / 7.82, compensation #6b2fb8 7.20 / 7.71
+ *
+ * Text tokens are at least 7:1; borders are at least 4.5:1 (large text and
+ * component boundary minimum).
  */
-:root {
-  --background: #000000;
-  --surface: #10151c;
-  --foreground: #ffffff;
-  --muted: #d0d7e2;
-  --border: #8a96a8;
+:root,
+:root[data-theme="night"] {
+  --background: #050b08;
+  --surface: #0e1a14;
+  --foreground: #f2faf5;
+  --muted: #b9cbc0;
+  --border: #7fa38f;
   --accent: #ffd23f;
-  --danger: #ff6b6b;
+  --on-accent: #050b08;
+  --danger: #ff7b7b;
+  --status-active: #4ade80;
+  --status-queued: #7db4ff;
+  --status-fault: #ff7b7b;
+  --status-compensation: #c4a5ff;
+  --tile-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.95);
+  --map-attribution-bg: rgba(5, 11, 8, 0.85);
   color-scheme: dark;
+}
+
+:root[data-theme="day"] {
+  --background: #faf7ee;
+  --surface: #ffffff;
+  --foreground: #10201a;
+  --muted: #3f5248;
+  --border: #5d7568;
+  --accent: #6e4400;
+  --on-accent: #ffffff;
+  --danger: #a50f1e;
+  --status-active: #09592a;
+  --status-queued: #124ea8;
+  --status-fault: #a50f1e;
+  --status-compensation: #6b2fb8;
+  --tile-filter: none;
+  --map-attribution-bg: rgba(250, 247, 238, 0.9);
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);
+  --color-fg: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-status-active: var(--status-active);
+  --color-status-queued: var(--status-queued);
+  --color-status-fault: var(--status-fault);
+  --color-status-compensation: var(--status-compensation);
   /* Gurmukhi falls back to Noto Sans Gurmukhi glyph by glyph. */
   --font-sans: var(--font-noto-sans), var(--font-noto-gurmukhi), system-ui, sans-serif;
 }
-
 /* Base font size 18px: rem-based Tailwind sizes scale from here. */
 html {
   font-size: 18px;
@@ -56,14 +105,84 @@ body {
   outline-offset: 2px;
 }
 
-/* Map: dark-compatible OpenStreetMap tiles and popups (Night_Theme). */
+/* Map: tiles are inverted in night only; popups follow the theme variables. */
 .agrogrid-tiles {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+  filter: var(--tile-filter);
 }
 
 .agrogrid-map .leaflet-container {
   background: var(--background);
   font-family: inherit;
+}
+
+.agrogrid-map.agrogrid-map-armed .leaflet-container {
+  cursor: crosshair;
+}
+
+/*
+ * Zone and line strokes. SVG presentation attributes cannot use var(), so
+ * Leaflet's className option is used and these rules set stroke and fill.
+ */
+.agrogrid-map .agrogrid-status-active { --agrogrid-c: var(--status-active); }
+.agrogrid-map .agrogrid-status-queued { --agrogrid-c: var(--status-queued); }
+.agrogrid-map .agrogrid-status-fault { --agrogrid-c: var(--status-fault); }
+.agrogrid-map .agrogrid-status-compensation { --agrogrid-c: var(--status-compensation); }
+
+.agrogrid-map path.agrogrid-zone,
+.agrogrid-map path.agrogrid-line {
+  stroke: var(--agrogrid-c);
+}
+
+.agrogrid-map path.agrogrid-zone {
+  fill: var(--agrogrid-c);
+}
+
+.agrogrid-map path.agrogrid-saved,
+.agrogrid-map path.agrogrid-selected {
+  stroke: var(--accent);
+}
+
+.agrogrid-map path.agrogrid-highlight {
+  stroke: var(--foreground);
+}
+
+/* Hover or press highlight (set by MapClient on the path element). */
+.agrogrid-map path.agrogrid-hover {
+  stroke: var(--foreground);
+  stroke-width: 5px;
+  stroke-dasharray: none;
+  fill-opacity: 0.4;
+}
+
+/* Permanent zone labels: name plus status icon and text, never color alone. */
+.agrogrid-map .leaflet-tooltip.agrogrid-zone-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  background: var(--surface);
+  color: var(--foreground);
+  border: 2px solid var(--agrogrid-c);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.agrogrid-map .leaflet-tooltip.agrogrid-zone-label::before {
+  display: none;
+}
+
+.agrogrid-map .agrogrid-zone-label-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--agrogrid-c);
 }
 
 .agrogrid-map .leaflet-popup-content-wrapper,
@@ -87,10 +206,84 @@ body {
 }
 
 .agrogrid-map .leaflet-control-attribution {
-  background: rgba(0, 0, 0, 0.8);
+  background: var(--map-attribution-bg);
   color: var(--muted);
 }
 
 .agrogrid-map .leaflet-control-attribution a {
   color: var(--accent);
+}
+
+/* ===== You marker (task 28.1) ===== */
+.agrogrid-you-marker {
+  background: transparent;
+  border: 0;
+}
+
+.agrogrid-you-marker .agrogrid-you-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.agrogrid-you-marker .agrogrid-you-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 9999px;
+  background: rgba(37, 99, 235, 0.45);
+  border: 2px solid #2563eb;
+  animation: agrogrid-you-pulse 1.8s ease-out infinite;
+}
+
+.agrogrid-you-marker .agrogrid-you-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #1e3a8a;
+}
+
+.agrogrid-you-marker .agrogrid-you-label {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: #1e3a8a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+@keyframes agrogrid-you-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agrogrid-you-marker .agrogrid-you-pulse {
+    animation: none;
+    background: transparent;
+    transform: scale(1.6);
+    opacity: 1;
+  }
 }

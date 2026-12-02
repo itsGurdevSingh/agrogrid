@@ -103,7 +103,7 @@ export default function PowerControls() {
                 aria-label={`Power for ${feeder.name.en}`}
                 disabled={status === null || faulted}
                 onClick={() => toggle(feeder.id, isOn)}
-                className="h-14 min-w-28 rounded-lg border-2 border-accent px-4 text-xl font-extrabold disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-accent aria-checked:text-black"
+                className="h-14 min-w-28 rounded-lg border-2 border-accent px-4 text-xl font-extrabold disabled:cursor-not-allowed disabled:opacity-50 aria-checked:bg-accent aria-checked:text-on-accent"
               >
                 {isOn ? "On" : "Off"}
               </button>
@@ -142,7 +142,7 @@ export default function PowerControls() {
               <button
                 type="button"
                 onClick={confirm}
-                className="h-14 flex-1 rounded-lg border-2 border-accent bg-accent px-4 text-xl font-extrabold text-black"
+                className="h-14 flex-1 rounded-lg border-2 border-accent bg-accent px-4 text-xl font-extrabold text-on-accent"
               >
                 Switch on anyway
               </button>

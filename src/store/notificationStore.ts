@@ -16,12 +16,14 @@ import {
   type AlertType,
   type StateTransition,
 } from "@/lib/alerts";
-import { formatTimeHHMM } from "@/lib/clock";
+import { formatTime } from "@/lib/format-time";
+import { WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
 import { SEED_FEEDERS } from "@/lib/seed";
 import { t, type Language } from "@/lib/translate";
 import type { FeederId } from "@/lib/types";
 import { createPersistedStore } from "./persistedStore";
 import { getLanguage } from "./languageStore";
+import { getPreferences } from "./preferencesStore";
 import { getSubscriptions } from "./subscriptionStore";
 
 export const NOTIFICATIONS_STORAGE_KEY = "agrogrid.notifications.v1";
@@ -112,15 +114,21 @@ export function feederDisplayName(feederId: FeederId, lang: Language): string {
   return feeder ? feeder.name[lang] : feederId;
 }
 
-/** Title and body for an alert in the given language. */
+/**
+ * Title and body for an alert in the given language. The timestamp follows the
+ * stored time-format preference unless `formatAlertTime` is supplied (React
+ * callers pass the `useFormatTime` formatter so they re-render on change).
+ */
 export function alertText(
   alert: AlertEvent,
   lang: Language,
   resolveName: (feederId: FeederId, lang: Language) => string = feederDisplayName,
+  formatAlertTime: (instantMs: number) => string = (instantMs) =>
+    formatTime(instantMs, getPreferences().timeFormat, lang, WALL_CLOCK_OFFSET_MS / 60_000),
 ): { title: string; body: string } {
   const params = {
     feeder: resolveName(alert.feederId, lang),
-    time: formatTimeHHMM(alert.atMs, lang),
+    time: formatAlertTime(alert.atMs),
   };
   return {
     title: t(`alert.${alert.type}.title` as const, lang, params),

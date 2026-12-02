@@ -1,32 +1,40 @@
 "use client";
 
+import type { ComponentType } from "react";
+import {
+  StatusActiveIcon,
+  StatusCompensationIcon,
+  StatusFaultIcon,
+  StatusQueuedIcon,
+  type IconProps,
+} from "@/components/icons";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { FeederStatus } from "@/lib/types";
 
 interface StatusStyle {
-  /** Distinct color per status; icon and label carry meaning without color. */
+  /** Distinct theme-aware color per status; icon and label carry meaning without color. */
   className: string;
-  icon: string;
+  Icon: ComponentType<IconProps>;
 }
 
 const STYLES: Record<FeederStatus, StatusStyle> = {
-  ACTIVE: { className: "border-green-400 bg-green-950 text-green-300", icon: "⚡" },
-  QUEUED: { className: "border-sky-400 bg-sky-950 text-sky-300", icon: "⏳" },
-  FAULT: { className: "border-red-400 bg-red-950 text-red-300", icon: "⚠" },
-  COMPENSATION: { className: "border-fuchsia-400 bg-fuchsia-950 text-fuchsia-300", icon: "↻" },
+  ACTIVE: { className: "text-status-active", Icon: StatusActiveIcon },
+  QUEUED: { className: "text-status-queued", Icon: StatusQueuedIcon },
+  FAULT: { className: "text-status-fault", Icon: StatusFaultIcon },
+  COMPENSATION: { className: "text-status-compensation", Icon: StatusCompensationIcon },
 };
 
-/** Feeder status: distinct color plus icon plus text label. */
+/** Feeder status pill: distinct color plus icon plus text label. */
 export function StatusBadge({ status }: { status: FeederStatus }) {
   const { t } = useLanguage();
-  const style = STYLES[status];
+  const { className, Icon } = STYLES[status];
   return (
     <span
       data-status={status}
-      className={`inline-flex min-h-10 items-center gap-2 rounded-lg border-2 px-3 text-lg font-bold ${style.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-current bg-surface px-3 py-0.5 text-base font-bold ${className}`}
     >
-      <span aria-hidden="true" data-testid="status-icon">
-        {style.icon}
+      <span aria-hidden="true" data-testid="status-icon" className="inline-flex">
+        <Icon size={20} />
       </span>
       <span>{t(`status.${status}`)}</span>
     </span>

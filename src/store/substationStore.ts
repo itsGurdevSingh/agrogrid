@@ -32,6 +32,7 @@ import {
   rotationDayFor,
   statusFromSchedule,
 } from '../lib/schedule-engine';
+import { canUpgrade, upgradeFault } from '../lib/fault-upgrade';
 import { SEED_DEMO_CLOCK, loadSeed } from '../lib/seed';
 import type {
   CompensationWindow,
@@ -79,6 +80,7 @@ export type MutationResult =
         | 'FEEDER_FAULT'
         | 'OVERLOAD_WARNING'
         | 'INVALID_FAULT'
+        | 'NOT_UPGRADABLE'
         | 'NO_UNRESOLVED_FAULT'
         | 'UNRESOLVED_FAULT'
         | 'INVALID_CLOCK';
@@ -452,9 +454,15 @@ function commit(
   oldNowMs: number,
   next: Core,
   newNowMs: number,
+  extraTransitions: StateTransition[] = [],
 ): MutationResult {
   const finalCore = withCachedFeederFields(next, newNowMs);
   const transitions = diffTransitions(prev, oldNowMs, finalCore, newNowMs);
+  for (const extra of extraTransitions) {
+    if (!transitions.some((t) => t.feederId === extra.feederId && t.kind === extra.kind)) {
+      transitions.push(extra);
+    }
+  }
   current = toSnapshot(finalCore, false);
   writeStorage(finalCore);
   notify();
@@ -626,6 +634,49 @@ export function resolveFault(feederId: FeederId, options?: MutationOptions): Mut
   return commit(prev, now, core, now);
 }
 
+/**
+ * Upgrade the feeder's unresolved Unknown fault to Known with a reason and ETA.
+ * Status, lost minutes and compensation are unchanged. The status stays FAULT, so
+ * the normal diff emits nothing; an explicit (deduplicated) FAULT transition lets
+ * subscribed farmers receive the alert.
+ */
+export function upgradeFaultToKnown(
+  feederId: FeederId,
+  reason: string,
+  etaMs: number | undefined,
+  options?: MutationOptions,
+): MutationResult {
+  const prev = getSnapshot();
+  if (!(feederId in prev.state.feeders)) return unknownFeeder(feederId);
+  const index = prev.state.faults.findIndex((f) => f.feederId === feederId && canUpgrade(f));
+  if (index < 0) {
+    return {
+      ok: false,
+      code: 'NOT_UPGRADABLE',
+      message: ` has no unresolved Unknown fault to upgrade.`,
+    };
+  }
+  const upgraded = upgradeFault(prev.state.faults[index], reason, etaMs);
+  if (!upgraded.ok) {
+    const check = validateFaultDetails({ category: 'KNOWN', reason, etaMs });
+    return {
+      ok: false,
+      code: 'INVALID_FAULT',
+      message: upgraded.error,
+      ...(check.ok ? {} : { field: check.field }),
+    };
+  }
+  const now = nowFor(prev, options);
+  let core: Core = {
+    state: {
+      ...prev.state,
+      faults: prev.state.faults.map((f, i) => (i === index ? upgraded.fault : f)),
+    },
+    overrides: prev.overrides,
+  };
+  core = log(core, now, feederId, 'FAULT_UPGRADED_TO_KNOWN');
+  return commit(prev, now, core, now, [{ feederId, kind: 'FAULT', atMs: now }]);
+}
 /**
  * Advance the rotation by one slot. If any feeder has an unresolved fault the
  * rotation is refused until `confirmUnresolvedFault` is true.

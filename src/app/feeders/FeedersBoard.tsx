@@ -1,20 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FaultLinemanCard } from "@/components/FaultLinemanCard";
 import { FeederCard } from "@/components/FeederCard";
 import { MapView } from "@/components/map/MapView";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useFormatTime } from "@/hooks/useFormatTime";
 import { useNow } from "@/hooks/useNow";
 import { useSubstation } from "@/hooks/useSubstation";
-import { formatTimeHHMM } from "@/lib/clock";
 import {
   assignmentsForDay,
   projectedStartTime,
   resolveBlockForTime,
   rotationDayFor,
 } from "@/lib/schedule-engine";
-import type { BlockId, CompensationWindow, Fault, Feeder, FeederStatus } from "@/lib/types";
+import type { BlockId, CompensationWindow, Fault, Feeder, FeederId, FeederStatus } from "@/lib/types";
 import { getEffectiveStatuses, getQueueOrder } from "@/store/substationStore";
 
 interface Row {
@@ -34,9 +34,20 @@ interface Row {
 
 /** Live list of all feeders in Queue_Order, plus the map. Recomputed on every store change and clock tick. */
 export function FeedersBoard() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
+  const { formatTime } = useFormatTime();
   const snapshot = useSubstation();
   const nowMs = useNow();
+  const [selectedId, setSelectedId] = useState<FeederId | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ feederId: FeederId; seq: number } | null>(null);
+  const mapSectionRef = useRef<HTMLElement>(null);
+
+  // Select the feeder, fit the map to its zone and bring the map into view.
+  const zoomTo = (id: FeederId): void => {
+    setSelectedId(id);
+    setFocusRequest((prev) => ({ feederId: id, seq: (prev?.seq ?? 0) + 1 }));
+    mapSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const rows = useMemo<Row[] | null>(() => {
     if (nowMs === null) return null;
@@ -81,6 +92,8 @@ export function FeedersBoard() {
         <p className="mt-1 text-lg text-muted">{t("page.allFeeders.subtitle")}</p>
       </header>
 
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5 xl:items-start">
+      <div className="min-w-0 xl:col-span-3">
       {rows === null ? (
         <p role="status" className="text-lg text-muted">
           {t("common.loading")}
@@ -88,7 +101,7 @@ export function FeedersBoard() {
       ) : rows.length === 0 ? (
         <p className="text-lg text-muted">{t("feeder.noData")}</p>
       ) : (
-        <ol className="flex flex-col gap-4" aria-label={t("page.allFeeders.title")}>
+        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={t("page.allFeeders.title")}>
           {rows.map((row) => {
             const active = row.status === "ACTIVE";
             return (
@@ -96,8 +109,8 @@ export function FeedersBoard() {
                 key={row.feeder.id}
                 data-testid="feeder-row"
                 data-status={row.status}
-                className={`flex flex-col gap-3 rounded-2xl p-1 ${
-                  active ? "bg-green-950 ring-4 ring-green-400" : ""
+                className={`flex min-w-0 flex-col gap-2 rounded-2xl p-1 ${
+                  active ? "bg-surface ring-4 ring-status-active" : ""
                 }`}
               >
                 <FeederCard
@@ -108,8 +121,9 @@ export function FeedersBoard() {
                   activeEndMs={row.activeEndMs}
                   nextStartMs={row.nextStartMs}
                   compensation={row.compensation}
+                  onZoom={zoomTo}
                 />
-                <dl className="grid grid-cols-2 gap-3 px-3 pb-2 text-lg">
+                <dl className="grid grid-cols-2 gap-2 px-3 pb-2 text-base">
                   <div>
                     <dt className="text-muted">{t("feeder.block")}</dt>
                     <dd data-testid="feeder-block" className="font-semibold">
@@ -120,7 +134,7 @@ export function FeedersBoard() {
                     <dt className="text-muted">{t("feeder.nextStart")}</dt>
                     <dd data-testid="feeder-start" className="font-semibold tabular-nums">
                       {Number.isFinite(row.projectedStartMs)
-                        ? formatTimeHHMM(row.projectedStartMs, lang)
+                        ? formatTime(row.projectedStartMs)
                         : t("common.none")}
                     </dd>
                   </div>
@@ -138,10 +152,21 @@ export function FeedersBoard() {
         </ol>
       )}
 
-      <section aria-label={t("map.title")}>
+      </div>
+
+      <section
+        ref={mapSectionRef}
+        aria-label={t("map.title")}
+        className="min-w-0 scroll-mt-4 xl:sticky xl:top-4 xl:col-span-2"
+      >
         <h2 className="mb-2 text-2xl font-bold">{t("map.title")}</h2>
-        <MapView className="h-96 w-full overflow-hidden rounded-xl border-2 border-border" />
+        <MapView
+          selectedFeederId={selectedId}
+          focusRequest={focusRequest}
+          className="h-96 w-full overflow-hidden rounded-xl border-2 border-border xl:h-[32rem]"
+        />
       </section>
+      </div>
     </div>
   );
 }

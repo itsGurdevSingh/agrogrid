@@ -27,8 +27,8 @@ function kindOf(block: BlockId): Kind {
 }
 
 const KIND_STYLE: Record<Kind, { icon: string; cell: string }> = {
-  day: { icon: "☀", cell: "bg-amber-300 text-black" },
-  night: { icon: "☾", cell: "bg-indigo-300 text-black" },
+  day: { icon: "☀", cell: "bg-accent text-on-accent" },
+  night: { icon: "☾", cell: "bg-status-queued text-background" },
   idle: { icon: "⏸", cell: "bg-surface text-foreground border-dashed" },
 };
 
@@ -72,11 +72,13 @@ export function FairnessScreen() {
   const watched = useMemo(() => new Set<string>(watchlist), [watchlist]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <h1 className="text-3xl font-bold">{t("page.fairness.title")}</h1>
-      <p className="mt-1 text-lg text-muted">{t("page.fairness.subtitle")}</p>
+    <div className="flex w-full flex-col gap-4">
+      <header>
+        <h1 className="text-3xl font-bold">{t("page.fairness.title")}</h1>
+        <p className="mt-1 text-lg text-muted">{t("page.fairness.subtitle")}</p>
+      </header>
 
-      <section aria-label={t("fairness.legend")} className="mt-4">
+      <section aria-label={t("fairness.legend")}>
         <h2 className="sr-only">{t("fairness.legend")}</h2>
         <ul className="flex flex-wrap gap-2 text-base font-semibold">
           {(["day", "night", "idle"] as const).map((kind) => (
@@ -88,7 +90,7 @@ export function FairnessScreen() {
               {t(`block.kind.${kind}`)}
             </li>
           ))}
-          <li className="flex min-h-12 items-center gap-2 rounded-lg border-4 border-accent px-3">
+          <li className="flex min-h-12 items-center gap-2 rounded-lg border-4 border-foreground px-3">
             <span aria-hidden="true">★</span>
             {t("fairness.yourFeeder")}
           </li>
@@ -96,12 +98,12 @@ export function FairnessScreen() {
       </section>
 
       {startDay === null ? (
-        <p className="mt-6 text-xl">{t("fairness.loading")}</p>
+        <p className="text-xl">{t("fairness.loading")}</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div className="overflow-x-auto">
           <table
             aria-label={t("fairness.tableLabel")}
-            className="w-full table-fixed border-separate border-spacing-1 text-center"
+            className="w-full max-w-4xl table-fixed border-separate border-spacing-1 text-center"
           >
             <thead>
               <tr>
@@ -116,7 +118,7 @@ export function FairnessScreen() {
                       scope="col"
                       data-watched={isWatched}
                       className={`rounded-lg border-2 px-1 py-2 text-base font-bold ${
-                        isWatched ? "border-accent bg-surface text-accent" : "border-border"
+                        isWatched ? "border-foreground bg-surface text-foreground" : "border-border"
                       }`}
                     >
                       {isWatched && <span aria-hidden="true">★ </span>}
@@ -157,7 +159,7 @@ export function FairnessScreen() {
                           data-watched={isWatched}
                           className={`min-h-12 rounded-lg border-2 px-1 py-2 text-base font-bold ${
                             KIND_STYLE[kind].cell
-                          } ${isWatched ? "border-4 border-accent" : "border-transparent"}`}
+                          } ${isWatched ? "border-4 border-foreground" : "border-transparent"}`}
                         >
                           <span aria-hidden="true" className="block text-2xl leading-none">
                             {KIND_STYLE[kind].icon}

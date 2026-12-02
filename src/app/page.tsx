@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { DashboardScreen } from "./DashboardScreen";
 
-export default function Home(): never {
-  redirect("/feeders");
+export default function Home() {
+  return <DashboardScreen />;
 }

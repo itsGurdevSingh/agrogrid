@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { AlertEvent } from "@/lib/alerts";
 import { alertText, subscribeIncomingAlerts } from "@/store/notificationStore";
@@ -15,6 +16,7 @@ const MAX_TOASTS = 4;
  */
 export function ToastHost() {
   const { lang, t } = useLanguage();
+  const { formatTime } = useFormatTime();
   const [toasts, setToasts] = useState<readonly AlertEvent[]>([]);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function ToastHost() {
       className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4"
     >
       {toasts.map((alert) => {
-        const { title, body } = alertText(alert, lang);
+        const { title, body } = alertText(alert, lang, undefined, formatTime);
         return (
           <div
             key={alert.id}

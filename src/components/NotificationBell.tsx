@@ -71,7 +71,7 @@ export function NotificationBell({ renderDrawer }: NotificationBellProps) {
           <span
             data-testid="unread-badge"
             aria-hidden="true"
-            className="absolute -right-2 -top-2 inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-danger px-1.5 text-sm font-bold text-black"
+            className="absolute -right-2 -top-2 inline-flex min-h-6 min-w-6 items-center justify-center rounded-full bg-danger px-1.5 text-sm font-bold text-on-accent"
           >
             {badgeText}
           </span>

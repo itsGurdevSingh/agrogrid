@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { useFormatTime } from "@/hooks/useFormatTime";
 import { useSubstation } from "@/hooks/useSubstation";
+import { formatDateTime } from "@/lib/format-time";
+import { WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
 import { setClock } from "@/store/substationStore";
 
 // Operator screens are English only (Req 15.10), so strings live here, not in the Translation_Layer.
@@ -20,6 +23,7 @@ function fromInputValue(value: string): number {
 export function ClockControl() {
   const { state } = useSubstation();
   const clock = state.demoClock;
+  const { timeFormat } = useFormatTime();
   const [fixedText, setFixedText] = useState<string | null>(null);
   const [speedText, setSpeedText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,22 +62,22 @@ export function ClockControl() {
   }
 
   return (
-    <section aria-labelledby="clock-heading" className="rounded-lg border border-zinc-600 p-4">
+    <section aria-labelledby="clock-heading" className="rounded-lg border border-border p-4">
       <h2 id="clock-heading" className="mb-1 text-xl font-bold">
         Demo clock
       </h2>
-      <p className="mb-3 text-zinc-300" aria-live="polite">
+      <p className="mb-3 text-muted" aria-live="polite">
         Current mode:{" "}
         {clock.mode === "device"
           ? "Device time"
-          : `Fixed time (${toInputValue(clock.fixedAtMs).replace("T", " ")} UTC start, ${clock.speedMultiplier}x speed)`}
+          : `Fixed time (${formatDateTime(clock.fixedAtMs, timeFormat, "en", WALL_CLOCK_OFFSET_MS / 60_000)} UTC start, ${clock.speedMultiplier}x speed)`}
       </p>
 
       <button
         type="button"
         onClick={switchToDeviceTime}
         disabled={clock.mode === "device"}
-        className="mb-4 min-h-12 min-w-12 rounded-lg border border-zinc-400 px-4 py-2 font-bold disabled:opacity-50"
+        className="mb-4 min-h-12 min-w-12 rounded-lg border border-border px-4 py-2 font-bold disabled:opacity-50"
       >
         Use device time
       </button>
@@ -85,7 +89,7 @@ export function ClockControl() {
             type="datetime-local"
             value={fixedValue}
             onChange={(e) => setFixedText(e.target.value)}
-            className="min-h-12 rounded border border-zinc-400 bg-black px-3 text-white"
+            className="min-h-12 rounded border border-border bg-surface px-3 text-foreground"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -97,17 +101,17 @@ export function ClockControl() {
             step="any"
             value={speedValue}
             onChange={(e) => setSpeedText(e.target.value)}
-            className="min-h-12 rounded border border-zinc-400 bg-black px-3 text-white"
+            className="min-h-12 rounded border border-border bg-surface px-3 text-foreground"
           />
         </label>
         {error ? (
-          <p role="alert" className="font-bold text-red-400">
+          <p role="alert" className="font-bold text-danger">
             {error}
           </p>
         ) : null}
         <button
           type="submit"
-          className="min-h-12 min-w-12 rounded-lg bg-sky-400 px-4 py-2 font-bold text-black"
+          className="min-h-12 min-w-12 rounded-lg bg-accent px-4 py-2 font-bold text-on-accent"
         >
           Set fixed time
         </button>

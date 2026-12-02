@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { FaultLinemanCard } from "@/components/FaultLinemanCard";
 import { FeederCard } from "@/components/FeederCard";
 import { MapView } from "@/components/map/MapView";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useFormatTime } from "@/hooks/useFormatTime";
 import { useNow } from "@/hooks/useNow";
 import { useSubstation } from "@/hooks/useSubstation";
-import { formatTimeHHMM } from "@/lib/clock";
 import { projectedStartTime, resolveBlockForTime } from "@/lib/schedule-engine";
 import type { Coord, FeederId } from "@/lib/types";
 import { getEffectiveStatuses, getQueueOrder } from "@/store/substationStore";
@@ -22,11 +22,14 @@ import { PinTools, resolveMapTap, type Offer } from "./PinTools";
 
 export function MyFeedersScreen() {
   const { lang, t } = useLanguage();
+  const { formatTime } = useFormatTime();
   const snapshot = useSubstation();
   const nowMs = useNow();
   const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
   const [notice, setNotice] = useState<string | null>(null);
   const [mapOffer, setMapOffer] = useState<Offer | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ feederId: FeederId; seq: number } | null>(null);
+  const mapSectionRef = useRef<HTMLElement>(null);
 
   const feeders = useMemo(() => Object.values(snapshot.state.feeders), [snapshot.state.feeders]);
 
@@ -43,12 +46,20 @@ export function MyFeedersScreen() {
   function handleMapTap(coord: Coord) {
     const hit = resolveMapTap(coord, feeders);
     if (!hit) return;
+    // Tapping inside a zone pins it at once. Only a nearest-line guess asks first.
+    if (hit.exact) {
+      add(hit.feederId);
+      return;
+    }
     setMapOffer({
       feederId: hit.feederId,
-      message: hit.exact
-        ? t("watchlist.pin.confirm", { feeder: nameOf(hit.feederId) })
-        : t("pin.map.nearest", { feeder: nameOf(hit.feederId) }),
+      message: t("pin.map.nearest", { feeder: nameOf(hit.feederId) }),
     });
+  }
+
+  function zoomTo(feederId: FeederId) {
+    setFocusRequest((prev) => ({ feederId, seq: (prev?.seq ?? 0) + 1 }));
+    mapSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   // Saved feeders in Queue_Order so the soonest turn comes first.
@@ -76,7 +87,10 @@ export function MyFeedersScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">{t("page.myFeeders.title")}</h1>
+      <header>
+        <h1 className="text-3xl font-bold">{t("page.myFeeders.title")}</h1>
+        <p className="mt-1 text-lg text-muted">{t("page.myFeeders.subtitle")}</p>
+      </header>
 
       {notice && (
         <p role="status" className="rounded-lg border-2 border-border bg-surface p-3 text-lg">
@@ -84,6 +98,8 @@ export function MyFeedersScreen() {
         </p>
       )}
 
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5 xl:items-start">
+      <div className="min-w-0 space-y-6 xl:col-span-3">
       {watchlist.length === 0 ? (
         <section className="rounded-xl border-2 border-border bg-surface p-4">
           <h2 className="text-2xl font-bold">{t("watchlist.empty.title")}</h2>
@@ -99,9 +115,9 @@ export function MyFeedersScreen() {
           <h2 id="saved-heading" className="text-2xl font-bold">
             {t("myFeeders.savedHeading")}
           </h2>
-          <ul className="grid gap-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {(saved ?? []).map((s) => (
-              <li key={s.feeder.id} className="space-y-3">
+              <li key={s.feeder.id} className="min-w-0 space-y-2">
                 <FeederCard
                   feeder={s.feeder}
                   status={s.status}
@@ -110,9 +126,11 @@ export function MyFeedersScreen() {
                   activeEndMs={s.activeEndMs}
                   nextStartMs={s.nextStartMs}
                   compensation={s.compensation}
+                  onPin={add}
+                  onZoom={zoomTo}
                 />
-                <p data-testid="next-turn" className="text-lg">
-                  {t("myFeeders.nextTurn")}: {formatTimeHHMM(s.nextStartMs, lang)}
+                <p data-testid="next-turn" className="text-base">
+                  {t("myFeeders.nextTurn")}: {formatTime(s.nextStartMs)}
                 </p>
                 {s.status === "FAULT" && s.fault && (
                   <FaultLinemanCard feeder={s.feeder} fault={s.fault} compensation={s.compensation} />
@@ -138,13 +156,25 @@ export function MyFeedersScreen() {
         onDismissMapOffer={() => setMapOffer(null)}
       />
 
-      <section aria-labelledby="map-heading" className="space-y-2">
+      </div>
+
+      <section
+        ref={mapSectionRef}
+        aria-labelledby="map-heading"
+        className="min-w-0 scroll-mt-4 space-y-2 xl:sticky xl:top-4 xl:col-span-2"
+      >
         <h2 id="map-heading" className="text-2xl font-bold">
           {t("map.title")}
         </h2>
         <p className="text-lg text-muted">{t("pin.map.hint")}</p>
-        <MapView className="h-96 w-full" onPin={add} onMapTap={handleMapTap} />
+        <MapView
+          className="h-96 w-full xl:h-[32rem]"
+          focusRequest={focusRequest}
+          onPin={add}
+          onMapTap={handleMapTap}
+        />
       </section>
+      </div>
     </div>
   );
 }

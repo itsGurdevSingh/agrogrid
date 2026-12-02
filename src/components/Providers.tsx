@@ -1,11 +1,27 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useLanguage } from "@/hooks/useLanguage";
 import { useSubstation } from "@/hooks/useSubstation";
 import { ToastHost } from "./ToastHost";
 import { ingestTransitions } from "@/store/notificationStore";
+import { getPreferences, usePreferences } from "@/store/preferencesStore";
 import { subscribeTransitions } from "@/store/substationStore";
+
+/** Keeps <html data-theme> and <html lang> in step with stored preferences. */
+function HtmlAttributesSync() {
+  const { theme, language } = usePreferences();
+
+  useEffect(() => {
+    // Read the client snapshot directly: during hydration the hook value is the
+    // server default, which would briefly override the pre-paint script's result.
+    const current = getPreferences();
+    const root = document.documentElement;
+    root.setAttribute("data-theme", current.theme);
+    root.setAttribute("lang", current.language);
+  }, [theme, language]);
+
+  return null;
+}
 
 /**
  * Client-side wiring shared by every screen:
@@ -13,18 +29,14 @@ import { subscribeTransitions } from "@/store/substationStore";
  * - the <html lang> attribute follows the selected language.
  */
 export function Providers({ children }: { children: ReactNode }) {
-  const { lang } = useLanguage();
   // Subscribing keeps the substation store initialised and synced across tabs.
   useSubstation();
 
   useEffect(() => subscribeTransitions(ingestTransitions), []);
 
-  useEffect(() => {
-    document.documentElement.lang = lang === "pa" ? "pa" : "en";
-  }, [lang]);
-
   return (
     <>
+      <HtmlAttributesSync />
       {children}
       <ToastHost />
     </>
