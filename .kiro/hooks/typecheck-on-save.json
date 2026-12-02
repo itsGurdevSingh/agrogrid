@@ -1,0 +1,10 @@
+{
+  "name": "Typecheck on save",
+  "description": "Runs the TypeScript compiler on every .ts/.tsx save to verify types and scheduling logic. Shell command only, no LLM calls.",
+  "event": "PostFileSave",
+  "matcher": "\\.(ts|tsx)$",
+  "action": {
+    "type": "shell",
+    "command": "npx tsc --noEmit"
+  }
+}

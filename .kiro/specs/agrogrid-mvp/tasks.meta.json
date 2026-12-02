@@ -1,0 +1,241 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Set up project tooling and test infrastructure": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045393
+      },
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186052465
+      }
+    ],
+    "2.1 Create domain types and stored-shape validators": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045412
+      }
+    ],
+    "2.2 Create Seed_Data and seed loader": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045431
+      }
+    ],
+    "2.3 Create shared fast-check arbitraries": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045448
+      }
+    ],
+    "3.1 Implement `src/lib/schedule-engine.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045467
+      }
+    ],
+    "4.1 Implement `src/lib/clock.ts` and time formatting": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045486
+      }
+    ],
+    "5.1 Implement `src/lib/compensation.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045506
+      }
+    ],
+    "5.7 Add `statusFromSchedule` to the schedule engine": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045522
+      }
+    ],
+    "6.1 Implement `src/lib/geo.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045539
+      }
+    ],
+    "6.4 Implement `src/lib/search.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045555
+      }
+    ],
+    "6.6 Implement `src/lib/watchlist.ts` and `src/lib/subscriptions.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045572
+      }
+    ],
+    "6.12 Implement `src/lib/alerts.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045589
+      }
+    ],
+    "6.18 Add fault-form validators to `src/lib/validation.ts`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045604
+      }
+    ],
+    "7.1 Implement `src/lib/translate.ts` and string tables": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045621
+      }
+    ],
+    "8. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045637
+      }
+    ],
+    "9.1 Implement the substation store": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045655
+      }
+    ],
+    "9.7 Implement the farmer preference stores": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045672
+      }
+    ],
+    "10.1 Build the root layout, Night_Theme, and header": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045696
+      }
+    ],
+    "10.2 Build feeder components": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045719
+      }
+    ],
+    "10.4 Build notification UI": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045742
+      }
+    ],
+    "11.1 Implement map components": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045760
+      }
+    ],
+    "12.1 Build the All Feeders screen at `/feeders`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045778
+      }
+    ],
+    "12.2 Build the My Feeders screen at `/my-feeders`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045797
+      }
+    ],
+    "12.3 Build the fairness screen at `/fairness`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045814
+      }
+    ],
+    "12.4 Add navigation and home page": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045830
+      }
+    ],
+    "13. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045847
+      }
+    ],
+    "14.1 Build the PIN gate at `/operator`": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045864
+      }
+    ],
+    "14.2 Build power controls with overload confirmation": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045882
+      }
+    ],
+    "14.3 Build the fault logging form and resolve control": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045898
+      }
+    ],
+    "14.4 Build the Rotate Shift control": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045915
+      }
+    ],
+    "14.5 Build the action log, Demo_Clock control, and reset": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045931
+      }
+    ],
+    "14.6 Compose the operator page": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045949
+      }
+    ],
+    "15. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "df9a5a96-4db6-43f1-8cf6-2866d575eb21",
+        "chatSessionId": "sess_b11d5c45-be5a-406e-8af6-feaec92a4ad0",
+        "timestamp": 1796186045967
+      }
+    ]
+  }
+}
