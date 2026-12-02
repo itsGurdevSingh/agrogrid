@@ -34,7 +34,7 @@ export function StatusPill({ status }: { status: FeederStatus }) {
   return (
     <span
       data-status={status}
-      className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-surface-2 px-3 text-base font-semibold text-foreground"
+      className="inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface-2 px-3 text-base font-semibold text-foreground"
     >
       <span
         aria-hidden="true"

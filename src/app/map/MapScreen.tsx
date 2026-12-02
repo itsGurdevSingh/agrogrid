@@ -158,7 +158,7 @@ export function MapScreen() {
   }, [youPosition, items, feeders]);
 
   return (
-    <div className="relative isolate h-[calc(100vh-7.5rem)] overflow-hidden rounded-lg border border-border supports-[height:100dvh]:h-[calc(100dvh-7.5rem)]">
+    <div className="relative isolate h-[calc(100vh-10.5rem)] overflow-hidden rounded-lg border border-border supports-[height:100dvh]:h-[calc(100dvh-10.5rem)] md:h-[calc(100vh-7.5rem)] md:supports-[height:100dvh]:h-[calc(100dvh-7.5rem)]">
       <h1 className="sr-only">{t("nav.map")}</h1>
 
       <MapView
@@ -213,7 +213,7 @@ export function MapScreen() {
       )}
 
       <LocateCard
-        className="absolute bottom-[5.5rem] left-3 right-3 z-(--z-map-chrome) md:bottom-12 md:right-auto md:max-w-md"
+        className="absolute bottom-[7.5rem] left-3 right-3 z-(--z-map-chrome) md:bottom-12 md:right-auto md:max-w-md"
         locating={locate.status === "locating"}
         failed={locate.denied || locate.unavailable}
         armed={armed}

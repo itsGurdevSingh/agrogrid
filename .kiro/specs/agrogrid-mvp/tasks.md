@@ -990,12 +990,20 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
 - [x] 50. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [-] 51. Final verification and commit
+- [x] 51. Final verification and commit
   - Run `npx tsc --noEmit`, `npx eslint src`, and `npm run build`, and fix failures until all pass
   - Smoke check routes `/`, `/map`, `/settings`, `/operator` and redirects `/feeders`, `/my-feeders`, `/fairness` to `/` (use `next start` in the background and `Invoke-WebRequest`, then stop it)
   - Check layouts at 1280px and 390px: use a headless browser only if one is already installed; otherwise inspect the CSS classes (`max-w-6xl`, `md:pl-60`, `grid-cols-1 md:grid-cols-2`, mobile bar paddings) and report that it was an inspection
   - Stage `.kiro/` together with the code changes, never `.env*`, and commit with `refactor(ui): apply minimal monochrome design system and uniform layout`
   - _Requirements: 39.1, 39.2, 39.3, 39.4, 39.5_
+
+- [-] 52. Fix mobile layout defects at 390px
+  - On `/`, make the KPI strip readable at 390px (for example stack to one column or a 1+2 layout below `sm`, keep uniform tile height per row) so labels and the status pill do not truncate or overflow
+  - On `FeederCard`, keep the fixed height but let the bottom-row actions fit (icon-plus-short-label or icon-only with `aria-label` below `sm`) so Contact Lineman is never clipped; let the shift window and countdown fit without truncation (smaller `tabular-nums` size below `sm` or two lines inside the fixed middle row)
+  - Keep the status pill on one line (`whitespace-nowrap`) everywhere
+  - On `/map`, make the bottom `FeederStrip` fully visible above the bottom navigation and horizontally scrollable
+  - Re-check `/`, `/map`, `/operator`, `/settings` at 390px and 1280px with the installed headless Chrome (screenshots outside the repo), then run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit overview cards and map strip at 390px`
+  - _Requirements: 19.1, 35.1, 39.3_
 
 ## Notes
 
@@ -1061,7 +1069,8 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 45, "tasks": ["49.1", "49.2"] },
     { "id": 46, "tasks": ["49.3", "49.4"] },
     { "id": 47, "tasks": ["50"] },
-    { "id": 48, "tasks": ["51"] }
+    { "id": 48, "tasks": ["51"] },
+    { "id": 49, "tasks": ["52"] }
   ]
 }
 ```

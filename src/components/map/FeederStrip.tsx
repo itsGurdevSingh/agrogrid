@@ -48,7 +48,7 @@ export function FeederStrip({
   return (
     <nav
       aria-label={t("map.feederStrip")}
-      className={`absolute inset-x-0 bottom-8 z-(--z-map-chrome) flex gap-2 overflow-x-auto px-3 md:inset-x-auto md:right-3 md:top-20 md:bottom-12 md:w-44 md:flex-col md:overflow-x-visible md:overflow-y-auto md:px-0 ${className}`}
+      className={`absolute inset-x-0 bottom-14 z-(--z-map-chrome) flex gap-2 overflow-x-auto px-3 md:inset-x-auto md:right-3 md:top-20 md:bottom-12 md:w-44 md:flex-col md:overflow-x-visible md:overflow-y-auto md:px-0 ${className}`}
     >
       {ordered.map(({ feeder, status }) => {
         const { dot, Icon } = STATUS_STYLE[status];

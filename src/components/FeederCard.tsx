@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BellToggle } from "@/components/BellToggle";
 import { ContactSheet } from "@/components/ContactSheet";
-import { MakeUpPowerIcon } from "@/components/icons";
+import { ListIcon, MakeUpPowerIcon } from "@/components/icons";
 import { PinButton } from "@/components/PinButton";
 import { StatusPill } from "@/components/StatusPill";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -114,37 +114,43 @@ export function FeederCard({
       : [turnText, feeder.lineman.name].filter(Boolean).join(" · ");
 
   const buttonClass =
-    "inline-flex min-h-12 shrink-0 items-center justify-center rounded-lg border px-3 text-base font-bold";
+    "inline-flex min-h-12 min-w-12 items-center justify-center whitespace-nowrap rounded-lg border px-2 text-sm font-bold sm:shrink-0 sm:px-3 sm:text-base";
 
   return (
     <article
       aria-label={feeder.name[lang]}
       data-status={status}
-      className="flex h-[11rem] flex-col justify-between overflow-hidden rounded-lg border border-border bg-surface p-4"
+      className="flex h-60 flex-col sm:h-[11rem] justify-between overflow-hidden rounded-lg border border-border bg-surface p-4"
     >
-      <div className="flex min-h-12 items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:justify-between">
+        <div className="min-w-0 sm:flex-1">
           <h3 className="truncate text-lg font-bold leading-tight">{feeder.name[lang]}</h3>
           <p className="truncate text-base leading-tight text-muted">
             {t("icon.transformer")} {feeder.transformers[0]?.id ?? ""}
           </p>
         </div>
-        <StatusPill status={status} />
+        <div className="order-last col-span-3 justify-self-start sm:order-none sm:col-span-1">
+          <StatusPill status={status} />
+        </div>
         {showPin && <PinButton compact feederId={feeder.id} feederName={feeder.name} onPin={onPin} />}
         {showBell && <BellToggle compact feederId={feeder.id} feederName={feeder.name} />}
       </div>
 
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <div
+        className={`flex min-h-12 min-w-0 justify-center gap-0 ${
+          status === "COMPENSATION" ? "items-center justify-between gap-2" : "flex-col sm:flex-row sm:items-center sm:justify-between sm:gap-2"
+        }`}
+      >
         <p
           data-testid="feeder-window"
-          className="truncate text-2xl font-bold tabular-nums leading-tight"
+          className="min-w-0 truncate text-xl font-bold tabular-nums leading-tight sm:text-2xl"
         >
           {windowText}
         </p>
         {status === "COMPENSATION" ? (
           <span
             data-testid="feeder-compensation"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-0.5 text-base font-semibold"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface-2 px-2 py-0.5 text-sm font-semibold sm:px-3 sm:text-base"
           >
             <MakeUpPowerIcon size={20} aria-hidden="true" />
             <span>{t("feeder.makeUp")}</span>
@@ -154,7 +160,7 @@ export function FeederCard({
             <p
               data-testid="feeder-timer"
               aria-live="off"
-              className="min-w-0 shrink truncate text-base font-semibold tabular-nums text-muted"
+              className="min-w-0 shrink truncate text-sm font-semibold tabular-nums text-muted sm:text-base"
             >
               {countdown}
             </p>
@@ -176,7 +182,10 @@ export function FeederCard({
             aria-label={t("feeder.details.aria", { feeder: feeder.name[lang] })}
             className={`${buttonClass} border-muted bg-surface text-foreground`}
           >
-            {t("feeder.details")}
+            <span className="sm:hidden" aria-hidden="true">
+              <ListIcon size={24} />
+            </span>
+            <span className="sr-only sm:not-sr-only">{t("feeder.details")}</span>
           </button>
         )}
         {showContact && (
