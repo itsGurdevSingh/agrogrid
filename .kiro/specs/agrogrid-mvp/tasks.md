@@ -1379,7 +1379,7 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
 - [x] 77. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [-] 78. Final verification and commit
+- [x] 78. Final verification and commit
   - Run `npx tsc --noEmit`, `npx eslint src`, `npm test`, and `npm run build`; fix failures until all four pass
   - With the installed headless Chrome (screenshots outside the repo), load each of these at 320px, 390px, 768px, and 1280px, and for each assert `document.documentElement.scrollWidth <= clientWidth`, listing offending elements if not: every `/setup` step (Language, Find your area with a PIN_Code result list, Choose substation, My feeders), `/` with the Feeder_Detail_Drawer open, `/map`, `/operator` (locked and unlocked with PIN 1234), and `/settings`; also confirm that with no stored selection `/` reaches `/setup` and Skip shows the default substation's Overview
   - Fix any overflow found and re-run the checks and the four commands above
