@@ -997,13 +997,18 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
   - Stage `.kiro/` together with the code changes, never `.env*`, and commit with `refactor(ui): apply minimal monochrome design system and uniform layout`
   - _Requirements: 39.1, 39.2, 39.3, 39.4, 39.5_
 
-- [-] 52. Fix mobile layout defects at 390px
+- [x] 52. Fix mobile layout defects at 390px
   - On `/`, make the KPI strip readable at 390px (for example stack to one column or a 1+2 layout below `sm`, keep uniform tile height per row) so labels and the status pill do not truncate or overflow
   - On `FeederCard`, keep the fixed height but let the bottom-row actions fit (icon-plus-short-label or icon-only with `aria-label` below `sm`) so Contact Lineman is never clipped; let the shift window and countdown fit without truncation (smaller `tabular-nums` size below `sm` or two lines inside the fixed middle row)
   - Keep the status pill on one line (`whitespace-nowrap`) everywhere
   - On `/map`, make the bottom `FeederStrip` fully visible above the bottom navigation and horizontally scrollable
   - Re-check `/`, `/map`, `/operator`, `/settings` at 390px and 1280px with the installed headless Chrome (screenshots outside the repo), then run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): fit overview cards and map strip at 390px`
   - _Requirements: 19.1, 35.1, 39.3_
+
+- [-] 53. Fix the over-full Active Feeder KPI tile at md+
+  - In `KpiStrip.tsx` / `KpiCard.tsx`, make all three KPI tiles share one height that fits their content at 768px and 1280px (for example a taller uniform height at `md` or a smaller value size), so the label, feeder name, and status pill never overlap or overflow
+  - Re-check `/` at 390px, 768px, and 1280px with the installed headless Chrome (screenshots outside the repo), run `npx tsc --noEmit`, `npx eslint src`, `npm test`, `npm run build`, and commit with `fix(ui): keep KPI tiles uniform on desktop`
+  - _Requirements: 19.2, 39.3_
 
 ## Notes
 
@@ -1070,7 +1075,8 @@ Implementation is in TypeScript (the design uses TypeScript) on Next.js App Rout
     { "id": 46, "tasks": ["49.3", "49.4"] },
     { "id": 47, "tasks": ["50"] },
     { "id": 48, "tasks": ["51"] },
-    { "id": 49, "tasks": ["52"] }
+    { "id": 49, "tasks": ["52"] },
+    { "id": 50, "tasks": ["53"] }
   ]
 }
 ```
