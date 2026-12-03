@@ -29,7 +29,7 @@ export function RowShell({
     <>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px] text-left">
         <span className="t-row break-words text-ink">{title}</span>
-        {subtitle !== undefined && <span className="t-small break-words text-muted">{subtitle}</span>}
+        {subtitle !== undefined && <span className="t-small break-words whitespace-pre-line text-muted">{subtitle}</span>}
       </span>
       {pill}
       {chevron && (
@@ -65,6 +65,7 @@ export function statusPillText(view: FeederView, t: ReturnType<typeof useLanguag
       return t("st.cutShort");
     case "CUT_PERMIT":
       return t("st.permitShort");
+    case "FAULT_AHEAD":
     case "FAULT_KNOWN":
     case "FAULT_UNKNOWN":
       return t("st.fault");
@@ -73,6 +74,21 @@ export function statusPillText(view: FeederView, t: ReturnType<typeof useLanguag
         ? t("st.upcoming")
         : t("st.off");
   }
+}
+
+/**
+ * One line for a fault that staff know about before the feeder's turn:
+ * whether the repair is expected before the turn, or power may start after it.
+ */
+export function faultAheadNote(
+  view: FeederView,
+  t: ReturnType<typeof useLanguage>["t"],
+  formatTime: (ms: number) => string,
+): string {
+  const eta = view.fault?.category === "KNOWN" ? view.fault.etaMs : undefined;
+  if (eta === undefined) return t("today.faultAheadUnknown");
+  if (view.nextStartMs !== undefined && eta <= view.nextStartMs) return t("today.faultAheadBefore");
+  return t("today.faultAheadAfter", { time: formatTime(eta) });
 }
 
 /** One-line summary under a feeder name on Today. */
@@ -89,6 +105,13 @@ export function useRowSubtitle(): (view: FeederView, nowMs: number) => string {
         return t("today.cutBackAt", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
       case "CUT_PERMIT":
         return t("today.permitBackAt", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
+      case "FAULT_AHEAD": {
+        const next =
+          view.nextStartMs === undefined
+            ? t("today.restDay")
+            : t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) });
+        return `${next}\n${faultAheadNote(view, t, fmt.formatTime)}`;
+      }
       case "FAULT_KNOWN":
         return t("today.faultBackBy", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
       case "FAULT_UNKNOWN":
@@ -102,9 +125,7 @@ export function useRowSubtitle(): (view: FeederView, nowMs: number) => string {
             duration: fmt.formatCountdown(minutes),
           });
         }
-        return view.fault !== undefined
-          ? `${t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) })} · ${t("today.faultPending")}`
-          : t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) });
+        return t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) });
       }
     }
   };
@@ -124,6 +145,7 @@ export function FeederRow({ view, nowMs, chevron = true }: { view: FeederView; n
     />
   );
 }
+
 
 
 

@@ -4,6 +4,7 @@
  * No Date.now(), I/O, React or browser dependencies; `nowMs` is an argument.
  */
 
+import { isInSupplyTurn } from './feeder-status';
 import { activeCut, upcomingCut, type PlannedCut } from './planned-cuts';
 import {
   assignmentsForDay,
@@ -11,6 +12,7 @@ import {
   projectedStartTime,
   resolveBlockForTime,
   rotationDayFor,
+  statusFromSchedule,
   type BlockId,
   type SupplyBlock,
 } from './schedule-engine';
@@ -34,6 +36,8 @@ export type PowerPhase =
   | 'OFF'
   | 'CUT_SCHEDULED'
   | 'CUT_PERMIT'
+  /** Staff know of a fault before the feeder's turn: power may be late. */
+  | 'FAULT_AHEAD'
   | 'FAULT_KNOWN'
   | 'FAULT_UNKNOWN';
 
@@ -147,7 +151,22 @@ export function buildFeederView(
   if (fault !== undefined) view.fault = fault;
   if (comp !== undefined) view.compensation = comp;
 
+  const setNextStart = (): void => {
+    const projected = projectedStartTime(feederId, rotation, nowMs);
+    view.nextStartMs =
+      projected <= nowMs ? projectedStartTime(feederId, rotation, current.endMs) : projected;
+    const off = lastSupplyEnd(feederId, rotation, nowMs);
+    if (off !== undefined) view.offSinceMs = off;
+  };
+
   if (status === 'FAULT') {
+    // Staff can know about a fault before the feeder's turn (a fallen pole, repair under way).
+    // Farmers are told power may be late; the live countdown only runs during the turn.
+    if (!isInSupplyTurn(statusFromSchedule(feederId, rotation, nowMs, comp, false))) {
+      view.phase = 'FAULT_AHEAD';
+      setNextStart();
+      return view;
+    }
     if (fault?.category === 'KNOWN' && fault.etaMs !== undefined && fault.etaMs > nowMs) {
       view.phase = 'FAULT_KNOWN';
       view.span = { startMs: fault.outageStartMs, endMs: fault.etaMs };
@@ -191,12 +210,7 @@ export function buildFeederView(
   }
 
   // QUEUED: off now. Find the next start strictly after now.
-  const projected = projectedStartTime(feederId, rotation, nowMs);
-  const nextStartMs =
-    projected <= nowMs ? projectedStartTime(feederId, rotation, current.endMs) : projected;
-  view.nextStartMs = nextStartMs;
-  const off = lastSupplyEnd(feederId, rotation, nowMs);
-  if (off !== undefined) view.offSinceMs = off;
+  setNextStart();
   return view;
 }
 
@@ -226,7 +240,11 @@ export function matchesPowerFilter(view: FeederView, filter: PowerFilter, nowMs:
     case 'CUT':
       return view.phase === 'CUT_SCHEDULED' || view.phase === 'CUT_PERMIT';
     case 'FAULT':
-      return view.phase === 'FAULT_KNOWN' || view.phase === 'FAULT_UNKNOWN';
+      return (
+        view.phase === 'FAULT_KNOWN' ||
+        view.phase === 'FAULT_UNKNOWN' ||
+        view.phase === 'FAULT_AHEAD'
+      );
     case 'UPCOMING':
       return (
         view.phase === 'OFF' &&
@@ -258,6 +276,7 @@ export function pickMainFeeder(
 export function minutesBetween(toMs: number, fromMs: number): number {
   return minutesUntil(toMs, fromMs);
 }
+
 
 
 

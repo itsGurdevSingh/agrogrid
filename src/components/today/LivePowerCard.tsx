@@ -6,6 +6,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import type { FeederView } from "@/lib/feeder-view";
 import { rotationDayFor } from "@/lib/schedule-engine";
 import { Pill } from "@/components/ui/Pill";
+import { faultAheadNote } from "./FeederRow";
 import { PowerTimeline } from "./PowerTimeline";
 
 /** "6:00 PM", or "6:00 PM, Fri, 4 Dec" when the instant is not on today's rotation day. */
@@ -37,6 +38,7 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
   const isFault =
     view.phase === "FAULT_KNOWN" ||
     view.phase === "FAULT_UNKNOWN" ||
+    view.phase === "FAULT_AHEAD" ||
     view.phase === "CUT_SCHEDULED" ||
     view.phase === "CUT_PERMIT";
 
@@ -91,6 +93,14 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
         left = t("today.start", { time: fmt.formatTime(w.startMs) });
         right = t("today.end", { time: fmt.formatTime(w.endMs) });
       }
+      break;
+    }
+    case "FAULT_AHEAD": {
+      pill = t("st.faultReported");
+      headline = t("today.mayBeLate");
+      compact = true;
+      sub = faultAheadNote(view, t, fmt.formatTime);
+      if (view.nextStartMs !== undefined) right = t("today.nextStart", { time: when(view.nextStartMs) });
       break;
     }
     case "FAULT_KNOWN": {
@@ -166,6 +176,7 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
     </section>
   );
 }
+
 
 
 

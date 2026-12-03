@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { FollowSheet, MainFeederSheet } from "@/components/feeders/FeederDialogs";
+import { faultAheadNote } from "@/components/today/FeederRow";
 import { useWhenLabel } from "@/components/today/LivePowerCard";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Layout";
@@ -36,6 +37,12 @@ function PowerSentence({ view, nowMs }: { view: FeederView; nowMs: number }) {
       return <>{t("detail.cutNow", { time: endTime })}</>;
     case "CUT_PERMIT":
       return <>{t("detail.permitNow", { time: endTime })}</>;
+    case "FAULT_AHEAD":
+      return (
+        <>
+          {`${view.nextStartMs === undefined ? t("detail.powerOffRest") : t("detail.faultAhead", { time: when(view.nextStartMs) })} ${faultAheadNote(view, t, fmt.formatTime)}`}
+        </>
+      );
     case "FAULT_KNOWN":
       return <>{t("detail.faultBack", { time: endTime })}</>;
     case "FAULT_UNKNOWN":
@@ -168,6 +175,7 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
     </div>
   );
 }
+
 
 
 

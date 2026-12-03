@@ -8,52 +8,50 @@ import type { Fault, FeederStatus } from "../types";
 
 const SUB = SEED_SUBSTATIONS[0];
 const NOW_RANGE = fc.integer({ min: 1_700_000_000_000, max: 1_900_000_000_000 });
+const MIN = 60_000;
 
 describe("resolveFeederStatus", () => {
-  it("only reports a fault while the feeder is in its supply turn", () => {
+  it("makes any open fault a FAULT, in turn or not", () => {
     fc.assert(
       fc.property(NOW_RANGE, fc.constantFrom(...SUB.feeders.map((f) => f.id)), (nowMs, feederId) => {
+        expect(resolveFeederStatus({ feederId, rotation: SUB.rotation, nowMs, hasUnresolvedFault: true })).toBe("FAULT");
         const schedule = statusFromSchedule(feederId, SUB.rotation, nowMs, undefined, false);
-        const withFault = resolveFeederStatus({ feederId, rotation: SUB.rotation, nowMs, hasUnresolvedFault: true });
-        expect(withFault).toBe(isInSupplyTurn(schedule) ? "FAULT" : schedule);
-        const without = resolveFeederStatus({ feederId, rotation: SUB.rotation, nowMs, hasUnresolvedFault: false });
-        expect(without).toBe(schedule);
+        expect(resolveFeederStatus({ feederId, rotation: SUB.rotation, nowMs, hasUnresolvedFault: false })).toBe(schedule);
       }),
     );
   });
 
-  it("keeps an off-turn feeder off even with an open fault", () => {
-    const nowMs = Date.UTC(2026, 11, 3, 9, 42);
-    const off = SUB.feeders.find((f) => statusFromSchedule(f.id, SUB.rotation, nowMs) === "QUEUED")!;
-    expect(
-      resolveFeederStatus({ feederId: off.id, rotation: SUB.rotation, nowMs, hasUnresolvedFault: true }),
-    ).toBe("QUEUED");
+  it("knows which statuses mean the feeder is working", () => {
+    expect(isInSupplyTurn("ACTIVE")).toBe(true);
+    expect(isInSupplyTurn("COMPENSATION")).toBe(true);
+    expect(isInSupplyTurn("QUEUED")).toBe(false);
+    expect(isInSupplyTurn("FAULT")).toBe(false);
   });
 });
 
-describe("fault filter and views", () => {
+describe("fault views", () => {
   const nowMs = Date.UTC(2026, 11, 3, 9, 42);
   const feeders = Object.fromEntries(SUB.feeders.map((f) => [f.id, f]));
   const on = SUB.feeders.find((f) => statusFromSchedule(f.id, SUB.rotation, nowMs) === "ACTIVE")!;
   const off = SUB.feeders.find((f) => statusFromSchedule(f.id, SUB.rotation, nowMs) === "QUEUED")!;
-  const fault = (feederId: string): Fault => ({
+  const fault = (feederId: string, extra: Partial<Fault> = {}): Fault => ({
     feederId,
     category: "UNKNOWN",
     lostMinutes: 10,
-    outageStartMs: nowMs - 600_000,
-    loggedAtMs: nowMs - 600_000,
+    outageStartMs: nowMs - 10 * MIN,
+    loggedAtMs: nowMs - 10 * MIN,
     resolved: false,
+    ...extra,
   });
 
-  const build = (faultOn: string[]) => {
-    const faults = faultOn.map(fault);
+  const build = (faults: Fault[]) => {
     const statuses: Record<string, FeederStatus> = {};
     for (const f of SUB.feeders) {
       statuses[f.id] = resolveFeederStatus({
         feederId: f.id,
         rotation: SUB.rotation,
         nowMs,
-        hasUnresolvedFault: faultOn.includes(f.id),
+        hasUnresolvedFault: faults.some((x) => x.feederId === f.id),
       });
     }
     return buildFeederViews({
@@ -67,19 +65,34 @@ describe("fault filter and views", () => {
     });
   };
 
-  it("shows a fault on the working feeder and keeps it out of Power off", () => {
-    const v = build([on.id]).find((x) => x.feeder.id === on.id)!;
+  it("shows a fault on the working feeder as a live fault", () => {
+    const v = build([fault(on.id)]).find((x) => x.feeder.id === on.id)!;
     expect(v.phase).toBe("FAULT_UNKNOWN");
     expect(matchesPowerFilter(v, "FAULT", nowMs)).toBe(true);
     expect(matchesPowerFilter(v, "OFF", nowMs)).toBe(false);
     expect(matchesPowerFilter(v, "ON", nowMs)).toBe(false);
   });
 
-  it("keeps a feeder outside its turn off and remembers the open fault", () => {
-    const v = build([off.id]).find((x) => x.feeder.id === off.id)!;
+  it("warns that power may be late when staff know of a fault before the turn", () => {
+    const v = build([fault(off.id)]).find((x) => x.feeder.id === off.id)!;
+    expect(v.phase).toBe("FAULT_AHEAD");
+    expect(v.nextStartMs).toBeGreaterThan(nowMs);
+    expect(matchesPowerFilter(v, "FAULT", nowMs)).toBe(true);
+    expect(matchesPowerFilter(v, "OFF", nowMs)).toBe(false);
+    expect(matchesPowerFilter(v, "UPCOMING", nowMs)).toBe(false);
+  });
+
+  it("keeps a known fault ahead of the turn available with its repair time", () => {
+    const eta = nowMs + 30 * MIN;
+    const v = build([fault(off.id, { category: "KNOWN", reason: "Pole replaced", etaMs: eta })]).find(
+      (x) => x.feeder.id === off.id,
+    )!;
+    expect(v.phase).toBe("FAULT_AHEAD");
+    expect(v.fault?.etaMs).toBe(eta);
+  });
+
+  it("returns to normal once the fault is resolved", () => {
+    const v = build([]).find((x) => x.feeder.id === off.id)!;
     expect(v.phase).toBe("OFF");
-    expect(v.fault).toBeDefined();
-    expect(matchesPowerFilter(v, "FAULT", nowMs)).toBe(false);
-    expect(matchesPowerFilter(v, "OFF", nowMs)).toBe(true);
   });
 });

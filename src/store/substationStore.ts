@@ -704,19 +704,6 @@ export function logFault(substationId: string, input: LogFaultInput, options?: M
   const block: Interval | null =
     assigned === 'IDLE' || assigned === undefined ? null : blockWindowForDay(day, assigned);
 
-  // A fault is only known while the feeder is working: in its turn or a make-up window.
-  const compWindow = prev.state.compensation[input.feederId];
-  const inTurn = block !== null && input.outageStartMs >= block.startMs && input.outageStartMs < block.endMs;
-  const inMakeUp =
-    compWindow !== undefined && input.outageStartMs >= compWindow.startMs && input.outageStartMs < compWindow.endMs;
-  if (!inTurn && !inMakeUp) {
-    return {
-      ok: false,
-      code: 'INVALID_FAULT',
-      message: 'A fault can only be logged while the feeder is in its supply turn.',
-      field: 'outageStart',
-    };
-  }
   let remainingMinutes = 0;
   if (block !== null) {
     const left = remainingTime(Math.max(input.outageStartMs, block.startMs), block.endMs);
@@ -1019,6 +1006,7 @@ export function __resetSubstationStoreForTests(): void {
   listeners.clear();
   transitionListeners.clear();
 }
+
 
 
 

@@ -471,6 +471,11 @@ export const MONO_STRINGS = {
   'faults.cutWindow': { en: '{day} · {from}–{to}', pa: '{day} · {from}–{to}' },
   'faults.cutScheduledBody': { en: 'Announced by the central station with a fixed time. Power returns when the cut ends.', pa: 'ਕੇਂਦਰੀ ਸਟੇਸ਼ਨ ਵੱਲੋਂ ਤੈਅ ਸਮੇਂ ਨਾਲ ਐਲਾਨਿਆ ਗਿਆ। ਕੱਟ ਖ਼ਤਮ ਹੁੰਦਿਆਂ ਹੀ ਬਿਜਲੀ ਵਾਪਸ ਆਵੇਗੀ।' },
   'faults.cutPermitBody': { en: 'Work is going on near the lines. A permit has been taken for this time.', pa: 'ਲਾਈਨਾਂ ਦੇ ਨੇੜੇ ਕੰਮ ਚੱਲ ਰਿਹਾ ਹੈ। ਇਸ ਸਮੇਂ ਲਈ ਪਰਮਿਟ ਲਿਆ ਗਿਆ ਹੈ।' },
+  'today.mayBeLate': { en: 'Power may be late', pa: 'ਬਿਜਲੀ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ' },
+  'today.faultAheadBefore': { en: 'Fault reported · repair expected before its turn', pa: 'ਨੁਕਸ ਦੱਸਿਆ ਗਿਆ · ਵਾਰੀ ਤੋਂ ਪਹਿਲਾਂ ਮੁਰੰਮਤ ਹੋਣ ਦੀ ਉਮੀਦ' },
+  'today.faultAheadAfter': { en: 'Fault reported · power may start after {time}', pa: 'ਨੁਕਸ ਦੱਸਿਆ ਗਿਆ · ਬਿਜਲੀ {time} ਤੋਂ ਬਾਅਦ ਸ਼ੁਰੂ ਹੋ ਸਕਦੀ ਹੈ' },
+  'today.faultAheadUnknown': { en: 'Fault reported · power may be late', pa: 'ਨੁਕਸ ਦੱਸਿਆ ਗਿਆ · ਬਿਜਲੀ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ' },
+  'detail.faultAhead': { en: 'Next turn at {time}.', pa: 'ਅਗਲੀ ਵਾਰੀ {time} ਵਜੇ।' },
   'today.untilReturnsAfterFault': {
     en: 'Until power returns · {duration} of power after the fault',
     pa: 'ਬਿਜਲੀ ਵਾਪਸ ਆਉਣ ਤੱਕ · ਨੁਕਸ ਤੋਂ ਬਾਅਦ {duration} ਬਿਜਲੀ',
