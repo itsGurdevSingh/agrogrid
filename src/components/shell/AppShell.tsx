@@ -14,7 +14,7 @@ function subscribeNever(): () => void {
 }
 
 /**
- * Wraps every route with the nav rail, top bar, and bottom bar, except /setup and /operator,
+ * Wraps every route with the nav rail, top bar, and bottom bar, except /setup and the staff routes (/staff, /operator, /lineman),
  * which renders bare. Content sits in a provider keyed by substation id, so
  * drawers and sheets unmount when the selected substation changes.
  */
@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const substationId = useSelectedSubstationId();
-  const bare = ["/setup", "/operator"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const bare = ["/setup", "/staff", "/operator", "/lineman"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
   // Subscribes to the stored selection so the guard re-runs when it changes.
   useAreaSelection();
   // False on the server and during hydration (where the area store reports

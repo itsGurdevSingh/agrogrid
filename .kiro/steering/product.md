@@ -53,3 +53,30 @@ The core question a screen answers: status first, then time, then the next actio
 
 
 
+
+## Staff side (operator and lineman)
+Staff screens follow the same monochrome design system as the farmer UI. They are English only. Farmers only see what the operator has set.
+
+### Roles (only two)
+- **Operator:** full control. Sets the schedule, approves and revokes permits, logs and revises faults, manages the balance ledger and resets lineman PINs.
+- **Lineman:** farmer features plus requesting permits, reporting faults and confirming finished work with a personal PIN.
+- Every staff action is written to an append-only **registry** with the acting person's name, time, target, reason and any attachment.
+
+### Permits
+- Lifecycle: lineman requests -> operator approves (or rejects) -> work finishes and the lineman confirms with their PIN -> operator revokes (closes) the permit and power returns.
+- If the lineman cannot confirm (phone problem), the operator may close the permit anyway. The operator must attach the application image or write a letter, and takes responsibility. This is recorded in the registry.
+- A permit names the lane or feeders it affects. While approved it shows farmers a Permit work cut on those feeders.
+
+### Schedule and balance (manual, never forced)
+- A feeder's supply windows are the rotation blocks (A/B/C) as a default, plus operator edits: extra supply windows and removed windows. The operator may place a window anywhere in the day.
+- Every edit and every fault changes the feeder's **balance** in minutes. Positive means the feeder is owed supply; negative means it received extra supply.
+- A balance entry expires after the balance window (default 24 hours, operator can set 48 or more). Expired entries are written off but stay in history.
+- Compensation is the operator's own decision. Metrics only help to decide; nothing is automatic.
+- Outages no longer create make-up windows by themselves.
+
+### Weekly chart
+- The farmer and operator schedule is a 24-hour grid on the x-axis. Supply, extra supply, scheduled cut, permit work and fault each have their own area.
+- Chart areas may use a chart-only palette (an exception to the no-color-on-surfaces rule). Every area also has a pattern and a legend label, so color is never the only signal. History is kept.
+
+### Storage
+- For now all staff data lives in the browser (local storage), behind small store modules that a backend can replace later.

@@ -467,6 +467,13 @@ export const MONO_STRINGS = {
   'area.pickFirst': { en: 'Pick a substation', pa: 'ਸਬਸਟੇਸ਼ਨ ਚੁਣੋ' },
   'area.back': { en: 'Back to settings', pa: 'ਸੈਟਿੰਗਾਂ ਤੇ ਵਾਪਸ' },
   'feeders.allIn': { en: 'Feeders in {name}', pa: '{name} ਦੇ ਫੀਡਰ' },
+  'weekly.kSupply': { en: 'Power supply', pa: 'ਬਿਜਲੀ ਸਪਲਾਈ' },
+  'weekly.kExtra': { en: 'Extra supply', pa: 'ਵਾਧੂ ਸਪਲਾਈ' },
+  'weekly.chartNote': { en: 'Each bar is one full day, 12 am to 12 am. Tap a day for exact times.', pa: 'ਹਰ ਪੱਟੀ ਇੱਕ ਪੂਰਾ ਦਿਨ ਹੈ, ਰਾਤ 12 ਤੋਂ ਰਾਤ 12 ਤੱਕ। ਸਹੀ ਸਮੇਂ ਲਈ ਦਿਨ ਤੇ ਟੈਪ ਕਰੋ।' },
+  'weekly.chartLabel': { en: 'Power supply by hour for {feeder}', pa: '{feeder} ਲਈ ਘੰਟਿਆਂ ਮੁਤਾਬਕ ਬਿਜਲੀ ਸਪਲਾਈ' },
+  'weekly.dayNone': { en: 'No power planned', pa: 'ਕੋਈ ਬਿਜਲੀ ਤੈਅ ਨਹੀਂ' },
+  'weekly.dayLine': { en: '{from} to {to}: {kind}', pa: '{from} ਤੋਂ {to}: {kind}' },
+  'weekly.dayTitle': { en: '{feeder} on {day}', pa: '{feeder}, {day}' },
 } as const satisfies Record<string, Entry>;
 
 

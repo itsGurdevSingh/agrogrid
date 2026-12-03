@@ -44,6 +44,11 @@
   --highlight: #cdede2;
   --highlight-line: #18745a;
   --tile-filter: grayscale(1);
+  /* Chart-only palette (documented exception). Areas also differ by pattern and label. */
+  --chart-extra: #18745a;
+  --chart-cut: #6b6b6b;
+  --chart-permit: #1d4ed8;
+  --chart-fault: #dc2626;
   --map-attribution-bg: rgba(255, 255, 255, 0.9);
 
   /* Z-index scale. Leaflet panes stay inside an isolated map container. */
@@ -69,6 +74,10 @@
   --highlight: #17352b;
   --highlight-line: #3da382;
   --tile-filter: grayscale(1) invert(1);
+  --chart-extra: #3da382;
+  --chart-cut: #a3a3a3;
+  --chart-permit: #60a5fa;
+  --chart-fault: #f87171;
   --map-attribution-bg: rgba(16, 16, 16, 0.9);
 
   color-scheme: dark;
@@ -103,6 +112,10 @@
   --color-border: var(--line);
   --color-primary: var(--ink);
   --color-on-primary: var(--on-ink);
+  --color-chart-extra: var(--chart-extra);
+  --color-chart-cut: var(--chart-cut);
+  --color-chart-permit: var(--chart-permit);
+  --color-chart-fault: var(--chart-fault);
   --color-dot-active: var(--ink);
   --color-dot-fault: var(--ink);
   --color-dot-compensation: var(--ink);
@@ -437,3 +450,10 @@ a {
   box-shadow: 0 0 0 1px var(--ink);
 }
 
+
+/* Chart areas: solid supply, dotted extra, diagonal cut, vertical permit, crossed fault. */
+.chart-supply { background: var(--ink); }
+.chart-extra { background: var(--chart-extra); background-image: radial-gradient(var(--page) 1.2px, transparent 1.4px); background-size: 6px 6px; }
+.chart-cut { background: var(--chart-cut); background-image: repeating-linear-gradient(45deg, var(--page) 0 2px, transparent 2px 6px); }
+.chart-permit { background: var(--chart-permit); background-image: repeating-linear-gradient(90deg, var(--page) 0 2px, transparent 2px 6px); }
+.chart-fault { background: var(--chart-fault); background-image: repeating-linear-gradient(45deg, var(--page) 0 1.5px, transparent 1.5px 5px), repeating-linear-gradient(-45deg, var(--page) 0 1.5px, transparent 1.5px 5px); }

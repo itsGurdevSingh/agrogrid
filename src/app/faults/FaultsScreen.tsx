@@ -13,6 +13,8 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import type { PlannedCut } from "@/lib/planned-cuts";
+import { permitCuts } from "@/lib/permits";
+import { useOps } from "@/store/opsStore";
 import type { Fault, Feeder } from "@/lib/types";
 import { MS_PER_HOUR } from "@/lib/schedule-engine";
 
@@ -24,6 +26,7 @@ export function FaultsScreen() {
   const fmt = useFormatTime();
   const substationId = useSelectedSubstationId();
   const { state } = useSubstation(substationId);
+  const ops = useOps(substationId);
   const { nowMs, all } = useFeederViews();
 
   const { open, resolved } = useMemo(() => {
@@ -36,10 +39,10 @@ export function FaultsScreen() {
 
   const cuts = useMemo(
     () =>
-      [...(state.plannedCuts ?? [])]
+      [...(state.plannedCuts ?? []), ...(nowMs === null ? [] : permitCuts(ops.permits, nowMs))]
         .filter((c) => nowMs !== null && c.endMs > nowMs)
         .sort((a, b) => a.startMs - b.startMs),
-    [state.plannedCuts, nowMs],
+    [state.plannedCuts, ops.permits, nowMs],
   );
 
   const nextWindow = (feederId: string): string | null => {

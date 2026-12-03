@@ -17,17 +17,10 @@
 
 import type { StateTransition } from '../lib/alerts';
 import { migrateLegacyFeederId } from '../lib/migrate';
-import { computeNow, remainingTime } from '../lib/clock';
-import {
-  MINUTE_MS,
-  computeCompensationWindow,
-  mergeCompensation,
-  type Interval,
-} from '../lib/compensation';
+import { computeNow } from '../lib/clock';
 import {
   advanceRotation,
   assignmentsForDay,
-  blockWindowForDay,
   computeQueueOrder,
   projectedStartTime,
   rotationDayFor,
@@ -59,7 +52,6 @@ import type {
 } from '../lib/types';
 import {
   validateFaultDetails,
-  validateLostMinutesWithinBlock,
   validateSubstationState,
 } from '../lib/validation';
 
@@ -698,52 +690,18 @@ export function logFault(substationId: string, input: LogFaultInput, options?: M
     return { ok: false, code: 'INVALID_FAULT', message: details.error, field: details.field };
   }
 
-  // The block the feeder holds on the outage's Rotation_Day; none if idle.
-  const day = rotationDayFor(input.outageStartMs);
-  const assigned = assignmentsForDay(prev.state.rotation, day)[input.feederId];
-  const block: Interval | null =
-    assigned === 'IDLE' || assigned === undefined ? null : blockWindowForDay(day, assigned);
-
-  let remainingMinutes = 0;
-  if (block !== null) {
-    const left = remainingTime(Math.max(input.outageStartMs, block.startMs), block.endMs);
-    remainingMinutes = left.hours * 60 + left.minutes;
-  }
-  const lost = validateLostMinutesWithinBlock(input.lostMinutes, remainingMinutes);
-  if (!lost.ok) {
+  // Faults can be logged at any time, also before the feeder's turn. Make-up supply is no longer
+  // created automatically: the operator decides through supply edits and the balance ledger.
+  if (!Number.isInteger(input.lostMinutes) || input.lostMinutes < 1) {
     return {
       ok: false,
       code: 'INVALID_FAULT',
-      message:
-        lost.code === 'EXCEEDS_REMAINING'
-          ? `Lost minutes exceed the ${lost.maxMinutes ?? 0} minutes remaining in the block.`
-          : 'Lost minutes must be a whole number of at least 1.',
+      message: 'Lost minutes must be a whole number of at least 1.',
       field: 'lostMinutes',
-      maxMinutes: lost.maxMinutes,
     };
   }
-  if (block === null) {
-    return { ok: false, code: 'INVALID_FAULT', message: 'Feeder has no supply block.', field: 'lostMinutes', maxMinutes: 0 };
-  }
-
-  const busy: Interval[] = [];
-  for (const [id, w] of Object.entries(prev.state.compensation)) {
-    if (id !== input.feederId && w !== undefined && w.endMs > now) busy.push(w);
-  }
-  const fresh = computeCompensationWindow(
-    block,
-    { startMs: input.outageStartMs, endMs: input.outageStartMs + lost.value * MINUTE_MS },
-    busy,
-  );
-  const existing = prev.state.compensation[input.feederId];
+  const lost = { value: input.lostMinutes };
   const compensation = { ...prev.state.compensation };
-  if (existing !== undefined && existing.endMs > now) {
-    compensation[input.feederId] = mergeCompensation(existing, fresh.durationMin, fresh.startMs);
-  } else if (fresh.durationMin > 0) {
-    compensation[input.feederId] = fresh;
-  } else {
-    delete compensation[input.feederId];
-  }
 
   const fault: Fault =
     input.category === 'KNOWN'
@@ -791,7 +749,14 @@ export function resolveFault(substationId: string, feederId: FeederId, options?:
     state: {
       ...prev.state,
       faults: prev.state.faults.map((f) =>
-        f.feederId === feederId && !f.resolved ? { ...f, resolved: true } : f,
+        f.feederId === feederId && !f.resolved
+          ? {
+              ...f,
+              resolved: true,
+              // The chart draws a resolved fault for the time it really lasted.
+              lostMinutes: Math.max(1, Math.round((now - f.outageStartMs) / 60_000)),
+            }
+          : f,
       ),
     },
     overrides: withoutOverride(prev.overrides, feederId),

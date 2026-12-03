@@ -2,7 +2,11 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { buildFeederViews, type FeederView } from "@/lib/feeder-view";
+import { permitCuts } from "@/lib/permits";
+import { resolveBlockForTime } from "@/lib/schedule-engine";
+import { applySupplyEdits } from "@/lib/supply-plan";
 import type { FeederId } from "@/lib/types";
+import { useOps } from "@/store/opsStore";
 import { getEffectiveStatuses, getQueueOrder } from "@/store/substationStore";
 import {
   filterWatchlistBySubstation,
@@ -33,6 +37,7 @@ const EMPTY_SET: ReadonlySet<FeederId> = new Set<FeederId>();
 export function useFeederViews(): FeederViews {
   const substationId = useSubstationId();
   const snapshot = useSubstation(substationId);
+  const ops = useOps(substationId);
   const nowMs = useNow();
   const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
 
@@ -41,15 +46,23 @@ export function useFeederViews(): FeederViews {
       return { nowMs, all: [], followed: [], followedIds: EMPTY_SET };
     }
     const { state } = snapshot;
-    const all = buildFeederViews({
+    // Farmers only see what the operator set: supply edits and approved permits.
+    const edited = applySupplyEdits(getEffectiveStatuses(snapshot, nowMs), state.compensation, ops.edits, nowMs);
+    const built = buildFeederViews({
       feeders: state.feeders,
       rotation: state.rotation,
-      statuses: getEffectiveStatuses(snapshot, nowMs),
+      statuses: edited.statuses,
       faults: state.faults,
-      compensation: state.compensation,
-      plannedCuts: state.plannedCuts ?? [],
+      compensation: edited.compensation,
+      plannedCuts: [...(state.plannedCuts ?? []), ...permitCuts(ops.permits, nowMs)],
       order: getQueueOrder(snapshot, nowMs),
       nowMs,
+    });
+    const blockEndMs = resolveBlockForTime(nowMs).endMs;
+    const all = built.map((v) => {
+      const until = edited.removedUntilMs[v.feeder.id];
+      // A removed window inside the feeder's own block: power returns when the window ends.
+      return until !== undefined && v.status === "QUEUED" && until < blockEndMs ? { ...v, nextStartMs: until } : v;
     });
     const followedIds = new Set<FeederId>(filterWatchlistBySubstation(watchlist, substationId));
     return {
@@ -58,7 +71,7 @@ export function useFeederViews(): FeederViews {
       followed: all.filter((v) => followedIds.has(v.feeder.id)),
       followedIds,
     };
-  }, [snapshot, nowMs, watchlist, substationId]);
+  }, [snapshot, ops, nowMs, watchlist, substationId]);
 }
 
 

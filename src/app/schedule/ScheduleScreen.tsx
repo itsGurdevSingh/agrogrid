@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { ChartLegend, SupplyChart, type ChartRow } from "@/components/chart/SupplyChart";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useFormatTime } from "@/hooks/useFormatTime";
@@ -9,20 +10,28 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useNow } from "@/hooks/useNow";
 import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
-import { rotationDayFor, WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
+import { chartSegments, type ChartSegment, type SegmentKind } from "@/lib/day-chart";
+import { permitCuts } from "@/lib/permits";
+import {
+  ROTATION_ANCHOR_MS,
+  MS_PER_DAY,
+  rotationDayFor,
+  rotationDayStartMs,
+  WALL_CLOCK_OFFSET_MS,
+} from "@/lib/schedule-engine";
 import { SEED_SUBSTATIONS } from "@/lib/seed";
 import type { FeederId } from "@/lib/types";
-import { cellKey, markWeek, weekRows, weekStartDay, WEEK_COLUMNS, type CellMarks, type WeekCell } from "@/lib/weekly";
+import { weekStartDay } from "@/lib/weekly";
+import { useOps } from "@/store/opsStore";
 
 const TZ_MIN = WALL_CLOCK_OFFSET_MS / 60_000;
 
-interface Picked {
-  cell: WeekCell;
-  marks: CellMarks | undefined;
-  dayLabel: string;
+interface PickedDay {
+  dayStartMs: number;
+  segments: ChartSegment[];
 }
 
-/** Weekly schedule: seven days by four slots, with one feeder highlighted. */
+/** Weekly schedule: a 24-hour grid, one row per day, for one feeder. History is kept. */
 export function ScheduleScreen() {
   const { lang, t } = useLanguage();
   const fmt = useFormatTime();
@@ -32,79 +41,92 @@ export function ScheduleScreen() {
   const ownSubstationId = useSelectedSubstationId();
   const [substationId, setSubstationId] = useState(ownSubstationId);
   const { state } = useSubstation(substationId);
+  const ops = useOps(substationId);
   const [weekOffset, setWeekOffset] = useState(0);
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPicked] = useState<PickedDay | null>(null);
   const [pickSubstation, setPickSubstation] = useState(false);
   const [chosen, setChosen] = useState<FeederId | null>(params.get("feeder"));
   const subRef = useRef<HTMLButtonElement>(null);
 
   const feederIds = state.rotation.slots;
-  const highlightId: FeederId =
-    chosen !== null && feederIds.includes(chosen) ? chosen : (feederIds[0] ?? "");
+  const highlightId: FeederId = chosen !== null && feederIds.includes(chosen) ? chosen : (feederIds[0] ?? "");
   const nameOf = (id: FeederId): string => state.feeders[id]?.name[lang] ?? id;
-  const substationName =
-    SEED_SUBSTATIONS.find((s) => s.id === substationId)?.name[lang] ?? substationId;
+  const substationName = SEED_SUBSTATIONS.find((s) => s.id === substationId)?.name[lang] ?? substationId;
+
+  const kindLabels: Record<SegmentKind, string> = {
+    SUPPLY: t("weekly.kSupply"),
+    EXTRA: t("weekly.kExtra"),
+    CUT: t("weekly.tagCut"),
+    PERMIT: t("weekly.tagPermit"),
+    FAULT: t("weekly.tagFault"),
+  };
+
+  const lines = (segments: readonly ChartSegment[]): string[] =>
+    segments
+      .slice()
+      .sort((a, b) => a.startMs - b.startMs)
+      .map((s) =>
+        t("weekly.dayLine", { from: fmt.formatTime(s.startMs), to: fmt.formatTime(s.endMs), kind: kindLabels[s.kind] }),
+      );
 
   const model = useMemo(() => {
     if (nowMs === null) return null;
     const startDay = weekStartDay(nowMs, weekOffset, TZ_MIN);
-    const rows = weekRows(state.rotation, startDay);
-    return {
-      rows,
-      today: rotationDayFor(nowMs),
-      marks: markWeek(rows, state.faults, state.plannedCuts ?? [], nowMs),
-    };
-  }, [nowMs, weekOffset, state.rotation, state.faults, state.plannedCuts]);
+    const cuts = [...(state.plannedCuts ?? []), ...permitCuts(ops.permits, nowMs)];
+    const days = Array.from({ length: 7 }, (_, i) => {
+      // Calendar day, midnight to midnight; rotation days start at 06:00.
+      const dayStartMs = rotationDayStartMs(startDay + i) - ROTATION_ANCHOR_MS;
+      const segments = chartSegments(
+        { feederId: highlightId, rotation: state.rotation, edits: ops.edits, faults: state.faults, cuts, nowMs },
+        dayStartMs,
+        dayStartMs + MS_PER_DAY,
+      );
+      return { dayStartMs, segments };
+    });
+    return { days, todayStartMs: rotationDayStartMs(rotationDayFor(nowMs)) - ROTATION_ANCHOR_MS };
+  }, [nowMs, weekOffset, state.rotation, state.faults, state.plannedCuts, ops.edits, ops.permits, highlightId]);
 
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.back();
     else router.push("/feeders");
   };
 
-  const windowLabel = (cell: WeekCell): string =>
-    cell.window === undefined
-      ? t("weekly.reserve")
-      : `${fmt.formatTime(cell.window.startMs)}–${fmt.formatTime(cell.window.endMs)}${cell.block === "C" ? ` ${t("weekly.plusOne")}` : ""}`;
-
-  const cellClass = (cell: WeekCell): string =>
-    `t-control flex min-h-10 w-full min-w-0 items-center rounded-md border p-2 text-left break-words text-ink ${
-      cell.feederId === highlightId ? "border-highlight-line bg-highlight" : "border-line bg-soft"
-    } ${cell.block === "IDLE" ? "border-dashed" : ""}`;
-
   const range =
     model === null
       ? ""
       : t("weekly.range", {
-          from: fmt.formatDate(model.rows[0].startMs),
-          to: fmt.formatDate(model.rows[6].startMs),
+          from: fmt.formatDate(model.days[0].dayStartMs),
+          to: fmt.formatDate(model.days[6].dayStartMs),
         });
 
-  const pickCell = (cell: WeekCell, day: number, dayMs: number) =>
-    setPicked({ cell, marks: model?.marks.get(cellKey(day, cell.block)), dayLabel: fmt.formatDay(dayMs) });
-
-  /** Feeder name plus a text tag for an open fault, a scheduled cut or permit work. */
-  const cellContent = (cell: WeekCell, day: number) => {
-    const m = model?.marks.get(cellKey(day, cell.block));
-    const tags: string[] = [];
-    if (m?.fault !== undefined) tags.push(t("weekly.tagFault"));
-    if (m?.cuts.some((x) => x.kind === "SCHEDULED")) tags.push(t("weekly.tagCut"));
-    if (m?.cuts.some((x) => x.kind === "PERMIT")) tags.push(t("weekly.tagPermit"));
-    return (
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span>{nameOf(cell.feederId)}</span>
-        {tags.map((tag) => (
-          <span key={tag} className="t-label text-muted">
-            {tag}
-          </span>
-        ))}
-      </span>
-    );
-  };
+  const rows: ChartRow[] =
+    model === null
+      ? []
+      : model.days.map((d) => {
+          const text = lines(d.segments);
+          return {
+            key: String(d.dayStartMs),
+            label: fmt.formatDay(d.dayStartMs),
+            ...(d.dayStartMs === model.todayStartMs ? { sublabel: t("weekly.todayMark") } : {}),
+            dayStartMs: d.dayStartMs,
+            segments: d.segments,
+            summary: text.length === 0 ? t("weekly.dayNone") : text.join("; "),
+            onSelect: () => setPicked({ dayStartMs: d.dayStartMs, segments: d.segments }),
+          };
+        });
 
   return (
     <div className="flex min-w-0 flex-col gap-[18px] px-5 pt-6 pb-5 md:px-10 md:pt-9 md:pb-7">
       <div className="flex flex-wrap items-start gap-2">
-        <LinkButton href="/feeders" variant="outline" className="!min-h-0 !px-[11px] !py-2" onClick={(e) => { e.preventDefault(); back(); }}>
+        <LinkButton
+          href="/feeders"
+          variant="outline"
+          className="!min-h-0 !px-[11px] !py-2"
+          onClick={(e) => {
+            e.preventDefault();
+            back();
+          }}
+        >
           {t("common.back")}
         </LinkButton>
         <LinkButton href="/" variant="outline" className="!min-h-0 !px-[11px] !py-2">
@@ -133,7 +155,7 @@ export function ScheduleScreen() {
           className="t-control inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-panel px-[11px] py-2 text-ink"
         >
           <span className="break-words">{substationName}</span>
-          <span aria-hidden="true">▾</span>
+          <span aria-hidden="true">{"\u25BE"}</span>
         </button>
       </div>
 
@@ -147,7 +169,7 @@ export function ScheduleScreen() {
               aria-pressed={id === highlightId}
               onClick={() => setChosen(id)}
               className={`t-control min-h-10 rounded-lg border px-[11px] py-2 text-ink ${
-                id === highlightId ? "border-highlight-line bg-highlight" : "border-line bg-soft"
+                id === highlightId ? "border-ink bg-soft" : "border-line bg-panel"
               }`}
             >
               {nameOf(id)}
@@ -162,116 +184,32 @@ export function ScheduleScreen() {
         </p>
       ) : (
         <>
-          {/* From md: one table row per day. */}
-          <div
-            role="table"
-            aria-label={t("weekly.tableLabel")}
-            className="hidden flex-col gap-1.5 rounded-xl border border-line bg-panel p-3.5 md:flex"
-          >
-            <div role="row" className="grid grid-cols-[120px_repeat(4,minmax(0,1fr))] gap-2">
-              <div role="columnheader" className="t-label p-2 text-muted">
-                {t("weekly.day")}
-              </div>
-              {model.rows[0].cells.map((c) => (
-                <div key={c.block} role="columnheader" className="t-label p-2 text-center text-muted">
-                  {windowLabel(c)}
-                </div>
-              ))}
-            </div>
-            {model.rows.map((row) => {
-              const isToday = row.day === model.today;
-              return (
-                <div
-                  key={row.day}
-                  role="row"
-                  className={`grid grid-cols-[120px_repeat(4,minmax(0,1fr))] items-center gap-2 rounded-md ${
-                    isToday ? "bg-soft" : ""
-                  }`}
-                >
-                  <div role="rowheader" className="t-control p-2 text-muted">
-                    {fmt.formatDay(row.startMs)}
-                    {isToday && <span className="sr-only"> · {t("weekly.todayMark")}</span>}
-                  </div>
-                  {row.cells.map((cell) => (
-                    <div key={cell.block} role="cell">
-                      <button
-                        type="button"
-                        onClick={() => pickCell(cell, row.day, row.startMs)}
-                        className={cellClass(cell)}
-                        aria-label={t("weekly.cell", { feeder: nameOf(cell.feederId), window: windowLabel(cell) })}
-                      >
-                        {cellContent(cell, row.day)}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Below md: one card per day with the four slots stacked. */}
-          <div className="flex flex-col gap-3 md:hidden">
-            {model.rows.map((row) => {
-              const isToday = row.day === model.today;
-              return (
-                <section
-                  key={row.day}
-                  aria-label={fmt.formatDay(row.startMs)}
-                  className={`flex flex-col gap-1.5 rounded-xl border border-line p-3 ${isToday ? "bg-soft" : "bg-panel"}`}
-                >
-                  <h2 className="t-control text-muted">
-                    {fmt.formatDay(row.startMs)}
-                    {isToday ? ` · ${t("weekly.todayMark")}` : ""}
-                  </h2>
-                  {row.cells.map((cell) => (
-                    <Fragment key={cell.block}>
-                      <p className="t-label text-muted">{windowLabel(cell)}</p>
-                      <button type="button" onClick={() => pickCell(cell, row.day, row.startMs)} className={cellClass(cell)}>
-                        {cellContent(cell, row.day)}
-                      </button>
-                    </Fragment>
-                  ))}
-                </section>
-              );
-            })}
-          </div>
-          <p className="t-small text-muted">{t("weekly.legend")} {t("weekly.legendMarks")}</p>
+          <SupplyChart rows={rows} nowMs={nowMs} caption={t("weekly.chartLabel", { feeder: nameOf(highlightId) })} />
+          <ChartLegend labels={kindLabels} />
+          <p className="t-small text-muted">{t("weekly.chartNote")}</p>
         </>
       )}
 
       <Sheet
         open={picked !== null}
         onClose={() => setPicked(null)}
-        title={t("weekly.windowTitle")}
+        title={picked === null ? "" : t("weekly.dayTitle", { feeder: nameOf(highlightId), day: fmt.formatDay(picked.dayStartMs) })}
       >
         {picked !== null && (
           <>
-            <p className="t-row text-ink">{nameOf(picked.cell.feederId)}</p>
-            <p className="t-small text-muted">
-              {picked.cell.window === undefined
-                ? t("weekly.windowReserve", { feeder: nameOf(picked.cell.feederId), day: picked.dayLabel })
-                : t("weekly.windowBody", {
-                    feeder: nameOf(picked.cell.feederId),
-                    window: windowLabel(picked.cell),
-                    day: picked.dayLabel,
-                  })}
-            </p>
-            {picked.marks?.fault !== undefined && (
-              <p className="t-small text-ink">
-                {t(picked.marks.fault === "LIVE" ? "weekly.windowFaultLive" : "weekly.windowFaultAhead")}
-              </p>
+            {lines(picked.segments).length === 0 ? (
+              <p className="t-small text-muted">{t("weekly.dayNone")}</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {lines(picked.segments).map((line) => (
+                  <li key={line} className="t-row break-words tabular-nums text-ink">
+                    {line}
+                  </li>
+                ))}
+              </ul>
             )}
-            {picked.marks?.cuts.map((c) => (
-              <p key={c.id} className="t-small text-ink">
-                {t("weekly.windowCutLine", {
-                  kind: t(c.kind === "PERMIT" ? "weekly.tagPermit" : "weekly.tagCut"),
-                  from: fmt.formatTime(c.startMs),
-                  to: fmt.formatTime(c.endMs),
-                })}
-              </p>
-            ))}
             <LinkButton
-              href={`/feeders/${encodeURIComponent(picked.cell.feederId)}`}
+              href={`/feeders/${encodeURIComponent(highlightId)}`}
               variant="panel"
               className="w-full !bg-ink !text-on-ink"
             >
@@ -306,7 +244,7 @@ export function ScheduleScreen() {
                 }`}
               >
                 <span className="break-words">{s.name[lang]}</span>
-                <span aria-hidden="true">{s.id === substationId ? "✓" : ""}</span>
+                <span aria-hidden="true">{s.id === substationId ? "\u2713" : ""}</span>
               </button>
             </li>
           ))}
@@ -318,7 +256,3 @@ export function ScheduleScreen() {
     </div>
   );
 }
-
-export { WEEK_COLUMNS };
-
-
