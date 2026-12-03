@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Notification center store, persisted under `agrogrid.notifications.v1`.
  *
  * Consumes substation StateTransition events through `ingestTransitions`
@@ -8,6 +8,8 @@
  *
  * Requirements: 6.1, 6.2, 6.3, 6.4, 6.11, 6.12, 6.13, 6.14, 6.15
  */
+import { alertTypeEnabled } from "@/lib/alert-prefs";
+import { getAlertPrefs } from "./alertPrefsStore";
 import {
   appendAlerts,
   unreadCount,
@@ -233,7 +235,9 @@ export function subscribeIncomingAlerts(listener: IncomingListener): () => void 
  */
 export function ingestTransitions(transitions: readonly StateTransition[]): AlertEvent[] {
   if (transitions.length === 0) return [];
-  const incoming = deriveAlertEvents(transitions, getSubscriptions());
+  const prefs = getAlertPrefs();
+  const wanted = transitions.filter((tr) => alertTypeEnabled(prefs, tr.kind));
+  const incoming = deriveAlertEvents(wanted, getSubscriptions());
   if (incoming.length === 0) return [];
 
   store.set(appendAlerts(store.getSnapshot(), incoming));
@@ -273,3 +277,4 @@ export function clearAlerts(substationId: string): void {
   const kept = current.filter((a) => !ids.has(a.feederId));
   store.set(kept.length === 0 ? EMPTY : kept);
 }
+

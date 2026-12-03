@@ -4,6 +4,7 @@
  * No Date.now(), I/O, React or browser dependencies; `nowMs` is an argument.
  */
 
+import { powerReadyAfterMs } from './fault-grace';
 import { isInSupplyTurn } from './feeder-status';
 import { activeCut, upcomingCut, type PlannedCut } from './planned-cuts';
 import {
@@ -281,3 +282,23 @@ export function minutesBetween(toMs: number, fromMs: number): number {
 
 
 
+
+/** What a farmer should expect from a fault that staff know of before the turn. */
+export type FaultAheadOutlook =
+  | { kind: 'unknown' }
+  | { kind: 'before' }
+  | { kind: 'after'; atMs: number };
+
+/**
+ * With a repair estimate, power is expected after the estimate plus the grace
+ * period (`FAULT_GRACE_MIN`). If that is not later than the feeder's next
+ * start, the repair is expected before its turn; otherwise power may start
+ * after that time. Without an estimate the turn may simply be late.
+ */
+export function faultAheadOutlook(view: FeederView): FaultAheadOutlook {
+  const eta = view.fault?.category === 'KNOWN' ? view.fault.etaMs : undefined;
+  if (eta === undefined) return { kind: 'unknown' };
+  const readyMs = powerReadyAfterMs(eta);
+  if (view.nextStartMs !== undefined && readyMs <= view.nextStartMs) return { kind: 'before' };
+  return { kind: 'after', atMs: readyMs };
+}

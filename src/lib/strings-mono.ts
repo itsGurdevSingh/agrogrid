@@ -485,6 +485,25 @@ export const MONO_STRINGS = {
   // ---- Power status menu ---------------------------------------------------
   'filter.menuTitle': { en: 'Power status', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ' },
   'filter.menuClose': { en: 'Close status menu', pa: 'ਸਥਿਤੀ ਮੀਨੂ ਬੰਦ ਕਰੋ' },
+  // ---- Weekly markers and alert types --------------------------------------
+  'weekly.tagFault': { en: '! Fault', pa: '! ਨੁਕਸ' },
+  'weekly.tagCut': { en: 'Scheduled cut', pa: 'ਤੈਅ ਕੱਟ' },
+  'weekly.tagPermit': { en: 'Permit work', pa: 'ਪਰਮਿਟ ਕੰਮ' },
+  'weekly.windowFaultLive': { en: 'A fault is open on this feeder and affects this window.', pa: 'ਇਸ ਫੀਡਰ ਉੱਤੇ ਨੁਕਸ ਖੁੱਲ੍ਹਾ ਹੈ ਅਤੇ ਇਹ ਵਾਰੀ ਪ੍ਰਭਾਵਿਤ ਹੈ।' },
+  'weekly.windowFaultAhead': { en: 'A fault is open on this feeder. Power may be late in this window.', pa: 'ਇਸ ਫੀਡਰ ਉੱਤੇ ਨੁਕਸ ਖੁੱਲ੍ਹਾ ਹੈ। ਇਸ ਵਾਰੀ ਵਿੱਚ ਬਿਜਲੀ ਦੇਰ ਨਾਲ ਆ ਸਕਦੀ ਹੈ।' },
+  'weekly.windowCutLine': { en: '{kind}: {from}–{to}', pa: '{kind}: {from}–{to}' },
+  'weekly.legendMarks': { en: 'Marked cells have an open fault, a scheduled cut or permit work.', pa: 'ਨਿਸ਼ਾਨ ਵਾਲੇ ਖਾਨਿਆਂ ਵਿੱਚ ਖੁੱਲ੍ਹਾ ਨੁਕਸ, ਤੈਅ ਕੱਟ ਜਾਂ ਪਰਮਿਟ ਕੰਮ ਹੈ।' },
+  'alerts.typesTitle': { en: 'Alert types', pa: 'ਅਲਰਟ ਦੀਆਂ ਕਿਸਮਾਂ' },
+  'alerts.typesHint': { en: 'Applies to every feeder you follow. All are on by default.', pa: 'ਤੁਹਾਡੇ ਹਰ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਉੱਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। ਸਾਰੇ ਮੂਲ ਰੂਪ ਵਿੱਚ ਚਾਲੂ ਹਨ।' },
+  'alerts.pref.power': { en: 'Power starts', pa: 'ਬਿਜਲੀ ਸ਼ੁਰੂ ਹੋਣਾ' },
+  'alerts.pref.powerSub': { en: 'When a followed feeder gets power.', pa: 'ਜਦੋਂ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਨੂੰ ਬਿਜਲੀ ਮਿਲਦੀ ਹੈ।' },
+  'alerts.pref.fault': { en: 'Faults', pa: 'ਨੁਕਸ' },
+  'alerts.pref.faultSub': { en: 'Live faults and faults announced before a turn.', pa: 'ਲਾਈਵ ਨੁਕਸ ਅਤੇ ਵਾਰੀ ਤੋਂ ਪਹਿਲਾਂ ਦੱਸੇ ਨੁਕਸ।' },
+  'alerts.pref.makeUp': { en: 'Make-up windows', pa: 'ਪੂਰਤੀ ਦੀਆਂ ਵਾਰੀਆਂ' },
+  'alerts.pref.makeUpSub': { en: 'When lost supply is credited back.', pa: 'ਜਦੋਂ ਗੁਆਈ ਸਪਲਾਈ ਵਾਪਸ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ।' },
+  'alerts.pref.schedule': { en: 'Schedule changes', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਵਿੱਚ ਬਦਲਾਅ' },
+  'alerts.pref.scheduleSub': { en: 'Scheduled cuts and permit work.', pa: 'ਤੈਅ ਕੱਟ ਅਤੇ ਪਰਮਿਟ ਕੰਮ।' },
+  'alerts.pref.switch': { en: '{name}: {state}', pa: '{name}: {state}' },
 } as const satisfies Record<string, Entry>;
 
 

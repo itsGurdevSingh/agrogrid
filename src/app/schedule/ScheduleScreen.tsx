@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useMemo, useRef, useState } from "react";
@@ -12,12 +12,13 @@ import { useSubstation } from "@/hooks/useSubstation";
 import { rotationDayFor, WALL_CLOCK_OFFSET_MS } from "@/lib/schedule-engine";
 import { SEED_SUBSTATIONS } from "@/lib/seed";
 import type { FeederId } from "@/lib/types";
-import { weekRows, weekStartDay, WEEK_COLUMNS, type WeekCell } from "@/lib/weekly";
+import { cellKey, markWeek, weekRows, weekStartDay, WEEK_COLUMNS, type CellMarks, type WeekCell } from "@/lib/weekly";
 
 const TZ_MIN = WALL_CLOCK_OFFSET_MS / 60_000;
 
 interface Picked {
   cell: WeekCell;
+  marks: CellMarks | undefined;
   dayLabel: string;
 }
 
@@ -47,8 +48,13 @@ export function ScheduleScreen() {
   const model = useMemo(() => {
     if (nowMs === null) return null;
     const startDay = weekStartDay(nowMs, weekOffset, TZ_MIN);
-    return { rows: weekRows(state.rotation, startDay), today: rotationDayFor(nowMs) };
-  }, [nowMs, weekOffset, state.rotation]);
+    const rows = weekRows(state.rotation, startDay);
+    return {
+      rows,
+      today: rotationDayFor(nowMs),
+      marks: markWeek(rows, state.faults, state.plannedCuts ?? [], nowMs),
+    };
+  }, [nowMs, weekOffset, state.rotation, state.faults, state.plannedCuts]);
 
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.back();
@@ -73,8 +79,27 @@ export function ScheduleScreen() {
           to: fmt.formatDate(model.rows[6].startMs),
         });
 
-  const pickCell = (cell: WeekCell, dayMs: number) =>
-    setPicked({ cell, dayLabel: fmt.formatDay(dayMs) });
+  const pickCell = (cell: WeekCell, day: number, dayMs: number) =>
+    setPicked({ cell, marks: model?.marks.get(cellKey(day, cell.block)), dayLabel: fmt.formatDay(dayMs) });
+
+  /** Feeder name plus a text tag for an open fault, a scheduled cut or permit work. */
+  const cellContent = (cell: WeekCell, day: number) => {
+    const m = model?.marks.get(cellKey(day, cell.block));
+    const tags: string[] = [];
+    if (m?.fault !== undefined) tags.push(t("weekly.tagFault"));
+    if (m?.cuts.some((x) => x.kind === "SCHEDULED")) tags.push(t("weekly.tagCut"));
+    if (m?.cuts.some((x) => x.kind === "PERMIT")) tags.push(t("weekly.tagPermit"));
+    return (
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span>{nameOf(cell.feederId)}</span>
+        {tags.map((tag) => (
+          <span key={tag} className="t-label text-muted">
+            {tag}
+          </span>
+        ))}
+      </span>
+    );
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-[18px] px-5 pt-6 pb-5 md:px-10 md:pt-9 md:pb-7">
@@ -171,11 +196,11 @@ export function ScheduleScreen() {
                     <div key={cell.block} role="cell">
                       <button
                         type="button"
-                        onClick={() => pickCell(cell, row.startMs)}
+                        onClick={() => pickCell(cell, row.day, row.startMs)}
                         className={cellClass(cell)}
                         aria-label={t("weekly.cell", { feeder: nameOf(cell.feederId), window: windowLabel(cell) })}
                       >
-                        {nameOf(cell.feederId)}
+                        {cellContent(cell, row.day)}
                       </button>
                     </div>
                   ))}
@@ -201,8 +226,8 @@ export function ScheduleScreen() {
                   {row.cells.map((cell) => (
                     <Fragment key={cell.block}>
                       <p className="t-label text-muted">{windowLabel(cell)}</p>
-                      <button type="button" onClick={() => pickCell(cell, row.startMs)} className={cellClass(cell)}>
-                        {nameOf(cell.feederId)}
+                      <button type="button" onClick={() => pickCell(cell, row.day, row.startMs)} className={cellClass(cell)}>
+                        {cellContent(cell, row.day)}
                       </button>
                     </Fragment>
                   ))}
@@ -210,7 +235,7 @@ export function ScheduleScreen() {
               );
             })}
           </div>
-          <p className="t-small text-muted">{t("weekly.legend")}</p>
+          <p className="t-small text-muted">{t("weekly.legend")} {t("weekly.legendMarks")}</p>
         </>
       )}
 
@@ -231,6 +256,20 @@ export function ScheduleScreen() {
                     day: picked.dayLabel,
                   })}
             </p>
+            {picked.marks?.fault !== undefined && (
+              <p className="t-small text-ink">
+                {t(picked.marks.fault === "LIVE" ? "weekly.windowFaultLive" : "weekly.windowFaultAhead")}
+              </p>
+            )}
+            {picked.marks?.cuts.map((c) => (
+              <p key={c.id} className="t-small text-ink">
+                {t("weekly.windowCutLine", {
+                  kind: t(c.kind === "PERMIT" ? "weekly.tagPermit" : "weekly.tagCut"),
+                  from: fmt.formatTime(c.startMs),
+                  to: fmt.formatTime(c.endMs),
+                })}
+              </p>
+            ))}
             <LinkButton
               href={`/feeders/${encodeURIComponent(picked.cell.feederId)}`}
               variant="panel"
@@ -281,3 +320,5 @@ export function ScheduleScreen() {
 }
 
 export { WEEK_COLUMNS };
+
+

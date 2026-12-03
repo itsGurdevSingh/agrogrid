@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { Fragment, useEffect, useSyncExternalStore } from "react";
+import { AlertTypeSwitches } from "@/components/alerts/AlertTypeSwitches";
 import { FaultsTabs } from "@/components/faults/FaultsTabs";
 import { Divider, PageHeading, PageRegions, Screen, SectionHeading } from "@/components/ui/Layout";
 import { Pill } from "@/components/ui/Pill";
@@ -81,6 +82,7 @@ export function AlertsScreen() {
           </>
         }
         supporting={
+          <>
           <section aria-labelledby="feeder-notifs" className="flex flex-col gap-3 py-1">
             <SectionHeading id="feeder-notifs">{t("alerts.feederNotifs")}</SectionHeading>
             {followed.length === 0 && <p className="t-small text-muted">{t("alerts.noFollowed")}</p>}
@@ -114,6 +116,8 @@ export function AlertsScreen() {
               {t("alerts.prefs")}
             </Link>
           </section>
+          <AlertTypeSwitches />
+          </>
         }
       />
     </Screen>

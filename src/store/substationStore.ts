@@ -823,7 +823,7 @@ export function schedulePlannedCut(
     overrides: prev.overrides,
   };
   core = log(core, now, cut.feederId, `CUT_${cut.kind}_ADDED`);
-  return commit(substationId, prev, now, core, now);
+  return commit(substationId, prev, now, core, now, [{ feederId: cut.feederId, kind: 'SCHEDULE_CHANGE', atMs: now }]);
 }
 
 /** Removes a planned cut by id. */
@@ -1006,6 +1006,7 @@ export function __resetSubstationStoreForTests(): void {
   listeners.clear();
   transitionListeners.clear();
 }
+
 
 
 

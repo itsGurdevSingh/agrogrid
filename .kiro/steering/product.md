@@ -13,12 +13,13 @@ The core question a screen answers: status first, then time, then the next actio
   - Block B: 14:00-22:00
   - Block C: 22:00-06:00 (crosses midnight)
 - Each feeder holds at most one block at a time. Four feeders share three blocks; the fourth slot is the Reserve slot (no supply that day).
-- Block assignments rotate periodically so every feeder gets day and night supply fairly over time. The Weekly schedule shows seven days by Block A, B, C and Reserve.
+- Block assignments rotate periodically so every feeder gets day and night supply fairly over time. The Weekly schedule shows seven days by Block A, B, C and Reserve, and tags cells that have an open fault, a scheduled cut or permit work.
 
 ### Following feeders
 - Farmers do not create or delete feeders. They follow and unfollow them. Following also turns that feeder's alerts on.
 - A farmer has one main feeder, which Today shows first. It defaults to the first followed feeder.
 - Unfollowing always asks for confirmation; following does not.
+- Following a feeder turns its alerts on. Alert types (power, fault, make-up, schedule changes) are all on by default and can be switched off on the Alerts page. Fault alerts fire for live faults and for faults announced before a turn.
 
 ### Outages and compensation
 - An outage during a feeder's assigned block creates an exact make-up compensation window equal to the lost power duration.
@@ -31,6 +32,7 @@ The core question a screen answers: status first, then time, then the next actio
 
 ### Faults
 - A fault can be known during the feeder's turn (power should be on but is not) or before it (staff know of a fallen pole or repair under way). During the turn the feeder shows a live fault card. Before the turn the feeder shows its next turn plus a warning that power may be late, with the repair time when it is known.
+- When a repair time is known, farmers are told power may start after that time plus a 30-minute grace period (FAULT_GRACE_MIN).
 - Faults are labelled **Fault** (never "Power off") and have their own status filter option.
 - Every fault is categorized as either **Known** or **Unknown**.
 - Every fault shows the assigned lineman's contact information (name and phone number), with a Call action.
@@ -41,6 +43,7 @@ The core question a screen answers: status first, then time, then the next actio
 - All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer (`src/lib/translate.ts` and `src/lib/strings-mono.ts`).
 - All farmer-facing screens must offer a high-contrast night theme built for outdoor night visibility, with strong contrast and touch targets of at least 44px. The default theme is Day.
 - Status is shown as words plus a symbol, never by color alone.
+
 
 
 

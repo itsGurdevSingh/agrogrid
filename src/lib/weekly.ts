@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Pure helpers for the Weekly schedule matrix. No Date.now(), I/O, React or
  * browser dependencies; every input is an argument.
  */
@@ -11,7 +11,9 @@ import {
   rotationDayStartMs,
   type SupplyBlock,
 } from './schedule-engine';
-import type { BlockId, FeederId, RotationSequence } from './types';
+import { powerReadyAfterMs } from './fault-grace';
+import type { PlannedCut } from './planned-cuts';
+import type { BlockId, Fault, FeederId, RotationSequence } from './types';
 
 /** Column order of the matrix: the three supply blocks, then the reserve slot. */
 export const WEEK_COLUMNS: readonly BlockId[] = ['A', 'B', 'C', 'IDLE'];
@@ -66,4 +68,80 @@ export function weekRows(rotation: RotationSequence, startDay: number): WeekRow[
     rows.push({ day, startMs: rotationDayStartMs(day), cells });
   }
   return rows;
+}
+
+/** What affects one cell of the week: an open fault and/or planned cuts. */
+export interface CellMarks {
+  /** LIVE: the fault touches a window that is running now. AHEAD: a later window. */
+  fault?: 'LIVE' | 'AHEAD';
+  cuts: PlannedCut[];
+}
+
+export function cellKey(day: number, block: BlockId): string {
+  return `${day}:${block}`;
+}
+
+const UNKNOWN_FAULT_LOOKAHEAD_MS = 48 * 3_600_000;
+
+/**
+ * Marks the cells of a week with open faults and planned cuts.
+ * - A planned cut marks every cell of its feeder whose window overlaps it.
+ * - A known fault marks the cells from its start up to its repair estimate plus
+ *   the grace period.
+ * - An unknown fault has no end, so it marks only the feeder's current or next
+ *   turn (within 48 hours), never a later week.
+ * Reserve cells have no window and are never marked. Windows that ended before
+ * `nowMs` are not marked by faults.
+ */
+export function markWeek(
+  rows: readonly WeekRow[],
+  faults: readonly Fault[],
+  cuts: readonly PlannedCut[],
+  nowMs: number,
+): Map<string, CellMarks> {
+  const marks = new Map<string, CellMarks>();
+  const get = (key: string): CellMarks => {
+    let m = marks.get(key);
+    if (m === undefined) {
+      m = { cuts: [] };
+      marks.set(key, m);
+    }
+    return m;
+  };
+
+  for (const row of rows) {
+    for (const cell of row.cells) {
+      const w = cell.window;
+      if (w === undefined || cell.feederId === '') continue;
+      for (const c of cuts) {
+        if (c.feederId === cell.feederId && c.startMs < w.endMs && c.endMs > w.startMs) {
+          get(cellKey(row.day, cell.block)).cuts.push(c);
+        }
+      }
+    }
+  }
+
+  for (const fault of faults) {
+    if (fault.resolved) continue;
+    const known = fault.category === 'KNOWN' && fault.etaMs !== undefined;
+    const until = known ? powerReadyAfterMs(fault.etaMs as number) : undefined;
+    const candidates: Array<{ day: number; cell: WeekCell }> = [];
+    for (const row of rows) {
+      for (const cell of row.cells) {
+        const w = cell.window;
+        if (w === undefined || cell.feederId !== fault.feederId) continue;
+        if (w.endMs <= nowMs || w.endMs <= fault.outageStartMs) continue;
+        candidates.push({ day: row.day, cell });
+      }
+    }
+    candidates.sort((a, b) => (a.cell.window?.startMs ?? 0) - (b.cell.window?.startMs ?? 0));
+    const hit = known
+      ? candidates.filter((c) => (c.cell.window?.startMs ?? 0) < (until as number))
+      : candidates.slice(0, 1).filter((c) => (c.cell.window?.startMs ?? 0) < nowMs + UNKNOWN_FAULT_LOOKAHEAD_MS);
+    for (const { day, cell } of hit) {
+      const w = cell.window as { startMs: number; endMs: number };
+      get(cellKey(day, cell.block)).fault = w.startMs <= nowMs ? 'LIVE' : 'AHEAD';
+    }
+  }
+  return marks;
 }

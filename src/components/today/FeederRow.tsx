@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Pill } from "@/components/ui/Pill";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
-import { minutesBetween, type FeederView } from "@/lib/feeder-view";
+import { faultAheadOutlook, minutesBetween, type FeederView } from "@/lib/feeder-view";
 
 /** Row shell: title, subtitle, optional pill and chevron. A link or a button. */
 export function RowShell({
@@ -85,10 +85,10 @@ export function faultAheadNote(
   t: ReturnType<typeof useLanguage>["t"],
   formatTime: (ms: number) => string,
 ): string {
-  const eta = view.fault?.category === "KNOWN" ? view.fault.etaMs : undefined;
-  if (eta === undefined) return t("today.faultAheadUnknown");
-  if (view.nextStartMs !== undefined && eta <= view.nextStartMs) return t("today.faultAheadBefore");
-  return t("today.faultAheadAfter", { time: formatTime(eta) });
+  const outlook = faultAheadOutlook(view);
+  if (outlook.kind === "unknown") return t("today.faultAheadUnknown");
+  if (outlook.kind === "before") return t("today.faultAheadBefore");
+  return t("today.faultAheadAfter", { time: formatTime(outlook.atMs) });
 }
 
 /** One-line summary under a feeder name on Today. */
@@ -145,6 +145,7 @@ export function FeederRow({ view, nowMs, chevron = true }: { view: FeederView; n
     />
   );
 }
+
 
 
 
