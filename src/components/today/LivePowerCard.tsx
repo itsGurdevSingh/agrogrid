@@ -94,7 +94,7 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
       break;
     }
     case "FAULT_KNOWN": {
-      pill = t("st.powerCut");
+      pill = t("st.faultReported");
       headline = fmt.formatCountdown(view.minutesLeft ?? 0);
       const afterMin =
         view.span !== undefined && view.blockWindow !== undefined
@@ -102,7 +102,7 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
           : 0;
       sub =
         afterMin > 0
-          ? t("today.untilReturnsAfter", { duration: fmt.formatCountdown(afterMin) })
+          ? t("today.untilReturnsAfterFault", { duration: fmt.formatCountdown(afterMin) })
           : t("today.untilReturns");
       const w = view.blockWindow ?? view.span;
       if (w !== undefined) {
@@ -151,7 +151,7 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
       </div>
 
       <div className="flex flex-col gap-2">
-        <PowerTimeline view={view} label={t("today.progressLabel")} />
+        <PowerTimeline view={view} nowMs={nowMs} label={t("today.progressLabel")} />
         {(left !== null || right !== null) && (
           <div className="t-label flex flex-wrap items-center justify-between gap-x-3 gap-y-1 whitespace-pre-wrap text-hero-muted">
             <span>{left ?? ""}</span>
@@ -166,6 +166,8 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
     </section>
   );
 }
+
+
 
 
 

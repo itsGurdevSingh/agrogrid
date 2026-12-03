@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckSmallIcon, ChevronDownIcon, CloseSmallIcon } from "@/components/icons/mono";
@@ -10,6 +10,7 @@ const OPTIONS: ReadonlyArray<{ id: PowerFilter; label: TranslationKey }> = [
   { id: "ALL", label: "filter.allStatuses" },
   { id: "ON", label: "filter.on" },
   { id: "CUT", label: "filter.cut" },
+  { id: "FAULT", label: "filter.fault" },
   { id: "UPCOMING", label: "filter.upcoming" },
   { id: "OFF", label: "filter.off" },
 ];
@@ -127,3 +128,4 @@ export function PowerFilterControl({
     </div>
   );
 }
+

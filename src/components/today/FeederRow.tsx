@@ -102,7 +102,9 @@ export function useRowSubtitle(): (view: FeederView, nowMs: number) => string {
             duration: fmt.formatCountdown(minutes),
           });
         }
-        return t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) });
+        return view.fault !== undefined
+          ? `${t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) })} · ${t("today.faultPending")}`
+          : t("today.nextScheduledAt", { time: fmt.formatTime(view.nextStartMs) });
       }
     }
   };
@@ -122,6 +124,7 @@ export function FeederRow({ view, nowMs, chevron = true }: { view: FeederView; n
     />
   );
 }
+
 
 
 

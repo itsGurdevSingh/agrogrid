@@ -31,9 +31,9 @@ import {
   computeQueueOrder,
   projectedStartTime,
   rotationDayFor,
-  statusFromSchedule,
 } from '../lib/schedule-engine';
 import { canUpgrade, upgradeFault } from '../lib/fault-upgrade';
+import { resolveFeederStatus } from '../lib/feeder-status';
 import {
   sanitizePlannedCuts,
   validatePlannedCutInput,
@@ -176,18 +176,17 @@ function unresolvedFaults(state: SubstationState, feederId: FeederId): Fault[] {
 function effectiveStatuses(core: Core, nowMs: number): Record<FeederId, FeederStatus> {
   const out: Record<FeederId, FeederStatus> = {};
   for (const id of Object.keys(core.state.feeders)) {
-    if (unresolvedFaults(core.state, id).length > 0) {
-      out[id] = 'FAULT';
-      continue;
-    }
-    const override = core.overrides[id];
-    out[id] =
-      override ??
-      statusFromSchedule(id, core.state.rotation, nowMs, core.state.compensation[id], false);
+    out[id] = resolveFeederStatus({
+      feederId: id,
+      rotation: core.state.rotation,
+      nowMs,
+      compensation: core.state.compensation[id],
+      hasUnresolvedFault: unresolvedFaults(core.state, id).length > 0,
+      override: core.overrides[id],
+    });
   }
   return out;
 }
-
 /** Effective feeder statuses at `nowMs` (faults > operator override > compensation > schedule). */
 export function getEffectiveStatuses(
   snapshot: SubstationSnapshot,
@@ -705,6 +704,19 @@ export function logFault(substationId: string, input: LogFaultInput, options?: M
   const block: Interval | null =
     assigned === 'IDLE' || assigned === undefined ? null : blockWindowForDay(day, assigned);
 
+  // A fault is only known while the feeder is working: in its turn or a make-up window.
+  const compWindow = prev.state.compensation[input.feederId];
+  const inTurn = block !== null && input.outageStartMs >= block.startMs && input.outageStartMs < block.endMs;
+  const inMakeUp =
+    compWindow !== undefined && input.outageStartMs >= compWindow.startMs && input.outageStartMs < compWindow.endMs;
+  if (!inTurn && !inMakeUp) {
+    return {
+      ok: false,
+      code: 'INVALID_FAULT',
+      message: 'A fault can only be logged while the feeder is in its supply turn.',
+      field: 'outageStart',
+    };
+  }
   let remainingMinutes = 0;
   if (block !== null) {
     const left = remainingTime(Math.max(input.outageStartMs, block.startMs), block.endMs);
@@ -1007,5 +1019,7 @@ export function __resetSubstationStoreForTests(): void {
   listeners.clear();
   transitionListeners.clear();
 }
+
+
 
 

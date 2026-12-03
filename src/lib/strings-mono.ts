@@ -471,10 +471,18 @@ export const MONO_STRINGS = {
   'faults.cutWindow': { en: '{day} · {from}–{to}', pa: '{day} · {from}–{to}' },
   'faults.cutScheduledBody': { en: 'Announced by the central station with a fixed time. Power returns when the cut ends.', pa: 'ਕੇਂਦਰੀ ਸਟੇਸ਼ਨ ਵੱਲੋਂ ਤੈਅ ਸਮੇਂ ਨਾਲ ਐਲਾਨਿਆ ਗਿਆ। ਕੱਟ ਖ਼ਤਮ ਹੁੰਦਿਆਂ ਹੀ ਬਿਜਲੀ ਵਾਪਸ ਆਵੇਗੀ।' },
   'faults.cutPermitBody': { en: 'Work is going on near the lines. A permit has been taken for this time.', pa: 'ਲਾਈਨਾਂ ਦੇ ਨੇੜੇ ਕੰਮ ਚੱਲ ਰਿਹਾ ਹੈ। ਇਸ ਸਮੇਂ ਲਈ ਪਰਮਿਟ ਲਿਆ ਗਿਆ ਹੈ।' },
+  'today.untilReturnsAfterFault': {
+    en: 'Until power returns · {duration} of power after the fault',
+    pa: 'ਬਿਜਲੀ ਵਾਪਸ ਆਉਣ ਤੱਕ · ਨੁਕਸ ਤੋਂ ਬਾਅਦ {duration} ਬਿਜਲੀ',
+  },
+  'filter.fault': { en: 'Fault', pa: 'ਨੁਕਸ' },
+  'today.faultPending': { en: 'Fault still open', pa: 'ਨੁਕਸ ਹਾਲੇ ਖੁੱਲ੍ਹਾ ਹੈ' },
   // ---- Power status menu ---------------------------------------------------
   'filter.menuTitle': { en: 'Power status', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ' },
   'filter.menuClose': { en: 'Close status menu', pa: 'ਸਥਿਤੀ ਮੀਨੂ ਬੰਦ ਕਰੋ' },
 } as const satisfies Record<string, Entry>;
+
+
 
 
 

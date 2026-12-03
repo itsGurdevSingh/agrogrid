@@ -30,6 +30,8 @@ The core question a screen answers: status first, then time, then the next actio
 - Planned cuts do not create a make-up window unless the product owner says so.
 
 ### Faults
+- A fault is only known while the feeder is working (its supply turn or a make-up window): power has to be on to see that it is not coming through. Outside its turn a feeder is shown as off, with a note that a fault is still open; the fault shows again when its next turn starts. Faults cannot be logged for a time outside the feeder's turn.
+- Faults are labelled **Fault** (never "Power off") and have their own status filter option.
 - Every fault is categorized as either **Known** or **Unknown**.
 - Every fault shows the assigned lineman's contact information (name and phone number), with a Call action.
 - Farmers can report a problem (feeder, problem type, optional place, start time and photo, and a description). Reports are stored on the device and listed in My reports as Submitted or Resolved.
@@ -39,4 +41,5 @@ The core question a screen answers: status first, then time, then the next actio
 - All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer (`src/lib/translate.ts` and `src/lib/strings-mono.ts`).
 - All farmer-facing screens must offer a high-contrast night theme built for outdoor night visibility, with strong contrast and touch targets of at least 44px. The default theme is Day.
 - Status is shown as words plus a symbol, never by color alone.
+
 

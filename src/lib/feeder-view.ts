@@ -211,7 +211,7 @@ export function buildFeederViews(input: BuildViewsInput): FeederView[] {
 }
 
 /** Filter ids used by the Today filter. */
-export type PowerFilter = 'ALL' | 'ON' | 'OFF' | 'UPCOMING' | 'CUT';
+export type PowerFilter = 'ALL' | 'ON' | 'CUT' | 'FAULT' | 'UPCOMING' | 'OFF';
 
 /** Upcoming: off now with the next start within this many minutes. */
 export const UPCOMING_WITHIN_MIN = 60;
@@ -225,6 +225,8 @@ export function matchesPowerFilter(view: FeederView, filter: PowerFilter, nowMs:
       return view.phase === 'ON' || view.phase === 'MAKE_UP';
     case 'CUT':
       return view.phase === 'CUT_SCHEDULED' || view.phase === 'CUT_PERMIT';
+    case 'FAULT':
+      return view.phase === 'FAULT_KNOWN' || view.phase === 'FAULT_UNKNOWN';
     case 'UPCOMING':
       return (
         view.phase === 'OFF' &&
@@ -232,8 +234,7 @@ export function matchesPowerFilter(view: FeederView, filter: PowerFilter, nowMs:
         minutesUntil(view.nextStartMs, nowMs) <= UPCOMING_WITHIN_MIN
       );
     case 'OFF':
-      // Unplanned faults also mean the feeder has no power right now.
-      return view.phase === 'OFF' || view.phase === 'FAULT_KNOWN' || view.phase === 'FAULT_UNKNOWN';
+      return view.phase === 'OFF';
   }
 }
 /**
@@ -257,6 +258,7 @@ export function pickMainFeeder(
 export function minutesBetween(toMs: number, fromMs: number): number {
   return minutesUntil(toMs, fromMs);
 }
+
 
 
 
