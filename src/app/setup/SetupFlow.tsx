@@ -1,15 +1,15 @@
 ﻿"use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ChoiceRow } from "@/components/area/ChoiceRow";
+import { SubstationPicker } from "@/components/area/SubstationPicker";
 import { followFeeder, unfollowFeeder } from "@/components/feeders/feeder-actions";
 import { Brand } from "@/components/shell/Sidebar";
-import { Divider, SectionHeading } from "@/components/ui/Layout";
+import { SectionHeading } from "@/components/ui/Layout";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useLocate } from "@/hooks/useLocate";
 import { DEFAULT_SUBSTATION_ID, SEED_SUBSTATIONS } from "@/lib/seed";
-import { rankSubstations } from "@/lib/substation-rank";
-import type { DemoSubstation, FeederId } from "@/lib/types";
+import type { FeederId } from "@/lib/types";
 import { setAreaSelection, getAreaSelection } from "@/store/areaStore";
 import { setPreference } from "@/store/preferencesStore";
 import {
@@ -21,50 +21,6 @@ import {
 
 const STEPS = [1, 2, 3] as const;
 type Step = (typeof STEPS)[number];
-
-/** A full-width choice row: label, helper line and a ✓ / ＋ marker. */
-function ChoiceRow({
-  title,
-  subtitle,
-  selected,
-  onClick,
-  lang,
-  titleClass = "t-row",
-  ariaLabel,
-}: {
-  title: string;
-  subtitle: string;
-  selected: boolean;
-  onClick: () => void;
-  lang?: string;
-  titleClass?: string;
-  ariaLabel?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      aria-label={ariaLabel}
-      className={`flex min-h-[58px] w-full min-w-0 items-center gap-3 rounded-[10px] bg-soft px-3 py-2.5 text-left ${
-        selected ? "outline outline-1 -outline-offset-1 outline-ink" : ""
-      }`}
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span lang={lang} className={`${titleClass} break-words text-ink`}>
-          {title}
-        </span>
-        <span className="t-small break-words text-muted">{subtitle}</span>
-      </span>
-      <span
-        aria-hidden="true"
-        className={`t-label shrink-0 rounded-md px-[7px] py-[5px] ${selected ? "bg-ink text-on-ink" : "bg-panel text-muted"}`}
-      >
-        {selected ? "✓" : "＋"}
-      </span>
-    </button>
-  );
-}
 
 function StepShell({
   step,
@@ -95,40 +51,17 @@ function StepShell({
   );
 }
 
-function matchesQuery(s: DemoSubstation, q: string): boolean {
-  const text = q.trim().toLowerCase();
-  if (text === "") return true;
-  const hay = [
-    s.name.en,
-    s.name.pa,
-    s.district.en,
-    s.district.pa,
-    ...s.pinCodes,
-    ...s.villages.flatMap((v) => [v.name.en, v.name.pa, v.pinCode]),
-    ...s.feeders.flatMap((f) => [f.name.en, f.name.pa, ...f.transformers.map((tr) => tr.id)]),
-  ];
-  return hay.some((h) => h.toLowerCase().includes(text));
-}
-
-/** First-run and change-area setup: language, area, then the feeders to follow. */
+/** First-run setup only: language, area, then the feeders to follow. */
 export function SetupFlow() {
   const router = useRouter();
-  const params = useSearchParams();
   const { lang, t } = useLanguage();
-  const locate = useLocate();
   const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
 
-  const [step, setStep] = useState<Step>(params.get("step") === "area" ? 2 : 1);
-  const [query, setQuery] = useState("");
+  const [step, setStep] = useState<Step>(1);
   const [substationId, setSubstationId] = useState<string | null>(() => getAreaSelection()?.substationId ?? null);
   const [picked, setPicked] = useState<ReadonlySet<FeederId> | null>(null);
 
   const substation = SEED_SUBSTATIONS.find((s) => s.id === substationId);
-
-  const ranked = useMemo(() => {
-    const list = rankSubstations(SEED_SUBSTATIONS, locate.position).filter((r) => matchesQuery(r.substation, query));
-    return list;
-  }, [locate.position, query]);
 
   // Feeders already followed in the chosen substation start selected.
   const selected: ReadonlySet<FeederId> = useMemo(() => {
@@ -202,7 +135,6 @@ export function SetupFlow() {
       />
     );
   } else if (step === 2) {
-    const heading = locate.position !== null ? "setup.listNear" : query.trim() === "" ? "setup.listAll" : "setup.listMatch";
     body = (
       <StepShell
         step={2}
@@ -210,54 +142,13 @@ export function SetupFlow() {
         subtitle={t("setup.areaSub")}
         primary={
           <>
-            <section aria-labelledby="find" className="flex flex-col gap-3 py-1">
-              <SectionHeading id="find">{t("setup.findSubs")}</SectionHeading>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="setup-search" className="t-control text-ink">
-                  {t("setup.searchLabel")}
-                </label>
-                <input
-                  id="setup-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  autoComplete="off"
-                  className="t-small min-h-11 w-full rounded-[10px] border border-transparent bg-soft px-3 py-[11px] text-ink outline-none placeholder:text-muted focus:border-ink"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => locate.locate()}
-                className="t-control flex min-h-11 w-full items-center justify-center rounded-[10px] bg-soft p-3 text-ink"
-              >
-                {t("setup.useLocation")}
-              </button>
-              {locate.status === "locating" && <p className="t-small text-muted">{t("setup.locating")}</p>}
-              {(locate.denied || locate.unavailable) && <p className="t-small text-muted">{t("setup.locationOff")}</p>}
-              <Divider />
-              <p className="t-label text-muted">{t(heading)}</p>
-              {ranked.length === 0 && <p className="t-body text-muted">{t("setup.noSubs")}</p>}
-              {ranked.map(({ substation: s, distanceKm }) => (
-                <ChoiceRow
-                  key={s.id}
-                  title={s.name[lang]}
-                  subtitle={
-                    distanceKm === undefined
-                      ? t("setup.subSub", { n: s.feeders.length, district: s.district[lang] })
-                      : t("setup.subSubKm", {
-                          n: s.feeders.length,
-                          district: s.district[lang],
-                          km: distanceKm.toFixed(1),
-                        })
-                  }
-                  selected={s.id === substationId}
-                  onClick={() => {
-                    setSubstationId(s.id);
-                    setPicked(null);
-                  }}
-                />
-              ))}
-            </section>
+            <SubstationPicker
+              selectedId={substationId}
+              onSelect={(id) => {
+                setSubstationId(id);
+                setPicked(null);
+              }}
+            />
             <button
               type="button"
               disabled={substation === undefined}

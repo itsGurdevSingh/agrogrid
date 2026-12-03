@@ -163,7 +163,7 @@ export function SettingsScreen() {
                 <p className="t-small text-muted">{place}</p>
               </div>
               <Link
-                href="/setup?step=area"
+                href="/settings/area"
                 className="t-control flex min-h-11 w-full items-center justify-center rounded-[10px] bg-soft p-3 text-ink"
               >
                 {t("set.changeArea")}

@@ -29,3 +29,5 @@
 
 
 
+
+- [x] Feeders list shows all feeders in one row design with direct Follow / Following buttons; Settings > Change area is a one-step screen at /settings/area (setup is first run only).

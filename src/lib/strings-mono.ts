@@ -459,6 +459,14 @@ export const MONO_STRINGS = {
   'alerts.pref.schedule': { en: 'Schedule changes', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਵਿੱਚ ਬਦਲਾਅ' },
   'alerts.pref.scheduleSub': { en: 'Scheduled cuts and permit work.', pa: 'ਤੈਅ ਕੱਟ ਅਤੇ ਪਰਮਿਟ ਕੰਮ।' },
   'alerts.pref.switch': { en: '{name}: {state}', pa: '{name}: {state}' },
+  'area.changeTitle': { en: 'Change your area', pa: 'ਆਪਣਾ ਇਲਾਕਾ ਬਦਲੋ' },
+  'area.changeSub': { en: 'Pick the substation that supplies your village.', pa: 'ਉਹ ਸਬਸਟੇਸ਼ਨ ਚੁਣੋ ਜੋ ਤੁਹਾਡੇ ਪਿੰਡ ਨੂੰ ਬਿਜਲੀ ਦਿੰਦਾ ਹੈ।' },
+  'area.current': { en: 'Current area: {name}', pa: 'ਮੌਜੂਦਾ ਇਲਾਕਾ: {name}' },
+  'area.keepNote': { en: 'Feeders you follow in other areas stay saved. After saving you can follow feeders in the new area.', pa: 'ਹੋਰ ਇਲਾਕਿਆਂ ਵਿੱਚ ਤੁਹਾਡੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਸੁਰੱਖਿਅਤ ਰਹਿਣਗੇ। ਸੇਵ ਕਰਨ ਤੋਂ ਬਾਅਦ ਤੁਸੀਂ ਨਵੇਂ ਇਲਾਕੇ ਦੇ ਫੀਡਰ ਫਾਲੋ ਕਰ ਸਕਦੇ ਹੋ।' },
+  'area.save': { en: 'Save area', pa: 'ਇਲਾਕਾ ਸੇਵ ਕਰੋ' },
+  'area.pickFirst': { en: 'Pick a substation', pa: 'ਸਬਸਟੇਸ਼ਨ ਚੁਣੋ' },
+  'area.back': { en: 'Back to settings', pa: 'ਸੈਟਿੰਗਾਂ ਤੇ ਵਾਪਸ' },
+  'feeders.allIn': { en: 'Feeders in {name}', pa: '{name} ਦੇ ਫੀਡਰ' },
 } as const satisfies Record<string, Entry>;
 
 

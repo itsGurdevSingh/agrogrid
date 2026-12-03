@@ -15,7 +15,7 @@ function AreaChip({ short }: { short: boolean }) {
   const label = short ? place : t("shell.area", { place });
   return (
     <Link
-      href="/setup?step=area"
+      href="/settings/area"
       aria-label={`${t("shell.changeArea")}: ${t("shell.area", { place })}`}
       className="relative flex min-w-0 items-center gap-1.5 rounded-md bg-soft px-2 py-1.5 text-ink before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
     >
