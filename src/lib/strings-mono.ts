@@ -433,6 +433,7 @@ export const MONO_STRINGS = {
   'setup.following': { en: 'Following', pa: 'ਫਾਲੋ ਕੀਤਾ' },
   'setup.near': { en: '{landmark}', pa: '{landmark}' },
   // ---- Today (v0.2 layout) ----------------------------------------------
+  'today.weeklyLink': { en: 'Weekly schedule', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ' },
   'today.feederOne': { en: '1 feeder', pa: '1 ਫੀਡਰ' },
   'today.weeklyShortcut': { en: 'Weekly schedule →', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ →' },
   'today.mainLine': { en: 'Main feeder ·', pa: 'ਮੁੱਖ ਫੀਡਰ ·' },
@@ -447,4 +448,5 @@ export const MONO_STRINGS = {
   'filter.resultsHeading': { en: 'Matching feeders', pa: 'ਮੇਲ ਖਾਂਦੇ ਫੀਡਰ' },
   'filter.noResults': { en: 'No followed feeder has this status right now.', pa: 'ਇਸ ਵੇਲੇ ਕਿਸੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਦੀ ਇਹ ਸਥਿਤੀ ਨਹੀਂ।' },
 } as const satisfies Record<string, Entry>;
+
 

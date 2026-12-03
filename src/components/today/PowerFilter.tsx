@@ -1,7 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ChevronDownIcon } from "@/components/icons/mono";
 import { Sheet } from "@/components/ui/Sheet";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { FeederView, PowerFilter } from "@/lib/feeder-view";
@@ -34,6 +35,7 @@ export function PowerFilterControl({
   const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const currentLabel = t(OPTIONS.find((o) => o.id === value)?.label ?? "filter.allStatuses");
 
   return (
     <>
@@ -42,13 +44,12 @@ export function PowerFilterControl({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="t-control inline-flex min-h-11 items-center rounded-[9px] border border-line bg-panel p-[9px] text-left whitespace-nowrap text-ink"
+        aria-label={`${t("filter.title")}: ${currentLabel}`}
+        className="t-control inline-flex h-11 min-w-[152px] items-center justify-between gap-3 rounded border border-line bg-panel px-[11px] text-left whitespace-nowrap text-ink"
       >
-        {value === "ALL"
-          ? t("filter.trigger")
-          : t("filter.labelValue", { value: t(OPTIONS.find((o) => o.id === value)?.label ?? "filter.allStatuses") })}
-      </button>
-      <Sheet
+        <span>{currentLabel}</span>
+        <ChevronDownIcon />
+      </button>      <Sheet
         open={open}
         onClose={() => setOpen(false)}
         title={t("filter.title")}
@@ -96,3 +97,4 @@ export function PowerFilterControl({
     </>
   );
 }
+

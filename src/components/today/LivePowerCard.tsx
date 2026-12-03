@@ -21,13 +21,15 @@ export interface LivePowerCardProps {
   nowMs: number;
   /** Small label above the feeder name. */
   eyebrow: "main" | "followed";
+  /** Tighter padding (24px) when several cards sit side by side. */
+  dense?: boolean;
 }
 
 /**
  * The dark "live power" card: status, then time, then the next action.
  * Pill, headline and endpoints depend on the feeder's phase.
  */
-export function LivePowerCard({ view, nowMs, eyebrow }: LivePowerCardProps) {
+export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePowerCardProps) {
   const { lang, t } = useLanguage();
   const fmt = useFormatTime();
   const when = useWhenLabel(nowMs);
@@ -103,7 +105,7 @@ export function LivePowerCard({ view, nowMs, eyebrow }: LivePowerCardProps) {
   return (
     <section
       aria-label={name}
-      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-hero-edge bg-hero p-5 text-hero-ink md:gap-4 md:p-7"
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-hero-edge bg-hero p-5 text-hero-ink md:gap-4 ${dense ? "md:p-6" : "md:p-7"}`}
     >
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
@@ -141,5 +143,6 @@ export function LivePowerCard({ view, nowMs, eyebrow }: LivePowerCardProps) {
     </section>
   );
 }
+
 
 

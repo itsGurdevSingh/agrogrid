@@ -101,7 +101,7 @@ export function useRowSubtitle(): (view: FeederView, nowMs: number) => string {
 }
 
 /** Compact followed-feeder row used under "Other followed feeders". */
-export function FeederRow({ view, nowMs }: { view: FeederView; nowMs: number }) {
+export function FeederRow({ view, nowMs, chevron = true }: { view: FeederView; nowMs: number; chevron?: boolean }) {
   const { lang, t } = useLanguage();
   const subtitle = useRowSubtitle();
   return (
@@ -110,7 +110,9 @@ export function FeederRow({ view, nowMs }: { view: FeederView; nowMs: number }) 
       title={view.feeder.name[lang]}
       subtitle={subtitle(view, nowMs)}
       pill={<Pill>{statusPillText(view, t, nowMs)}</Pill>}
+      chevron={chevron}
     />
   );
 }
+
 

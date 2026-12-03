@@ -1,7 +1,9 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { Fragment, useMemo, useState } from "react";
 import { followFeeder, unfollowFeeder } from "@/components/feeders/feeder-actions";
+import { ArrowRightIcon, CalendarIcon } from "@/components/icons/mono";
 import { FeederRow } from "@/components/today/FeederRow";
 import { LivePowerCard } from "@/components/today/LivePowerCard";
 import { PowerFilterControl } from "@/components/today/PowerFilter";
@@ -20,11 +22,10 @@ function isCurrent(view: FeederView): boolean {
 function WindowList({ views, nowMs }: { views: readonly FeederView[]; nowMs: number }) {
   return (
     <div className="flex flex-col">
-      <Divider />
       {views.map((view) => (
         <Fragment key={view.feeder.id}>
           <div className="py-2.5">
-            <FeederRow view={view} nowMs={nowMs} />
+            <FeederRow view={view} nowMs={nowMs} chevron={false} />
           </div>
           <Divider />
         </Fragment>
@@ -91,17 +92,19 @@ export function TodayScreen() {
       <header className="flex min-w-0 flex-col items-start gap-1.5">
         <h1 className="t-title text-ink">{t("today.title")}</h1>
         <p className="t-small text-muted md:text-[15px] md:leading-[19px]">{subtitle}</p>
-        <div className="flex flex-wrap items-start gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {followed.length > 0 && nowMs !== null && (
-            <div className="md:hidden">
-              <PowerFilterControl value={filter} onChange={setFilter} matches={model?.shown ?? []} />
-            </div>
+            <PowerFilterControl value={filter} onChange={setFilter} matches={model?.shown ?? []} />
           )}
-          <LinkButton href="/schedule" variant="panel" className="!min-h-11 !rounded-[9px] !p-[9px]">
-            {t("today.weeklyShortcut")}
-          </LinkButton>
-        </div>
-        {main !== undefined && (
+          <Link
+            href="/schedule"
+            className="t-control inline-flex h-11 items-center gap-1.5 rounded-[9px] px-0.5 text-ink"
+          >
+            <CalendarIcon />
+            <span className="whitespace-nowrap">{t("today.weeklyLink")}</span>
+            <ArrowRightIcon />
+          </Link>
+        </div>        {main !== undefined && (
           <p className="t-small flex gap-1.5 whitespace-nowrap">
             <span className="text-muted">{t("today.mainLine")}</span>
             <span className="min-w-0 truncate text-ink">{main.feeder.name[lang]}</span>
@@ -147,7 +150,7 @@ export function TodayScreen() {
                   </SectionHeading>
                   <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
                     {(model.current.length > 0 ? model.current : model.lead !== undefined ? [model.lead] : []).map((v) => (
-                      <LivePowerCard key={v.feeder.id} view={v} nowMs={nowMs} eyebrow={eyebrowOf(v)} />
+                      <LivePowerCard key={v.feeder.id} view={v} nowMs={nowMs} eyebrow={eyebrowOf(v)} dense />
                     ))}
                   </div>
                 </section>
@@ -169,5 +172,7 @@ export function TodayScreen() {
     </div>
   );
 }
+
+
 
 
