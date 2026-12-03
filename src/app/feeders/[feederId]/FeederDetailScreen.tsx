@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { followFeeder } from "@/components/feeders/feeder-actions";
 import { FollowSheet } from "@/components/feeders/FeederDialogs";
 import { faultAheadNote } from "@/components/today/FeederRow";
 import { useWhenLabel } from "@/components/today/LivePowerCard";
@@ -63,7 +64,7 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
   const router = useRouter();
   const { nowMs, all, followedIds } = useFeederViews();
   const substation = getSubstation(useSelectedSubstationId());
-  const [sheet, setSheet] = useState<"follow" | null>(null);
+  const [sheet, setSheet] = useState<"unfollow" | null>(null);
   const followRef = useRef<HTMLButtonElement>(null);
 
   const view = all.find((v) => v.feeder.id === feederId);
@@ -133,30 +134,36 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
           <button
             ref={followRef}
             type="button"
-            onClick={() => setSheet("follow")}
-            className="t-control inline-flex min-h-11 items-center rounded-[10px] border border-line bg-ink px-3 py-2.5 text-left text-on-ink"
+            aria-pressed={isFollowed}
+            onClick={() => (isFollowed ? setSheet("unfollow") : followFeeder(view.feeder.id))}
+            className={`t-control inline-flex min-h-11 items-center gap-2 rounded-[10px] border px-3 py-2.5 text-left ${
+              isFollowed ? "border-line bg-panel text-ink" : "border-ink bg-ink text-on-ink"
+            }`}
           >
-            {t(isFollowed ? "detail.unfollowThis" : "detail.followThis")}
+            {isFollowed && <span aria-hidden="true">✓</span>}
+            {t(isFollowed ? "detail.following" : "detail.follow")}
           </button>
-          <Link
-            href="/alerts"
-            className="t-control inline-flex min-h-11 items-center rounded-[10px] border border-line bg-panel px-3 py-2.5 text-ink"
-          >
-            {t("detail.manageAlerts")}
-          </Link>
-        </div>
-      </Panel>
+          {isFollowed && (
+            <Link
+              href="/alerts"
+              className="t-control inline-flex min-h-11 items-center rounded-[10px] border border-line bg-panel px-3 py-2.5 text-ink"
+            >
+              {t("detail.manageAlerts")}
+            </Link>
+          )}
+        </div>      </Panel>
 
       <FollowSheet
         feeder={view.feeder}
-        mode={isFollowed ? "unfollow" : "follow"}
-        open={sheet === "follow"}
+        mode="unfollow"
+        open={sheet === "unfollow"}
         onClose={() => setSheet(null)}
         returnFocusRef={followRef}
       />
     </div>
   );
 }
+
 
 
 

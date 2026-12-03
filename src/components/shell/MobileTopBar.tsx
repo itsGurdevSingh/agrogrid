@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,12 +17,12 @@ function AreaChip({ short }: { short: boolean }) {
     <Link
       href="/setup?step=area"
       aria-label={`${t("shell.changeArea")}: ${t("shell.area", { place })}`}
-      className="relative flex min-w-0 items-center gap-2 rounded-lg bg-soft px-2.5 py-2 text-ink before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']"
+      className="relative flex min-w-0 items-center gap-1.5 rounded-md bg-soft px-2 py-1.5 text-ink before:absolute before:inset-x-0 before:-inset-y-2 before:content-['']"
     >
       <span className="shrink-0">
-        <PinIcon />
+        <PinIcon size={13} />
       </span>
-      <span className="t-control min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate text-xs leading-4 font-medium">{label}</span>
     </Link>
   );
 }
@@ -73,3 +73,4 @@ export function TopBar() {
     </header>
   );
 }
+

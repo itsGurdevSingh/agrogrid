@@ -174,9 +174,8 @@ export const MONO_STRINGS = {
   'detail.openWeekly': { en: 'Open weekly schedule →', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ ਖੋਲ੍ਹੋ →' },
   'detail.faultsMakeUp': { en: 'Faults & make-up →', pa: 'ਨੁਕਸ ਤੇ ਪੂਰਤੀ →' },
   'detail.manage': { en: 'Manage feeder', pa: 'ਫੀਡਰ ਸੰਭਾਲੋ' },
-  'detail.follow': { en: 'Follow / unfollow…', pa: 'ਫਾਲੋ / ਅਨਫਾਲੋ…' },
-  'detail.followThis': { en: 'Follow this feeder…', pa: 'ਇਹ ਫੀਡਰ ਫਾਲੋ ਕਰੋ…' },
-  'detail.unfollowThis': { en: 'Unfollow this feeder…', pa: 'ਇਹ ਫੀਡਰ ਅਨਫਾਲੋ ਕਰੋ…' },
+  'detail.follow': { en: 'Follow', pa: 'ਫਾਲੋ ਕਰੋ' },
+  'detail.following': { en: 'Following', pa: 'ਫਾਲੋ ਕੀਤਾ' },
   'detail.manageAlerts': { en: 'Manage alerts →', pa: 'ਅਲਰਟ ਸੰਭਾਲੋ →' },
   'detail.lineman': { en: 'Assigned lineman', pa: 'ਤੈਨਾਤ ਲਾਈਨਮੈਨ' },
   'detail.notFound': { en: 'This feeder was not found.', pa: 'ਇਹ ਫੀਡਰ ਨਹੀਂ ਮਿਲਿਆ।' },
@@ -461,6 +460,7 @@ export const MONO_STRINGS = {
   'alerts.pref.scheduleSub': { en: 'Scheduled cuts and permit work.', pa: 'ਤੈਅ ਕੱਟ ਅਤੇ ਪਰਮਿਟ ਕੰਮ।' },
   'alerts.pref.switch': { en: '{name}: {state}', pa: '{name}: {state}' },
 } as const satisfies Record<string, Entry>;
+
 
 
 
