@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -6,7 +6,7 @@ import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import { getAreaSelection, useAreaSelection } from "@/store/areaStore";
 import { SelectedSubstationProvider } from "../SelectedSubstationProvider";
 import { BottomBar } from "./BottomBar";
-import { MobileTopBar } from "./MobileTopBar";
+import { TopBar } from "./MobileTopBar";
 import { Sidebar } from "./Sidebar";
 
 function subscribeNever(): () => void {
@@ -14,7 +14,7 @@ function subscribeNever(): () => void {
 }
 
 /**
- * Wraps every route with the sidebar, top bar, and bottom bar, except /setup,
+ * Wraps every route with the nav rail, top bar, and bottom bar, except /setup and /operator,
  * which renders bare. Content sits in a provider keyed by substation id, so
  * drawers and sheets unmount when the selected substation changes.
  */
@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const substationId = useSelectedSubstationId();
-  const bare = pathname === "/setup" || pathname.startsWith("/setup/");
+  const bare = ["/setup", "/operator"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
   // Subscribes to the stored selection so the guard re-runs when it changes.
   useAreaSelection();
   // False on the server and during hydration (where the area store reports
@@ -49,15 +49,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       {bare ? (
         children
       ) : (
-        <>
+        <div className="flex min-h-dvh items-start bg-page">
           <Sidebar />
-          <MobileTopBar />
-          <div className="flex min-h-full flex-1 flex-col pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0 md:pl-60">
-            <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+          <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+            <TopBar />
+            <main className="mx-auto w-full max-w-[1144px] flex-1 pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
+              {children}
+            </main>
           </div>
           <BottomBar />
-        </>
+        </div>
       )}
     </SelectedSubstationProvider>
   );
 }
+
+
+

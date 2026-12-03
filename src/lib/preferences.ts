@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Farmer preferences: pure sanitize / serialize / parse helpers.
  * No React, browser, or I/O dependencies.
  */
@@ -16,7 +16,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   timeFormat: "12h",
   language: "en",
-  theme: "night",
+  theme: "day",
 };
 
 function pick<T extends string>(
@@ -65,3 +65,4 @@ export function parsePreferences(json: string | null): Preferences {
     return { ...DEFAULT_PREFERENCES };
   }
 }
+

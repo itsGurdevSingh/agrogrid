@@ -1,39 +1,75 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NotificationBell } from "@/components/NotificationBell";
+import { BellIcon, PinIcon } from "@/components/icons/mono";
+import { useAlerts } from "@/hooks/useAlerts";
+import { useAreaLabel } from "@/hooks/useAreaLabel";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
-import { getSubstation } from "@/lib/seed";
-import type { TranslationKey } from "@/lib/translate";
-import { isActivePath } from "./nav-items";
+import { Brand } from "./Sidebar";
+import { sectionKeyFor } from "./nav-items";
 
-const PAGE_TITLES: ReadonlyArray<{ href: string; titleKey: TranslationKey }> = [
-  { href: "/map", titleKey: "page.map.title" },
-  { href: "/operator", titleKey: "page.operator.title" },
-  { href: "/settings", titleKey: "page.settings.title" },
-];
-
-/** Title key for a pathname; unknown paths fall back to Overview. */
-function titleKeyFor(pathname: string): TranslationKey {
-  const match = PAGE_TITLES.find(({ href }) => isActivePath(pathname, href));
-  return match ? match.titleKey : "page.overview.title";
+function AreaChip({ short }: { short: boolean }) {
+  const { t } = useLanguage();
+  const place = useAreaLabel();
+  const label = short ? place : t("shell.area", { place });
+  return (
+    <Link
+      href="/setup?step=area"
+      aria-label={`${t("shell.changeArea")}: ${t("shell.area", { place })}`}
+      className="relative flex min-w-0 items-center gap-2 rounded-lg bg-soft px-2.5 py-2 text-ink before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']"
+    >
+      <span className="shrink-0">
+        <PinIcon />
+      </span>
+      <span className="t-control min-w-0 truncate">{label}</span>
+    </Link>
+  );
 }
 
-/** Fixed 56px top bar for screens narrower than md. */
-export function MobileTopBar() {
-  const { t, lang } = useLanguage();
-  const pathname = usePathname();
-  const substationName = getSubstation(useSelectedSubstationId())?.name[lang] ?? t("shell.substation");
+function AlertsButton() {
+  const { t } = useLanguage();
+  const { unread } = useAlerts();
   return (
-    <header className="fixed inset-x-0 top-0 z-(--z-chrome) flex h-14 items-center justify-between gap-2 border-b border-border bg-surface px-5 md:hidden">
-      <div className="min-w-0">
-        <h1 className="truncate text-base font-semibold leading-6 text-foreground">
-          {t(titleKeyFor(pathname))}
-        </h1>
-        <p className="truncate text-sm leading-5 text-muted">{substationName}</p>
+    <Link
+      href="/alerts"
+      aria-label={unread > 0 ? t("shell.openAlertsUnread", { n: unread }) : t("shell.openAlerts")}
+      className="relative flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2 text-ink"
+    >
+      <BellIcon />
+      {unread > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-2 right-2 size-2 rounded-full border border-panel bg-ink"
+        />
+      )}
+    </Link>
+  );
+}
+
+/**
+ * Top bar. Below md: brand, area chip, alerts. From md: breadcrumb, area chip,
+ * alerts (the brand lives in the nav rail).
+ */
+export function TopBar() {
+  const { t } = useLanguage();
+  const pathname = usePathname();
+  const crumb = t("shell.crumb", { page: t(sectionKeyFor(pathname)) });
+  return (
+    <header className="sticky top-0 z-(--z-chrome) flex items-center justify-between gap-2 border-b border-line bg-panel px-5 py-3 md:px-10 md:py-[15px]">
+      <div className="min-w-0 shrink-0 md:hidden">
+        <Brand />
       </div>
-      <NotificationBell />
+      <p className="t-control hidden whitespace-pre text-muted md:block md:font-medium">{crumb}</p>
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="min-w-0 md:hidden">
+          <AreaChip short />
+        </div>
+        <div className="hidden min-w-0 md:block">
+          <AreaChip short={false} />
+        </div>
+        <AlertsButton />
+      </div>
     </header>
   );
 }

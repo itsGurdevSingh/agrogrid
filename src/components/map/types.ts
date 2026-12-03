@@ -1,4 +1,4 @@
-import type { Coord, Feeder, FeederId, FeederStatus } from "@/lib/types";
+﻿import type { Coord, Feeder, FeederId, FeederStatus } from "@/lib/types";
 
 /** Display model for one feeder on the map. Built by the caller from store + engine. */
 export interface MapFeederItem {
@@ -30,8 +30,6 @@ export interface MapProps {
   highlightedFeederId?: FeederId | null;
   /** The farmer's position (real or simulated). GeoJSON order [lng, lat]. */
   youPosition?: Coord | null;
-  /** When true the next map tap places a simulated pin; the cursor becomes a crosshair. */
-  simulatePinArmed?: boolean;
   /** Called when the user asks to zoom to a feeder. */
   onZoomToFeeder?: (feederId: FeederId) => void;
   /**
@@ -49,16 +47,9 @@ export interface MapProps {
   onFeederTap?: (feederId: FeederId) => void;
   /** Called when the map is tapped outside any feeder shape. GeoJSON order [lng, lat]. */
   onMapTap?: (coord: Coord) => void;
-  /** Called when the Locate Me control is pressed. */
-  onLocate?: () => void;
-  /**
-   * When false the map renders without its built-in search, controls, locate card
-   * and credit. The parent supplies them and drives `youPosition` and `simulatePinArmed`.
-   * Defaults to true.
-   */
-  chrome?: boolean;
   /** Called on every map pan, zoom or tap (used to collapse the OSM credit). */
   onInteract?: () => void;
   /** Tailwind classes for the map container (must give it a height). */
   className?: string;
 }
+

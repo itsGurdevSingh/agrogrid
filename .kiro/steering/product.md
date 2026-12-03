@@ -1,10 +1,9 @@
----
-inclusion: always
----
 
 # AgroGrid: Product Context
 
 AgroGrid is a rural agricultural power-feeder and tubewell shift tracker. It tells farmers when their village feeder has power so they can run tubewells during their assigned window, and what to do when an outage or fault interrupts it.
+
+The core question a screen answers: status first, then time, then the next action. Schedules, contacts and feeder controls live in detail views.
 
 ## Domain Rules
 
@@ -13,8 +12,12 @@ AgroGrid is a rural agricultural power-feeder and tubewell shift tracker. It tel
   - Block A: 06:00-14:00
   - Block B: 14:00-22:00
   - Block C: 22:00-06:00 (crosses midnight)
-- Each feeder holds at most one block at a time. Four feeders share three blocks, so the exact allocation (for example, whether one feeder is idle or two share a block) is not yet defined.
-- Block assignments rotate periodically so every feeder gets day and night supply fairly over time.
+- Each feeder holds at most one block at a time. Four feeders share three blocks; the fourth slot is the Reserve slot (no supply that day).
+- Block assignments rotate periodically so every feeder gets day and night supply fairly over time. The Weekly schedule shows seven days by Block A, B, C and Reserve.
+
+### Following feeders
+- Farmers do not create or delete feeders. They follow and unfollow them. Following also turns that feeder's alerts on.
+- A farmer has one main feeder, which Today shows first. It defaults to the first followed feeder.
 
 ### Outages and compensation
 - An outage during a feeder's assigned block creates an exact make-up compensation window equal to the lost power duration.
@@ -22,8 +25,11 @@ AgroGrid is a rural agricultural power-feeder and tubewell shift tracker. It tel
 
 ### Faults
 - Every fault is categorized as either **Known** or **Unknown**.
-- Every fault shows the assigned lineman's contact information (name and phone number).
+- Every fault shows the assigned lineman's contact information (name and phone number), with a Call action.
+- Farmers can report a problem (feeder, problem type, optional place, start time and photo, and a description). Reports are stored on the device and listed in My reports as Submitted or Resolved.
 
 ### Farmer-facing UI
-- All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer.
-- All farmer-facing screens must offer a high-contrast dark mode built for outdoor night visibility: large text, strong contrast, large touch targets.
+- Farmer screens are: Today, My feeders, Find feeders, Feeder detail, Weekly schedule, Faults and make-up, Fault details, Alerts, Report a problem, My reports, Contacts and help, Settings, and Setup (language, area, follow feeders).
+- All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer (`src/lib/translate.ts` and `src/lib/strings-mono.ts`).
+- All farmer-facing screens must offer a high-contrast night theme built for outdoor night visibility, with strong contrast and touch targets of at least 44px. The default theme is Day.
+- Status is shown as words plus a symbol, never by color alone.

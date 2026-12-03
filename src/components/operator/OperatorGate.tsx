@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -72,7 +72,7 @@ export interface OperatorGateProps {
   children: ReactNode;
 }
 
-/** Link back to the Overview screen, shown on the PIN form and the unlocked panel (Req 15.10: English only). */
+/** Link back to the Today screen, shown on the PIN form and the unlocked panel (Req 15.10: English only). */
 function BackToOverview() {
   return (
     <Link
@@ -80,7 +80,7 @@ function BackToOverview() {
       className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border bg-surface px-3 text-base font-semibold text-foreground hover:bg-surface-2"
     >
       <ChevronLeftIcon size={20} />
-      Back to Overview
+      Back to Today
     </Link>
   );
 }
@@ -225,3 +225,4 @@ function PinForm({ onUnlock }: { onUnlock: () => void }) {
     </section>
   );
 }
+

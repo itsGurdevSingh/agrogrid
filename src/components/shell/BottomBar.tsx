@@ -5,34 +5,31 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "@/hooks/useLanguage";
 import { NAV_ITEMS, isActivePath } from "./nav-items";
 
-/** Four-entry bar fixed to the bottom on screens narrower than md. */
+/** Mobile bottom navigation: four 20px icons with 12px labels. */
 export function BottomBar() {
   const { t } = useLanguage();
   const pathname = usePathname();
   return (
     <nav
-      aria-label={t("nav.bottom.label")}
-      className="fixed inset-x-0 bottom-0 z-(--z-chrome) border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      aria-label={t("nav.mobile")}
+      className="fixed inset-x-0 bottom-0 z-(--z-chrome) flex items-center gap-1 border-t border-line bg-panel px-2.5 pt-[7px] pb-[calc(10px+env(safe-area-inset-bottom))] md:hidden"
     >
-      <ul className="grid h-16 grid-cols-4">
-        {NAV_ITEMS.map(({ href, labelKey, shortLabelKey, Icon }) => {
-          const active = isActivePath(pathname, href);
-          return (
-            <li key={href} className="min-w-0">
-              <Link
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`flex h-full min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs font-semibold leading-tight ${
-                  active ? "bg-surface-2 text-foreground" : "text-muted"
-                }`}
-              >
-                <Icon size={24} />
-                <span className="max-w-full truncate">{t(shortLabelKey ?? labelKey)}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      {NAV_ITEMS.map((item) => {
+        const active = isActivePath(pathname, item);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-12 min-w-0 flex-1 flex-col items-center gap-[3px] rounded-[9px] px-px py-[7px] ${
+              active ? "bg-soft text-ink" : "text-muted"
+            }`}
+          >
+            <item.Icon size={20} />
+            <span className="t-label max-w-full truncate">{t(item.labelKey)}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

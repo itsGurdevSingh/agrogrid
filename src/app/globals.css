@@ -1,31 +1,50 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 /*
- * Monochrome tokens (see .kiro/steering/tech.md). Night is the default (also
- * when no data-theme attribute is set). Day applies with <html data-theme="day">.
+ * AgroGrid Mono design tokens. Source of truth: Figma file "kiro", page
+ * "agrogrid" (v0.1), frame "AgroGrid Mono / Design system". Mirrored in
+ * .kiro/steering/tech.md.
  *
- * --subtle (#71717A) is about 4:1 on the dark canvas: use it only for text of
- * 18px or larger, icons and decoration. Small labels use --muted.
- * --dot-* colors are used only for the 8px status dot and map zone strokes.
+ * Day is the default. Night applies with <html data-theme="night">.
+ * Components use the semantic names (page, panel, soft, line, ink, muted,
+ * hero*) and never raw hex values.
  */
 :root,
-:root[data-theme="night"] {
-  --background: #09090b;
-  --surface: #111113;
-  --surface-2: #18181b;
-  --border: #27272a;
-  --foreground: #fafafa;
-  --muted: #a1a1aa;
-  --subtle: #71717a;
-  --primary: #ffffff;
-  --on-primary: #09090b;
-  --dot-active: #22c55e;
-  --dot-fault: #ef4444;
-  --dot-compensation: #f59e0b;
-  --dot-queued: #71717a;
+:root[data-theme="day"] {
+  --page: #fafafa;
+  --panel: #ffffff;
+  --soft: #f0f0f0;
+  --line: #d8d8d8;
+  --ink: #141414;
+  --muted: #555555;
+  --on-ink: #ffffff;
 
-  --tile-filter: grayscale(1) invert(1);
-  --map-attribution-bg: rgba(9, 9, 11, 0.9);
+  /* The dark "live power" card keeps the same colors in both themes. */
+  --hero: #141414;
+  --hero-edge: transparent;
+  --hero-ink: #ffffff;
+  --hero-muted: #d4d4d4;
+  --hero-strong: #2a2a2a;
+  --hero-line: #555555;
+  /* Scheduled-cut marker on the power timeline (status is also written out). */
+  --cut: #e85c63;
+  --scrim: rgb(0 0 0 / 0.5);
+
+  /* Legacy names read by the map styles below and the Operator panel. */
+  --background: var(--page);
+  --surface: var(--panel);
+  --surface-2: var(--soft);
+  --border: var(--line);
+  --foreground: var(--ink);
+  --subtle: var(--muted);
+  --primary: var(--ink);
+  --on-primary: var(--on-ink);
+
+  /* Weekly schedule: the highlighted feeder. */
+  --highlight: #cdede2;
+  --highlight-line: #18745a;
+  --tile-filter: grayscale(1);
+  --map-attribution-bg: rgba(255, 255, 255, 0.9);
 
   /* Z-index scale. Leaflet panes stay inside an isolated map container. */
   --z-map-chrome: 10;
@@ -34,73 +53,180 @@
   --z-sheet: 50;
   --z-toast: 60;
 
-  color-scheme: dark;
-}
-
-:root[data-theme="day"] {
-  --background: #ffffff;
-  --surface: #fafafa;
-  --surface-2: #f4f4f5;
-  --border: #e4e4e7;
-  --foreground: #09090b;
-  --muted: #52525b;
-  --subtle: #71717a;
-  --primary: #09090b;
-  --on-primary: #ffffff;
-  --dot-active: #22c55e;
-  --dot-fault: #ef4444;
-  --dot-compensation: #f59e0b;
-  --dot-queued: #71717a;
-
-  --tile-filter: grayscale(1);
-  --map-attribution-bg: rgba(255, 255, 255, 0.9);
-
   color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-foreground: var(--foreground);
-  --color-fg: var(--foreground);
-  --color-muted: var(--muted);
-  --color-subtle: var(--subtle);
-  --color-border: var(--border);
-  --color-primary: var(--primary);
-  --color-on-primary: var(--on-primary);
-  --color-dot-active: var(--dot-active);
-  --color-dot-fault: var(--dot-fault);
-  --color-dot-compensation: var(--dot-compensation);
-  --color-dot-queued: var(--dot-queued);
-  /* Gurmukhi falls back to Noto Sans Gurmukhi glyph by glyph. */
-  --font-sans: var(--font-noto-sans), var(--font-noto-gurmukhi), system-ui, sans-serif;
+:root[data-theme="night"] {
+  --page: #101010;
+  --panel: #101010;
+  --soft: #1b1b1b;
+  --line: #454545;
+  --ink: #ffffff;
+  --muted: #d4d4d4;
+  --on-ink: #141414;
+
+  --hero-edge: #555555;
+  --highlight: #17352b;
+  --highlight-line: #3da382;
+  --tile-filter: grayscale(1) invert(1);
+  --map-attribution-bg: rgba(16, 16, 16, 0.9);
+
+  color-scheme: dark;
 }
 
-/* Base font size 15px: rem-based Tailwind sizes scale from here. */
-html {
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-on-ink: var(--on-ink);
+  --color-hero: var(--hero);
+  --color-hero-edge: var(--hero-edge);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-strong: var(--hero-strong);
+  --color-hero-line: var(--hero-line);
+  --color-cut: var(--cut);
+  --color-scrim: var(--scrim);
+  --color-highlight: var(--highlight);
+  --color-highlight-line: var(--highlight-line);
+
+  /* Legacy names still used by the Operator panel and the map. */
+  --color-background: var(--page);
+  --color-surface: var(--panel);
+  --color-surface-2: var(--soft);
+  --color-foreground: var(--ink);
+  --color-fg: var(--ink);
+  --color-subtle: var(--muted);
+  --color-border: var(--line);
+  --color-primary: var(--ink);
+  --color-on-primary: var(--on-ink);
+  --color-dot-active: var(--ink);
+  --color-dot-fault: var(--ink);
+  --color-dot-compensation: var(--ink);
+  --color-dot-queued: var(--muted);
+
+  /* Inter for English, Mukta Mahee for Punjabi, each as the other's fallback. */
+  --font-sans: var(--font-inter), var(--font-mukta-mahee), system-ui, sans-serif;
+
+  /* Design-system radii: 8 control, 10 chip, 12 panel, 16 hero. */
+  --radius-control: 8px;
+  --radius-chip: 10px;
+  --radius-panel: 12px;
+  --radius-hero: 16px;
+}
+
+/*
+ * Type scale from the design system (Title 44/34/30, Countdown 76/54/46,
+ * Section 20, Row 16, Body 15, Small 14, Label 12). Sizes step down at the
+ * same widths the Figma frames use: desktop (md), mobile (360px) and 320px.
+ */
+@utility t-title {
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: -0.04em;
+  @media (min-width: 360px) {
+    font-size: 34px;
+    line-height: 40px;
+  }
+  @media (min-width: 768px) {
+    font-size: 44px;
+    line-height: 50px;
+  }
+}
+
+@utility t-display {
+  font-weight: 700;
+  font-size: 46px;
+  line-height: 50px;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  @media (min-width: 360px) {
+    font-size: 54px;
+    line-height: 58px;
+  }
+  @media (min-width: 768px) {
+    font-size: 76px;
+    line-height: 80px;
+    letter-spacing: -0.06em;
+  }
+}
+
+@utility t-section {
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 27px;
+  letter-spacing: -0.02em;
+}
+
+@utility t-row {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+}
+
+@utility t-body {
+  font-weight: 400;
   font-size: 15px;
+  line-height: 22px;
+}
+
+@utility t-small {
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@utility t-headline {
+  font-weight: 700;
+  font-size: 46px;
+  line-height: 50px;
+  letter-spacing: -0.05em;
+}
+
+@utility t-control {
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@utility t-label {
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+html {
+  font-size: 16px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--page);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 22px;
   overflow-x: hidden;
+  font-variant-numeric: tabular-nums;
 }
 
 :lang(pa) {
-  font-family: var(--font-noto-gurmukhi), var(--font-noto-sans), system-ui, sans-serif;
-  line-height: 1.7;
+  font-family: var(--font-mukta-mahee), var(--font-inter), system-ui, sans-serif;
 }
 
 :focus-visible {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
 /* Map: the tile filter comes from --tile-filter (set inline per tile source). */
 .agrogrid-tiles {
   filter: var(--tile-filter);
@@ -137,6 +263,7 @@ body {
 
 .agrogrid-map path.agrogrid-zone {
   fill: var(--agrogrid-c);
+  fill-opacity: 0.06;
 }
 
 .agrogrid-map path.agrogrid-saved,
@@ -288,3 +415,25 @@ body {
     opacity: 1;
   }
 }
+
+
+
+
+
+
+/* Monochrome map pin (replaces Leaflet's blue marker image). */
+.agrogrid-pin {
+  background: transparent;
+  border: 0;
+}
+
+.agrogrid-pin span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--ink);
+  border: 3px solid var(--page);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+

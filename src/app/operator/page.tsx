@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { OperatorGate } from "@/components/operator/OperatorGate";
 import PowerControls from "@/components/operator/PowerControls";
 import FaultForm from "@/components/operator/FaultForm";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function OperatorPage() {
   return (
     <OperatorGate>
-      <div className="space-y-8">
+      <div className="mx-auto w-full max-w-6xl space-y-8 px-5 py-6 md:px-10">
         <h1 className="text-2xl font-semibold">Operator panel</h1>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
           <div className="space-y-8">
@@ -36,3 +36,4 @@ export default function OperatorPage() {
     </OperatorGate>
   );
 }
+

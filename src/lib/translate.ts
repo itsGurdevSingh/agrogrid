@@ -1,10 +1,12 @@
-/**
+﻿/**
  * Translation_Layer: every farmer-facing string lives here, in English and
  * Punjabi (ਪੰਜਾਬੀ). Pure module: no React, browser, or clock dependencies.
  *
  * Placeholders use `{name}` syntax and are filled from the optional `params`
  * argument of `t`. The Operator_Panel is English-only and is not covered.
  */
+
+import { MONO_STRINGS } from './strings-mono';
 
 export type Language = 'en' | 'pa';
 
@@ -161,9 +163,6 @@ const STRINGS = {
   'common.yes': { en: 'Yes', pa: 'ਹਾਂ' },
   'common.no': { en: 'No', pa: 'ਨਹੀਂ' },
   'common.confirm': { en: 'Confirm', pa: 'ਪੱਕਾ ਕਰੋ' },
-  'common.cancel': { en: 'Cancel', pa: 'ਰੱਦ ਕਰੋ' },
-  'common.close': { en: 'Close', pa: 'ਬੰਦ ਕਰੋ' },
-  'common.loading': { en: 'Loading…', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…' },
   'common.none': { en: 'None', pa: 'ਕੋਈ ਨਹੀਂ' },
 
   // Bell / subscriptions
@@ -298,7 +297,6 @@ const STRINGS = {
   'fairness.loading': { en: 'Loading turns…', pa: 'ਵਾਰੀਆਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…' },
 
   // Requirements 18-32: navigation shell
-  'nav.settings': { en: 'Settings', pa: 'ਸੈਟਿੰਗਾਂ' },
   'nav.rail.label': { en: 'Side menu', pa: 'ਪਾਸੇ ਦਾ ਮੀਨੂ' },
   'nav.bottom.label': { en: 'Bottom menu', pa: 'ਹੇਠਲਾ ਮੀਨੂ' },
   'nav.operator': { en: 'Operator panel', pa: 'ਆਪਰੇਟਰ ਪੈਨਲ' },
@@ -543,7 +541,6 @@ const STRINGS = {
   'setup.step': { en: 'Step {n} of {total}', pa: 'ਕਦਮ {n} / {total}' },
   'setup.back': { en: 'Back', pa: 'ਪਿੱਛੇ' },
   'setup.next': { en: 'Next', pa: 'ਅੱਗੇ' },
-  'setup.skip': { en: 'Skip', pa: 'ਛੱਡੋ' },
   'setup.done': { en: 'Done', pa: 'ਹੋ ਗਿਆ' },
   'setup.cancel': { en: 'Cancel', pa: 'ਰੱਦ ਕਰੋ' },
   'setup.feeders.supplying': {
@@ -595,6 +592,8 @@ const STRINGS = {
   'drawer.addToMyFeeders': { en: 'Add to My feeders', pa: 'ਮੇਰੇ ਫੀਡਰਾਂ ਵਿੱਚ ਜੋੜੋ' },
   'drawer.status': { en: 'Status', pa: 'ਹਾਲਤ' },
   'settings.myArea': { en: 'My area', pa: 'ਮੇਰਾ ਇਲਾਕਾ' },
+  // AgroGrid Mono screens (Figma v0.1). These win over older entries with the same key.
+  ...MONO_STRINGS,
 } as const satisfies Record<string, Entry>;
 
 export type TranslationKey = keyof typeof STRINGS;
@@ -653,3 +652,4 @@ export function alertText(
     body: t(alertBodyKey(type), lang, parts),
   };
 }
+

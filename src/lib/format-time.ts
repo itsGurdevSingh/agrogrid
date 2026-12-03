@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Shared time formatting (Requirement 22). Pure: no host clock, no host time
  * zone, no React or browser dependencies.
  *
@@ -85,4 +85,44 @@ export function formatDuration(totalMin: number, lang: Lang): string {
   if (hours > 0) parts.push(`${localizeNumerals(String(hours), lang)} ${t('plain.hours', lang)}`);
   if (minutes > 0 || hours === 0) parts.push(`${localizeNumerals(String(minutes), lang)} ${t('plain.minutes', lang)}`);
   return parts.join(' ');
+}
+
+/** Day and month of the village-local date, with the weekday index (0 = Sunday). */
+function dateParts(instantMs: number, tzOffsetMin: number): { weekday: number; day: number; month: number } {
+  const { days } = wallClockParts(instantMs, tzOffsetMin);
+  const { month, day } = civilFromDays(days);
+  // 1970-01-01 was a Thursday (4).
+  const weekday = (((days + 4) % 7) + 7) % 7;
+  return { weekday, day, month };
+}
+
+/** "Thu, 3 Dec" (en) or the Punjabi equivalent with Gurmukhi numerals. */
+export function formatDayLabel(instantMs: number, lang: Lang, tzOffsetMin: number): string {
+  if (!Number.isFinite(instantMs)) return '--';
+  const { weekday, day, month } = dateParts(instantMs, tzOffsetMin);
+  const wd = t(`day.${weekday}` as 'day.0', lang);
+  const mo = t(`month.${month - 1}` as 'month.0', lang);
+  return `${wd}, ${localizeNumerals(String(day), lang)} ${mo}`;
+}
+
+/** "3 Dec" (en) or the Punjabi equivalent. */
+export function formatDateShort(instantMs: number, lang: Lang, tzOffsetMin: number): string {
+  if (!Number.isFinite(instantMs)) return '--';
+  const { day, month } = dateParts(instantMs, tzOffsetMin);
+  return `${localizeNumerals(String(day), lang)} ${t(`month.${month - 1}` as 'month.0', lang)}`;
+}
+
+/**
+ * Compact countdown as "4h 18m", "1h" or "48m" (Punjabi uses ਘੰ / ਮਿੰ and
+ * Gurmukhi numerals). Negative or non-finite input is treated as 0.
+ */
+export function formatCountdown(totalMin: number, lang: Lang): string {
+  const total = Number.isFinite(totalMin) && totalMin > 0 ? Math.floor(totalMin) : 0;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const h = t('unit.h', lang);
+  const m = t('unit.m', lang);
+  if (hours === 0) return `${localizeNumerals(String(minutes), lang)}${m}`;
+  if (minutes === 0) return `${localizeNumerals(String(hours), lang)}${h}`;
+  return `${localizeNumerals(String(hours), lang)}${h} ${localizeNumerals(String(minutes), lang)}${m}`;
 }

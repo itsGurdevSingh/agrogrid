@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Pure Field_Report metadata helpers. No React, browser, clock or I/O
  * dependencies.
  * Requirements: 29.3, 29.4, 29.11, 30.2, 30.8, 30.9, 31.1
@@ -21,6 +21,7 @@ export const ISSUE_TAGS: readonly IssueTag[] = [
 ];
 
 export const MAX_NOTES_LENGTH = 500;
+export const MAX_LOCATION_LENGTH = 120;
 
 export interface FieldReportMeta {
   id: string;
@@ -29,6 +30,10 @@ export interface FieldReportMeta {
   notes: string;
   createdAtMs: number;
   media?: { type: string; size: number };
+  /** Where the farmer saw the problem (village or landmark), up to 120 characters. */
+  location?: string;
+  /** When the problem started (epoch ms), as entered by the farmer. */
+  startedAtMs?: number;
   faultResolved?: boolean;
 }
 
@@ -86,6 +91,14 @@ function toMeta(entry: unknown): FieldReportMeta | null {
       return null;
     }
     meta.media = { type: m.type, size: m.size };
+  }
+  if (e.location !== undefined) {
+    if (typeof e.location !== "string" || e.location.length > MAX_LOCATION_LENGTH) return null;
+    meta.location = e.location;
+  }
+  if (e.startedAtMs !== undefined) {
+    if (typeof e.startedAtMs !== "number" || !Number.isFinite(e.startedAtMs)) return null;
+    meta.startedAtMs = e.startedAtMs;
   }
   if (e.faultResolved !== undefined) {
     if (typeof e.faultResolved !== "boolean") return null;
@@ -149,3 +162,4 @@ export function parseReportMeta(json: string): FieldReportMeta | null {
     return null;
   }
 }
+

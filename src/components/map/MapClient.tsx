@@ -1,57 +1,34 @@
-"use client";
+﻿"use client";
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createLeafletContext, LeafletContext, type LeafletContextInterface } from "@react-leaflet/core";
 import { Marker, Polygon, Polyline, Popup, TileLayer, Tooltip, useMapEvents } from "react-leaflet";
-import {
-  StatusActiveIcon,
-  StatusCompensationIcon,
-  StatusFaultIcon,
-  StatusQueuedIcon,
-  type IconProps,
-} from "@/components/icons";
 import type {
   FitBoundsOptions,
   LatLngBoundsExpression,
   LatLngExpression,
   LeafletEvent,
-  LeafletMouseEvent,
   Path,
 } from "leaflet";
 import { useLanguage } from "@/hooks/useLanguage";
-import { useLocate } from "@/hooks/useLocate";
 import { identifyFeeder, substationBounds, zoneBounds } from "@/lib/geo";
 import type { Coord, FeederId, FeederStatus } from "@/lib/types";
 import { tileSource } from "@/lib/tile-source";
 import { usePreferences } from "@/store/preferencesStore";
-import { addFeeder } from "@/store/watchlistStore";
-import { LocateCard } from "./LocateCard";
 import { YouMarker } from "./YouMarker";
 import { FeederPopupBody } from "./FeederPopupBody";
-import { InfoButton } from "./InfoButton";
-import { MapControls } from "./MapControls";
-import type { SearchHit } from "@/lib/search";
-import type { PlaceResult } from "@/services/nominatim";
-import { MapSearch } from "./MapSearch";
 import type { MapFeederItem, MapHandle, MapProps } from "./types";
 
-const SEARCH_ZOOM = 15;
-const PLACE_ZOOM = 14;
-const LOCATE_ZOOM = 15;
-const HIGHLIGHT_MS = 6000;
 
-// Bundlers rewrite Leaflet's default icon paths, so the marker icon is built
-// explicitly from static copies of Leaflet's images in /public/leaflet.
-const MARKER_ICON = L.icon({
-  iconUrl: "/leaflet/marker-icon.png",
-  iconRetinaUrl: "/leaflet/marker-icon-2x.png",
-  shadowUrl: "/leaflet/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
+// Monochrome pin: an ink dot with a page-colored ring (styled in globals.css).
+const MARKER_ICON = L.divIcon({
+  className: "agrogrid-pin",
+  html: "<span></span>",
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+  popupAnchor: [0, -10],
 });
 const STATUS_CLASS: Record<FeederStatus, string> = {
   ACTIVE: "agrogrid-status-active",
@@ -60,12 +37,14 @@ const STATUS_CLASS: Record<FeederStatus, string> = {
   COMPENSATION: "agrogrid-status-compensation",
 };
 
-const STATUS_ICON: Record<FeederStatus, ComponentType<IconProps>> = {
-  ACTIVE: StatusActiveIcon,
-  QUEUED: StatusQueuedIcon,
-  FAULT: StatusFaultIcon,
-  COMPENSATION: StatusCompensationIcon,
+/** Text glyph per status, shown next to the status word (never color alone). */
+const STATUS_GLYPH: Record<FeederStatus, string> = {
+  ACTIVE: "●",
+  QUEUED: "○",
+  FAULT: "!",
+  COMPENSATION: "◐",
 };
+
 const HOVER_CLASS = "agrogrid-hover";
 
 /** Hover or press highlight applied straight to the SVG path, so it needs no re-render. */
@@ -153,15 +132,12 @@ export default function MapClient({
   onReady,
   selectedFeederId,
   highlightedFeederId,
-  simulatePinArmed = false,
   onPin,
   onFeederTap,
   onDetails,
   onMapTap,
-  onLocate,
   onZoomToFeeder,
   focusRequest = null,
-  chrome = true,
   youPosition: youPositionProp = null,
   onInteract,
   className = "h-96 w-full",
@@ -170,7 +146,6 @@ export default function MapClient({
   const { theme } = usePreferences();
   const tiles = useMemo(() => tileSource(theme, process.env.NEXT_PUBLIC_CARTO_KEY), [theme]);
   const [tilesFailed, setTilesFailed] = useState(false);
-  const [interactionCount, setInteractionCount] = useState(0);
   const handleRef = useRef<MapHandle | null>(null);
   const bounds = useMemo(() => computeBounds(items), [items]);
   const itemsRef = useRef(items);
@@ -199,7 +174,6 @@ export default function MapClient({
 
   const zoomToFeeder = useCallback(
     (feederId: FeederId) => {
-      setInteractionCount((n) => n + 1);
       fitFeeder(feederId);
       onZoomToFeeder?.(feederId);
     },
@@ -218,10 +192,8 @@ export default function MapClient({
     onInteractRef.current = onInteract;
   }, [onInteract]);
   const interact = useCallback(() => {
-    setInteractionCount((n) => n + 1);
     onInteractRef.current?.();
   }, []);
-  const [searchHighlightId, setSearchHighlightId] = useState<FeederId | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -231,41 +203,7 @@ export default function MapClient({
   );
   const searchFeeders = useMemo(() => items.map((i) => i.feeder), [items]);
 
-  const selectLocal = useCallback(
-    (hit: SearchHit) => {
-      interact();
-      setSearchHighlightId(hit.feederId);
-      if (highlightTimer.current) clearTimeout(highlightTimer.current);
-      highlightTimer.current = setTimeout(() => setSearchHighlightId(null), HIGHLIGHT_MS);
-      if (hit.coord) {
-        handleRef.current?.flyTo(hit.coord, SEARCH_ZOOM);
-        return;
-      }
-      const feeder = items.find((i) => i.feeder.id === hit.feederId)?.feeder;
-      const b = feeder ? zoneBounds(feeder) : undefined;
-      if (b) handleRef.current?.fitBounds(b);
-    },
-    [items, interact],
-  );
-  const selectPlace = useCallback(
-    (place: PlaceResult) => {
-      interact();
-      handleRef.current?.flyTo([place.lon, place.lat], PLACE_ZOOM);
-    },
-    [interact],
-  );
-
-  // Locate Me and Simulate field pin. Position lives in component state only (Requirement 26.10).
-  const locate = useLocate();
-  const { position: deviceFix, locate: requestLocate } = locate;
-  const [simulatedPin, setSimulatedPin] = useState<Coord | null>(null);
-  const [armed, setArmed] = useState(false);
-  // A simulated pin replaces the device marker until Locate Me is pressed again.
-  const youPosition = chrome ? (simulatedPin ?? deviceFix) : youPositionProp;
-
-  useEffect(() => {
-    if (chrome && deviceFix) handleRef.current?.flyTo(deviceFix, LOCATE_ZOOM);
-  }, [chrome, deviceFix]);
+  const youPosition = youPositionProp;
 
   const identified = useMemo(() => {
     if (!youPosition || items.length === 0) return null;
@@ -274,58 +212,30 @@ export default function MapClient({
     return item ? { item, nearest: hit.kind === "nearest" } : null;
   }, [youPosition, items, searchFeeders]);
 
-  const handleLocate = useCallback(() => {
-    interact();
-    setArmed(false);
-    setSimulatedPin(null);
-    requestLocate();
-    onLocate?.();
-  }, [interact, requestLocate, onLocate]);
-
-  const placeSimulatedPin = useCallback((coord: Coord) => {
-    setSimulatedPin(coord);
-    setArmed(false);
-    handleRef.current?.flyTo(coord, LOCATE_ZOOM);
-  }, []);
-
   const handleMapTap = useCallback(
     (coord: Coord) => {
-      if (armed) placeSimulatedPin(coord);
-      else onMapTap?.(coord);
+      onMapTap?.(coord);
     },
-    [armed, placeSimulatedPin, onMapTap],
+    [onMapTap],
   );
-
-  const pinIdentified = useCallback((feederId: FeederId) => {
-    addFeeder(feederId);
-  }, []);
-
   if (tilesFailed) {
     return (
-      <div className={chrome ? "relative space-y-3" : "relative h-full space-y-3 overflow-y-auto p-3"}>
+      <div className="relative h-full space-y-3 overflow-y-auto p-3">
         <FeederListFallback items={items} watchlistIds={watchlistIds} onPin={onPin} onFeederTap={onFeederTap} onDetails={onDetails} />
-        {chrome && <InfoButton interactionCount={interactionCount} />}
       </div>
     );
   }
 
-  const tap = (id: FeederId) => (e?: LeafletMouseEvent) => {
+  const tap = (id: FeederId) => () => {
     interact();
-    // Zones cover the map, so an armed simulate tap on a shape still places the pin.
-    if (e && (armed || (!chrome && simulatePinArmed))) {
-      const coord: Coord = [e.latlng.lng, e.latlng.lat];
-      if (chrome) placeSimulatedPin(coord);
-      else onMapTap?.(coord);
-      return;
-    }
     onFeederTap?.(id);
   };
   const identifiedId = identified?.item.feeder.id ?? null;
 
   return (
-    <div className={chrome ? "relative isolate" : "relative isolate h-full w-full"}>
+    <div className="relative isolate h-full w-full">
     <div
-      className={`agrogrid-map isolate ${simulatePinArmed || armed ? "agrogrid-map-armed" : ""} ${chrome ? "overflow-hidden rounded-xl border border-border" : ""} ${className}`}
+      className={`agrogrid-map isolate ${className}`}
       style={{ "--tile-filter": tiles.filter } as CSSProperties}
     >
       <SafeMapContainer bounds={bounds} ariaLabel={t("map.title")} onReady={handleReady}>
@@ -341,11 +251,11 @@ export default function MapClient({
         {items.map((item) => {
           const { feeder } = item;
           const statusClass = STATUS_CLASS[item.status];
-          const StatusIcon = STATUS_ICON[item.status];
+          const glyph = STATUS_GLYPH[item.status];
           const saved = watchlistIds?.has(feeder.id) ?? false;
           const selected = selectedFeederId === feeder.id;
           const highlighted =
-            highlightedFeederId === feeder.id || searchHighlightId === feeder.id || identifiedId === feeder.id;
+            highlightedFeederId === feeder.id || identifiedId === feeder.id;
           const emphasis =
             (saved ? " agrogrid-saved" : "") +
             (selected ? " agrogrid-selected" : "") +
@@ -375,7 +285,7 @@ export default function MapClient({
                   <span className="agrogrid-zone-label-name">{feeder.name[lang]}</span>
                   <span className="agrogrid-zone-label-status">
                     <span aria-hidden="true" className="inline-flex">
-                      <StatusIcon size={16} />
+                      {glyph}
                     </span>
                     {t(`status.${item.status}`)}
                   </span>
@@ -406,33 +316,6 @@ export default function MapClient({
         })}
       </SafeMapContainer>
     </div>
-    {chrome && (
-      <>
-    <MapControls
-      className="absolute right-3 top-3 z-(--z-map-chrome)"
-      onZoomIn={() => handleRef.current?.zoomIn()}
-      onZoomOut={() => handleRef.current?.zoomOut()}
-      onLocate={handleLocate}
-    />
-    <LocateCard
-      className="absolute bottom-3 left-16 right-3 z-(--z-map-chrome) sm:right-auto sm:max-w-md"
-      locating={locate.status === "locating"}
-      failed={locate.denied || locate.unavailable}
-      armed={armed}
-      result={identified}
-      saved={identified ? (watchlistIds?.has(identified.item.feeder.id) ?? false) : false}
-      onSimulate={() => setArmed((a) => !a)}
-      onPin={pinIdentified}
-    />
-    <MapSearch
-      feeders={searchFeeders}
-      className="absolute left-3 right-20 top-3 z-(--z-map-chrome)"
-      onSelectLocal={selectLocal}
-      onSelectPlace={selectPlace}
-    />
-    <InfoButton className="absolute bottom-3 left-3 z-(--z-map-chrome)" interactionCount={interactionCount} />
-      </>
-    )}
     </div>
   );
 }
@@ -497,9 +380,13 @@ function SafeMapContainer({
       },
     };
     // Syncing React with an external system (the Leaflet map) is the intended use of this effect.
+    // Keep tiles in step when the container is resized after mount.
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => map.invalidateSize());
+    resizeObserver?.observe(host);
     setContext(createLeafletContext(map));
     onReadyRef.current?.(handle);
     return () => {
+      resizeObserver?.disconnect();
       onReadyRef.current?.(null);
       setContext(null);
       map.remove();
@@ -513,3 +400,8 @@ function SafeMapContainer({
     </div>
   );
 }
+
+
+
+
+

@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import {
+  formatCountdown,
+  formatDateShort,
   formatDateTime,
+  formatDayLabel,
   formatDuration,
   formatTime,
   type Lang,
@@ -20,6 +23,12 @@ export interface UseFormatTime {
   formatDateTime: (instantMs: number) => string;
   /** Whole-minute duration, e.g. "2 h 5 min". */
   formatDuration: (totalMin: number) => string;
+  /** "Thu, 3 Dec". */
+  formatDay: (instantMs: number) => string;
+  /** "3 Dec". */
+  formatDate: (instantMs: number) => string;
+  /** Compact countdown: "4h 18m", "48m". */
+  formatCountdown: (totalMin: number) => string;
 }
 
 const TZ_OFFSET_MIN = WALL_CLOCK_OFFSET_MS / 60_000;
@@ -39,6 +48,9 @@ export function useFormatTime(): UseFormatTime {
       formatDateTime: (instantMs) =>
         formatDateTime(instantMs, timeFormat, language, TZ_OFFSET_MIN),
       formatDuration: (totalMin) => formatDuration(totalMin, language),
+      formatDay: (instantMs) => formatDayLabel(instantMs, language, TZ_OFFSET_MIN),
+      formatDate: (instantMs) => formatDateShort(instantMs, language, TZ_OFFSET_MIN),
+      formatCountdown: (totalMin) => formatCountdown(totalMin, language),
     }),
     [timeFormat, language],
   );
