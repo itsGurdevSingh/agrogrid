@@ -34,7 +34,11 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
   const fmt = useFormatTime();
   const when = useWhenLabel(nowMs);
   const name = view.feeder.name[lang];
-  const isFault = view.phase === "FAULT_KNOWN" || view.phase === "FAULT_UNKNOWN";
+  const isFault =
+    view.phase === "FAULT_KNOWN" ||
+    view.phase === "FAULT_UNKNOWN" ||
+    view.phase === "CUT_SCHEDULED" ||
+    view.phase === "CUT_PERMIT";
 
   let pill = t("st.powerOn");
   let headline: string;
@@ -68,6 +72,25 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
           : t("today.noShiftToday");
       if (view.offSinceMs !== undefined) left = t("today.offSince", { time: when(view.offSinceMs) });
       if (view.nextStartMs !== undefined) right = t("today.nextStart", { time: when(view.nextStartMs) });
+      break;
+    }
+    case "CUT_SCHEDULED":
+    case "CUT_PERMIT": {
+      const permit = view.phase === "CUT_PERMIT";
+      pill = t(permit ? "st.permitWork" : "st.scheduledCut");
+      headline = fmt.formatCountdown(view.minutesLeft ?? 0);
+      const afterMin =
+        view.span !== undefined && view.blockWindow !== undefined
+          ? Math.max(0, Math.round((view.blockWindow.endMs - view.span.endMs) / 60_000))
+          : 0;
+      const duration = fmt.formatCountdown(afterMin);
+      if (permit) sub = afterMin > 0 ? t("today.untilWorkEndsAfter", { duration }) : t("today.untilWorkEnds");
+      else sub = afterMin > 0 ? t("today.untilReturnsAfter", { duration }) : t("today.untilReturns");
+      const w = view.blockWindow ?? view.span;
+      if (w !== undefined) {
+        left = t("today.start", { time: fmt.formatTime(w.startMs) });
+        right = t("today.end", { time: fmt.formatTime(w.endMs) });
+      }
       break;
     }
     case "FAULT_KNOWN": {
@@ -143,6 +166,8 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
     </section>
   );
 }
+
+
 
 
 

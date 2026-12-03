@@ -16,8 +16,11 @@
 - [x] 12. Remove old screens and components; redirect `/map`; run lint, tests and build
 - [x] 13. Update steering (`tech.md`, `product.md`)
 - [x] 14. Today v0.2: single column, My feeders selector, current and next power windows, mobile status filter (frames 14:399, 14:213)
-- [ ] 15. Restyle the Operator panel and add the Staff queue frames (`Staff reports`, `Staff` dialogs)
-- [ ] 16. Resolve open questions (multi-substation setup, scheduled cuts, report "In progress")
-- [ ] 17. Visual QA against Figma at 320, 390, 768, 1024 and 1280px in both themes and both languages
-- [ ] 18. Prune unused translation keys and the old icon set once the Operator panel is restyled
+- [x] 15. Power status dropdown, unfollow confirmation, planned cuts (scheduled cut and permit work) on Today, feeder detail and Faults
+- [ ] 16. Operator form to add and cancel planned cuts (store functions schedulePlannedCut and cancelPlannedCut exist)
+- [ ] 17. Restyle the Operator panel and add the Staff queue frames (`Staff reports`, `Staff` dialogs)
+- [ ] 18. Resolve open questions (multi-substation setup, scheduled cuts, report "In progress")
+- [ ] 19. Visual QA against Figma at 320, 390, 768, 1024 and 1280px in both themes and both languages
+- [ ] 20. Prune unused translation keys and the old icon set once the Operator panel is restyled
+
 

@@ -108,3 +108,15 @@ export const ArrowRightIcon = makeIcon({
   strokeWidth: 1.5,
   d: "M3 8H12.5M9 11.5L12.5 8L9 4.5",
 });
+
+export const CloseSmallIcon = makeIcon({
+  viewBox: 16,
+  strokeWidth: 1.5,
+  d: "M4 4L12 12M12 4L4 12",
+});
+
+export const CheckSmallIcon = makeIcon({
+  viewBox: 16,
+  strokeWidth: 1.5,
+  d: "M3.5 8L6.5 11L12.5 5",
+});

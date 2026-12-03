@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useMemo } from "react";
@@ -12,6 +12,7 @@ import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
+import type { PlannedCut } from "@/lib/planned-cuts";
 import type { Fault, Feeder } from "@/lib/types";
 import { MS_PER_HOUR } from "@/lib/schedule-engine";
 
@@ -33,6 +34,14 @@ export function FaultsScreen() {
     };
   }, [state.faults]);
 
+  const cuts = useMemo(
+    () =>
+      [...(state.plannedCuts ?? [])]
+        .filter((c) => nowMs !== null && c.endMs > nowMs)
+        .sort((a, b) => a.startMs - b.startMs),
+    [state.plannedCuts, nowMs],
+  );
+
   const nextWindow = (feederId: string): string | null => {
     const v = all.find((x) => x.feeder.id === feederId);
     if (v?.nextStartMs === undefined) return null;
@@ -45,6 +54,32 @@ export function FaultsScreen() {
   const lineman = (feeder: Feeder) => (
     <ContactRow name={feeder.lineman.name} role={t("faults.lineman")} phone={feeder.lineman.phone} />
   );
+
+  const renderCut = (c: PlannedCut) => {
+    const feeder = state.feeders[c.feederId];
+    if (feeder === undefined) return null;
+    const permit = c.kind === "PERMIT";
+    const now = nowMs !== null && nowMs >= c.startMs;
+    return (
+      <article key={c.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-[18px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill>{t(permit ? "faults.kindPermit" : "faults.kindScheduled")}</Pill>
+          <Pill tone="muted">{t(now ? "faults.cutNow" : "faults.cutUpcoming")}</Pill>
+        </div>
+        <h2 className="t-section break-words text-ink">{feeder.name[lang]}</h2>
+        <p className="t-small text-muted">
+          {t("faults.cutWindow", {
+            day: whenLabel(c.startMs),
+            from: fmt.formatTime(c.startMs),
+            to: fmt.formatTime(c.endMs),
+          })}
+        </p>
+        <p className="t-small text-muted">{t(permit ? "faults.cutPermitBody" : "faults.cutScheduledBody")}</p>
+        {c.note !== undefined && <p className="t-small break-words text-ink">{c.note}</p>}
+        {lineman(feeder)}
+      </article>
+    );
+  };
 
   const renderOpen = (f: Fault) => {
     const feeder = state.feeders[f.feederId];
@@ -129,11 +164,17 @@ export function FaultsScreen() {
               <p role="status" className="t-small text-muted">
                 {t("common.loading")}
               </p>
-            ) : open.length === 0 && resolved.length === 0 ? (
+            ) : open.length === 0 && resolved.length === 0 && cuts.length === 0 ? (
               <p className="t-body text-muted">{t("faults.noFaults")}</p>
             ) : (
               <>
                 {open.map(renderOpen)}
+                {cuts.length > 0 && (
+                  <section aria-labelledby="cuts" className="flex flex-col gap-3">
+                    <SectionHeading id="cuts">{t("faults.cutsHeading")}</SectionHeading>
+                    {cuts.map(renderCut)}
+                  </section>
+                )}
                 {resolved.map(renderResolved)}
               </>
             )}
@@ -160,3 +201,4 @@ export function FaultsScreen() {
     </Screen>
   );
 }
+

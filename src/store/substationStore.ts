@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Substation store: the single shared state for feeders, faults, compensation,
  * rotation, operator log and Demo_Clock.
  *
@@ -34,6 +34,11 @@ import {
   statusFromSchedule,
 } from '../lib/schedule-engine';
 import { canUpgrade, upgradeFault } from '../lib/fault-upgrade';
+import {
+  sanitizePlannedCuts,
+  validatePlannedCutInput,
+  type PlannedCutInput,
+} from '../lib/planned-cuts';
 import {
   DEFAULT_SUBSTATION_ID,
   SEED_SUBSTATIONS,
@@ -104,7 +109,9 @@ export type MutationResult =
         | 'NOT_UPGRADABLE'
         | 'NO_UNRESOLVED_FAULT'
         | 'UNRESOLVED_FAULT'
-        | 'INVALID_CLOCK';
+        | 'INVALID_CLOCK'
+        | 'INVALID_CUT'
+        | 'UNKNOWN_CUT';
       message: string;
       /** OVERLOAD_WARNING: the feeders that are already ACTIVE. */
       activeFeederIds?: FeederId[];
@@ -314,6 +321,7 @@ function parseStored(raw: string | null): ParseResult {
           rotation: v.rotation,
           operatorLog: v.operatorLog,
           demoClock: v.demoClock,
+          plannedCuts: sanitizePlannedCuts((parsed as { plannedCuts?: unknown }).plannedCuts, known),
         },
         overrides,
       },
@@ -793,6 +801,48 @@ export function resolveFault(substationId: string, feederId: FeederId, options?:
   return commit(substationId, prev, now, core, now);
 }
 
+/**
+ * Adds a planned cut (an announced cut or permit work) with a defined time.
+ * It changes what farmers see during that window; it does not create a make-up
+ * window.
+ */
+export function schedulePlannedCut(
+  substationId: string,
+  input: PlannedCutInput,
+  options?: MutationOptions,
+): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
+  const checked = validatePlannedCutInput(input, new Set(Object.keys(prev.state.feeders)));
+  if (!checked.ok) {
+    return { ok: false, code: 'INVALID_CUT', message: checked.error, field: checked.field };
+  }
+  const now = nowFor(prev, options);
+  const cut = { id: `${now}-${checked.value.feederId}-${checked.value.kind}`, ...checked.value };
+  let core: Core = {
+    state: { ...prev.state, plannedCuts: [...(prev.state.plannedCuts ?? []), cut] },
+    overrides: prev.overrides,
+  };
+  core = log(core, now, cut.feederId, `CUT_${cut.kind}_ADDED`);
+  return commit(substationId, prev, now, core, now);
+}
+
+/** Removes a planned cut by id. */
+export function cancelPlannedCut(substationId: string, cutId: string, options?: MutationOptions): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
+  const existing = (prev.state.plannedCuts ?? []).find((c) => c.id === cutId);
+  if (existing === undefined) {
+    return { ok: false, code: 'UNKNOWN_CUT', message: `Unknown cut: ${cutId}` };
+  }
+  const now = nowFor(prev, options);
+  let core: Core = {
+    state: { ...prev.state, plannedCuts: (prev.state.plannedCuts ?? []).filter((c) => c.id !== cutId) },
+    overrides: prev.overrides,
+  };
+  core = log(core, now, existing.feederId, 'CUT_CANCELLED');
+  return commit(substationId, prev, now, core, now);
+}
 /** Mark every unresolved fault on the feeder resolved; status then follows the schedule. */
 
 export function upgradeFaultToKnown(
@@ -957,3 +1007,5 @@ export function __resetSubstationStoreForTests(): void {
   listeners.clear();
   transitionListeners.clear();
 }
+
+

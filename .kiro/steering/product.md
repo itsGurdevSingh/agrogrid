@@ -1,4 +1,4 @@
-
+﻿
 # AgroGrid: Product Context
 
 AgroGrid is a rural agricultural power-feeder and tubewell shift tracker. It tells farmers when their village feeder has power so they can run tubewells during their assigned window, and what to do when an outage or fault interrupts it.
@@ -18,10 +18,16 @@ The core question a screen answers: status first, then time, then the next actio
 ### Following feeders
 - Farmers do not create or delete feeders. They follow and unfollow them. Following also turns that feeder's alerts on.
 - A farmer has one main feeder, which Today shows first. It defaults to the first followed feeder.
+- Unfollowing always asks for confirmation; following does not.
 
 ### Outages and compensation
 - An outage during a feeder's assigned block creates an exact make-up compensation window equal to the lost power duration.
 - Compensation windows must be computed precisely (to the minute) from outage start and end times.
+
+### Planned cuts
+- A planned cut has a defined start and end time and is shown as a **Scheduled cut** (announced by the central or top-level stations, for example load shedding) or **Permit work** (work near the lines or lanes, done under a permit taken by a lineman or the public).
+- Planned cuts are separate from faults. A feeder inside a planned cut shows the cut status and a countdown to when power returns. A cut that starts later in the shift is marked on the timeline.
+- Planned cuts do not create a make-up window unless the product owner says so.
 
 ### Faults
 - Every fault is categorized as either **Known** or **Unknown**.
@@ -33,3 +39,4 @@ The core question a screen answers: status first, then time, then the next actio
 - All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer (`src/lib/translate.ts` and `src/lib/strings-mono.ts`).
 - All farmer-facing screens must offer a high-contrast night theme built for outdoor night visibility, with strong contrast and touch targets of at least 44px. The default theme is Day.
 - Status is shown as words plus a symbol, never by color alone.
+

@@ -130,7 +130,7 @@ export const MONO_STRINGS = {
   'filter.on': { en: 'Power on', pa: 'ਬਿਜਲੀ ਚਾਲੂ' },
   'filter.off': { en: 'Power off', pa: 'ਬਿਜਲੀ ਬੰਦ' },
   'filter.upcoming': { en: 'Upcoming', pa: 'ਆ ਰਹੀ' },
-  'filter.cut': { en: 'Power cut', pa: 'ਬਿਜਲੀ ਕੱਟ' },
+  'filter.cut': { en: 'Scheduled cut', pa: 'ਤੈਅ ਕੱਟ' },
   'filter.apply': { en: 'Show feeders', pa: 'ਫੀਡਰ ਦਿਖਾਓ' },
 
   // ---- Feeders (My feeders / Find) ---------------------------------------
@@ -447,6 +447,34 @@ export const MONO_STRINGS = {
   'filter.statusHeading': { en: 'Status', pa: 'ਸਥਿਤੀ' },
   'filter.resultsHeading': { en: 'Matching feeders', pa: 'ਮੇਲ ਖਾਂਦੇ ਫੀਡਰ' },
   'filter.noResults': { en: 'No followed feeder has this status right now.', pa: 'ਇਸ ਵੇਲੇ ਕਿਸੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਦੀ ਇਹ ਸਥਿਤੀ ਨਹੀਂ।' },
+  // ---- Planned cuts (scheduled cut, permit work) ---------------------------
+  'st.scheduledCut': { en: '● Scheduled cut', pa: '● ਤੈਅ ਕੱਟ' },
+  'st.permitWork': { en: '● Permit work', pa: '● ਪਰਮਿਟ ਕੰਮ' },
+  'st.cutShort': { en: 'Cut', pa: 'ਕੱਟ' },
+  'st.permitShort': { en: 'Permit', pa: 'ਪਰਮਿਟ' },
+  'today.untilWorkEnds': { en: 'Until the permit work ends', pa: 'ਪਰਮਿਟ ਕੰਮ ਖ਼ਤਮ ਹੋਣ ਤੱਕ' },
+  'today.untilWorkEndsAfter': {
+    en: 'Until the permit work ends · {duration} of power after the cut',
+    pa: 'ਪਰਮਿਟ ਕੰਮ ਖ਼ਤਮ ਹੋਣ ਤੱਕ · ਕੱਟ ਤੋਂ ਬਾਅਦ {duration} ਬਿਜਲੀ',
+  },
+  'today.cutBackAt': { en: 'Scheduled cut · back at {time}', pa: 'ਤੈਅ ਕੱਟ · {time} ਵਜੇ ਵਾਪਸੀ' },
+  'today.permitBackAt': { en: 'Permit work · back at {time}', pa: 'ਪਰਮਿਟ ਕੰਮ · {time} ਵਜੇ ਵਾਪਸੀ' },
+  'detail.cutNow': { en: 'Scheduled cut. Power is expected back at {time}.', pa: 'ਤੈਅ ਕੱਟ। ਬਿਜਲੀ {time} ਵਜੇ ਵਾਪਸ ਆਉਣ ਦੀ ਉਮੀਦ ਹੈ।' },
+  'detail.permitNow': { en: 'Permit work is in progress. Power is expected back at {time}.', pa: 'ਪਰਮਿਟ ਕੰਮ ਚੱਲ ਰਿਹਾ ਹੈ। ਬਿਜਲੀ {time} ਵਜੇ ਵਾਪਸ ਆਉਣ ਦੀ ਉਮੀਦ ਹੈ।' },
+  'detail.cutLater': { en: 'Scheduled cut from {from} to {to}.', pa: 'ਤੈਅ ਕੱਟ {from} ਤੋਂ {to} ਤੱਕ।' },
+  'detail.permitLater': { en: 'Permit work from {from} to {to}.', pa: 'ਪਰਮਿਟ ਕੰਮ {from} ਤੋਂ {to} ਤੱਕ।' },
+  'faults.cutsHeading': { en: 'Scheduled cuts and permit work', pa: 'ਤੈਅ ਕੱਟ ਅਤੇ ਪਰਮਿਟ ਕੰਮ' },
+  'faults.kindScheduled': { en: 'SCHEDULED CUT', pa: 'ਤੈਅ ਕੱਟ' },
+  'faults.kindPermit': { en: 'PERMIT WORK', pa: 'ਪਰਮਿਟ ਕੰਮ' },
+  'faults.cutNow': { en: 'Happening now', pa: 'ਹੁਣ ਚੱਲ ਰਿਹਾ ਹੈ' },
+  'faults.cutUpcoming': { en: 'Upcoming', pa: 'ਆ ਰਿਹਾ' },
+  'faults.cutWindow': { en: '{day} · {from}–{to}', pa: '{day} · {from}–{to}' },
+  'faults.cutScheduledBody': { en: 'Announced by the central station with a fixed time. Power returns when the cut ends.', pa: 'ਕੇਂਦਰੀ ਸਟੇਸ਼ਨ ਵੱਲੋਂ ਤੈਅ ਸਮੇਂ ਨਾਲ ਐਲਾਨਿਆ ਗਿਆ। ਕੱਟ ਖ਼ਤਮ ਹੁੰਦਿਆਂ ਹੀ ਬਿਜਲੀ ਵਾਪਸ ਆਵੇਗੀ।' },
+  'faults.cutPermitBody': { en: 'Work is going on near the lines. A permit has been taken for this time.', pa: 'ਲਾਈਨਾਂ ਦੇ ਨੇੜੇ ਕੰਮ ਚੱਲ ਰਿਹਾ ਹੈ। ਇਸ ਸਮੇਂ ਲਈ ਪਰਮਿਟ ਲਿਆ ਗਿਆ ਹੈ।' },
+  // ---- Power status menu ---------------------------------------------------
+  'filter.menuTitle': { en: 'Power status', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ' },
+  'filter.menuClose': { en: 'Close status menu', pa: 'ਸਥਿਤੀ ਮੀਨੂ ਬੰਦ ਕਰੋ' },
 } as const satisfies Record<string, Entry>;
+
 
 

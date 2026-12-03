@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Shared domain types for AgroGrid. Type-only module: no React, browser, or
  * runtime dependencies.
  */
@@ -95,6 +95,8 @@ export interface DemoClock {
   epochMs: number;
 }
 
+import type { PlannedCut } from './planned-cuts';
+
 export interface SubstationState {
   feeders: Record<FeederId, Feeder>;
   /** Unresolved and resolved history. */
@@ -103,6 +105,8 @@ export interface SubstationState {
   rotation: RotationSequence;
   operatorLog: OperatorLogEntry[];
   demoClock: DemoClock;
+  /** Announced cuts and permit work with a defined time. Missing in older stored states. */
+  plannedCuts?: PlannedCut[];
 }
 
 export interface Watchlist {
@@ -148,3 +152,4 @@ export interface AreaSelection {
   /** A Seed_Data village id, a post office name from PIN_Lookup, or null. */
   villageRef: string | null;
 }
+

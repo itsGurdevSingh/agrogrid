@@ -20,11 +20,22 @@ function PowerSentence({ view, nowMs }: { view: FeederView; nowMs: number }) {
   const fmt = useFormatTime();
   const when = useWhenLabel(nowMs);
   const endTime = fmt.formatTime(view.span?.endMs ?? nowMs);
+  const later =
+    view.upcomingCut === undefined
+      ? ""
+      : ` ${t(view.upcomingCut.kind === "PERMIT" ? "detail.permitLater" : "detail.cutLater", {
+          from: fmt.formatTime(view.upcomingCut.startMs),
+          to: fmt.formatTime(view.upcomingCut.endMs),
+        })}`;
   switch (view.phase) {
     case "ON":
-      return <>{t("detail.powerEnds", { time: endTime })}</>;
+      return <>{t("detail.powerEnds", { time: endTime }) + later}</>;
     case "MAKE_UP":
-      return <>{t("detail.makeUpNow", { time: endTime })}</>;
+      return <>{t("detail.makeUpNow", { time: endTime }) + later}</>;
+    case "CUT_SCHEDULED":
+      return <>{t("detail.cutNow", { time: endTime })}</>;
+    case "CUT_PERMIT":
+      return <>{t("detail.permitNow", { time: endTime })}</>;
     case "FAULT_KNOWN":
       return <>{t("detail.faultBack", { time: endTime })}</>;
     case "FAULT_UNKNOWN":
@@ -157,5 +168,6 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
     </div>
   );
 }
+
 
 

@@ -1,11 +1,9 @@
-﻿"use client";
+"use client";
 
-import Link from "next/link";
-import { useRef, useState } from "react";
-import { ChevronDownIcon } from "@/components/icons/mono";
-import { Sheet } from "@/components/ui/Sheet";
+import { useEffect, useId, useRef, useState } from "react";
+import { CheckSmallIcon, ChevronDownIcon, CloseSmallIcon } from "@/components/icons/mono";
 import { useLanguage } from "@/hooks/useLanguage";
-import type { FeederView, PowerFilter } from "@/lib/feeder-view";
+import type { PowerFilter } from "@/lib/feeder-view";
 import type { TranslationKey } from "@/lib/translate";
 
 const OPTIONS: ReadonlyArray<{ id: PowerFilter; label: TranslationKey }> = [
@@ -16,85 +14,116 @@ const OPTIONS: ReadonlyArray<{ id: PowerFilter; label: TranslationKey }> = [
   { id: "OFF", label: "filter.off" },
 ];
 
-const ROW = "t-control flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] border px-[11px] py-2.5 text-left text-ink";
-
 /**
- * "Filter by power status" button and dialog (mobile). The dialog lists the
- * statuses and, under them, the followed feeders that match the chosen one.
+ * Power status dropdown. The button shows the chosen status; it opens a menu
+ * right under it (same on mobile and desktop) with a title, a close button and
+ * the five statuses. Escape, a tap outside or the close button dismiss it, and
+ * arrow keys move through the options.
  */
 export function PowerFilterControl({
   value,
   onChange,
-  matches,
 }: {
   value: PowerFilter;
   onChange: (next: PowerFilter) => void;
-  /** Followed feeders matching the current filter. */
-  matches: readonly FeederView[];
 }) {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const menuId = useId();
   const currentLabel = t(OPTIONS.find((o) => o.id === value)?.label ?? "filter.allStatuses");
 
+  const close = (returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) buttonRef.current?.focus();
+  };
+
+  // Focus the chosen option on open; close on outside tap.
+  useEffect(() => {
+    if (!open) return;
+    const index = Math.max(0, OPTIONS.findIndex((o) => o.id === value));
+    itemRefs.current[index]?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current !== null && event.target instanceof Node && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open, value]);
+
+  const onMenuKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = itemRefs.current.filter((x): x is HTMLButtonElement => x !== null);
+    const at = items.findIndex((x) => x === document.activeElement);
+    const next = event.key === "ArrowDown" ? (at + 1) % items.length : (at - 1 + items.length) % items.length;
+    items[next]?.focus();
+  };
+
   return (
-    <>
+    <div ref={rootRef} className="relative">
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-label={`${t("filter.title")}: ${currentLabel}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={`${t("filter.menuTitle")}: ${currentLabel}`}
         className="t-control inline-flex h-11 min-w-[152px] items-center justify-between gap-3 rounded border border-line bg-panel px-[11px] text-left whitespace-nowrap text-ink"
       >
         <span>{currentLabel}</span>
         <ChevronDownIcon />
-      </button>      <Sheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t("filter.title")}
-        returnFocusRef={buttonRef}
-      >
-        <p className="t-small text-muted">{t("filter.explore")}</p>
-        <p className="t-row text-ink">{t("filter.statusHeading")}</p>
-        <ul className="flex flex-col gap-2">
-          {OPTIONS.map((o) => (
-            <li key={o.id}>
-              <button
-                type="button"
-                aria-pressed={value === o.id}
-                onClick={() => onChange(o.id)}
-                className={`${ROW} bg-panel ${value === o.id ? "border-ink" : "border-line"}`}
-              >
-                <span>{t(o.label)}</span>
-                <span aria-hidden="true">{value === o.id ? "✓" : ""}</span>
-              </button>
-            </li>
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          role="menu"
+          aria-label={t("filter.menuTitle")}
+          onKeyDown={onMenuKeyDown}
+          className="absolute top-full left-0 z-(--z-drawer) mt-2 flex w-[264px] max-w-[calc(100vw-2.5rem)] flex-col rounded-lg border border-line bg-panel p-2"
+        >
+          <div className="flex h-11 items-center justify-between pr-0.5 pl-2.5">
+            <p className="t-row text-ink">{t("filter.menuTitle")}</p>
+            <button
+              type="button"
+              onClick={() => close(true)}
+              aria-label={t("filter.menuClose")}
+              className="flex size-11 items-center justify-center rounded-[10px] text-ink"
+            >
+              <CloseSmallIcon />
+            </button>
+          </div>
+          <div role="separator" className="h-px w-full bg-line" />
+          {OPTIONS.map((o, i) => (
+            <button
+              key={o.id}
+              ref={(el) => {
+                itemRefs.current[i] = el;
+              }}
+              type="button"
+              role="menuitemradio"
+              aria-checked={value === o.id}
+              onClick={() => {
+                onChange(o.id);
+                close(true);
+              }}
+              className="t-control flex h-11 w-full items-center justify-between gap-3 rounded px-2.5 text-left whitespace-nowrap text-ink hover:bg-soft focus-visible:bg-soft"
+            >
+              <span>{t(o.label)}</span>
+              {value === o.id && <CheckSmallIcon />}
+            </button>
           ))}
-        </ul>
-        <p className="t-row text-ink">{t("filter.resultsHeading")}</p>
-        {matches.length === 0 ? (
-          <p className="t-small text-muted">{t("filter.noResults")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {matches.map((v) => (
-              <li key={v.feeder.id}>
-                <Link
-                  href={`/feeders/${encodeURIComponent(v.feeder.id)}`}
-                  className={`${ROW} border-line bg-soft`}
-                >
-                  <span className="min-w-0 break-words">{v.feeder.name[lang]}</span>
-                  <span aria-hidden="true">›</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <button type="button" onClick={() => setOpen(false)} className={`${ROW} justify-center border-line bg-panel`}>
-          {t("common.close")}
-        </button>
-      </Sheet>
-    </>
+        </div>
+      )}
+    </div>
   );
 }
-

@@ -61,6 +61,10 @@ export function statusPillText(view: FeederView, t: ReturnType<typeof useLanguag
       return t("st.on");
     case "MAKE_UP":
       return t("st.makeUpShort");
+    case "CUT_SCHEDULED":
+      return t("st.cutShort");
+    case "CUT_PERMIT":
+      return t("st.permitShort");
     case "FAULT_KNOWN":
     case "FAULT_UNKNOWN":
       return t("st.fault");
@@ -81,6 +85,10 @@ export function useRowSubtitle(): (view: FeederView, nowMs: number) => string {
         return t("today.powerEndsAt", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
       case "MAKE_UP":
         return t("today.makeUpEndsAt", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
+      case "CUT_SCHEDULED":
+        return t("today.cutBackAt", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
+      case "CUT_PERMIT":
+        return t("today.permitBackAt", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
       case "FAULT_KNOWN":
         return t("today.faultBackBy", { time: fmt.formatTime(view.span?.endMs ?? nowMs) });
       case "FAULT_UNKNOWN":
@@ -114,5 +122,6 @@ export function FeederRow({ view, nowMs, chevron = true }: { view: FeederView; n
     />
   );
 }
+
 
 

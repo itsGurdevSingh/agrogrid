@@ -4,6 +4,7 @@
  * No Date.now(), I/O, React or browser dependencies; `nowMs` is an argument.
  */
 
+import { activeCut, upcomingCut, type PlannedCut } from './planned-cuts';
 import {
   assignmentsForDay,
   blockWindowForDay,
@@ -27,7 +28,14 @@ const MS_PER_MINUTE = 60_000;
 export const PROGRESS_SEGMENTS = 9;
 
 /** What the live-power card should show. */
-export type PowerPhase = 'ON' | 'MAKE_UP' | 'OFF' | 'FAULT_KNOWN' | 'FAULT_UNKNOWN';
+export type PowerPhase =
+  | 'ON'
+  | 'MAKE_UP'
+  | 'OFF'
+  | 'CUT_SCHEDULED'
+  | 'CUT_PERMIT'
+  | 'FAULT_KNOWN'
+  | 'FAULT_UNKNOWN';
 
 export interface FeederView {
   feeder: Feeder;
@@ -52,6 +60,10 @@ export interface FeederView {
   /** Unresolved fault, if any. */
   fault?: Fault;
   compensation?: CompensationWindow;
+  /** Planned cut in progress (CUT_SCHEDULED, CUT_PERMIT). */
+  cut?: PlannedCut;
+  /** Next planned cut that starts before the current supply span ends (ON, MAKE_UP). */
+  upcomingCut?: PlannedCut;
 }
 
 export interface BuildViewsInput {
@@ -60,6 +72,8 @@ export interface BuildViewsInput {
   statuses: Record<FeederId, FeederStatus>;
   faults: readonly Fault[];
   compensation: Record<FeederId, CompensationWindow | undefined>;
+  /** Announced cuts and permit work. */
+  plannedCuts?: readonly PlannedCut[];
   /** Feeder ids in Queue_Order. */
   order: readonly FeederId[];
   nowMs: number;
@@ -144,11 +158,25 @@ export function buildFeederView(
     return view;
   }
 
+  const cuts = input.plannedCuts ?? [];
+  if (status === 'ACTIVE' || status === 'COMPENSATION') {
+    const cut = activeCut(cuts, feederId, nowMs);
+    if (cut !== undefined) {
+      view.phase = cut.kind === 'PERMIT' ? 'CUT_PERMIT' : 'CUT_SCHEDULED';
+      view.cut = cut;
+      view.span = { startMs: cut.startMs, endMs: cut.endMs };
+      view.minutesLeft = minutesUntil(cut.endMs, nowMs);
+      return view;
+    }
+  }
+
   if (status === 'COMPENSATION' && comp !== undefined) {
     view.phase = 'MAKE_UP';
     view.span = { startMs: comp.startMs, endMs: comp.endMs };
     view.minutesLeft = minutesUntil(comp.endMs, nowMs);
     view.elapsedSegments = elapsedSegments(comp.startMs, comp.endMs, nowMs);
+    const laterCut = upcomingCut(cuts, feederId, nowMs, comp.endMs);
+    if (laterCut !== undefined) view.upcomingCut = laterCut;
     return view;
   }
 
@@ -157,6 +185,8 @@ export function buildFeederView(
     view.span = { startMs: current.startMs, endMs: current.endMs };
     view.minutesLeft = minutesUntil(current.endMs, nowMs);
     view.elapsedSegments = elapsedSegments(current.startMs, current.endMs, nowMs);
+    const laterCut = upcomingCut(cuts, feederId, nowMs, current.endMs);
+    if (laterCut !== undefined) view.upcomingCut = laterCut;
     return view;
   }
 
@@ -194,7 +224,7 @@ export function matchesPowerFilter(view: FeederView, filter: PowerFilter, nowMs:
     case 'ON':
       return view.phase === 'ON' || view.phase === 'MAKE_UP';
     case 'CUT':
-      return view.phase === 'FAULT_KNOWN' || view.phase === 'FAULT_UNKNOWN';
+      return view.phase === 'CUT_SCHEDULED' || view.phase === 'CUT_PERMIT';
     case 'UPCOMING':
       return (
         view.phase === 'OFF' &&
@@ -202,10 +232,10 @@ export function matchesPowerFilter(view: FeederView, filter: PowerFilter, nowMs:
         minutesUntil(view.nextStartMs, nowMs) <= UPCOMING_WITHIN_MIN
       );
     case 'OFF':
-      return view.phase === 'OFF';
+      // Unplanned faults also mean the feeder has no power right now.
+      return view.phase === 'OFF' || view.phase === 'FAULT_KNOWN' || view.phase === 'FAULT_UNKNOWN';
   }
 }
-
 /**
  * The main feeder among the followed ones: the stored choice when it is still
  * followed, otherwise the first followed feeder in Queue_Order.
@@ -227,4 +257,6 @@ export function pickMainFeeder(
 export function minutesBetween(toMs: number, fromMs: number): number {
   return minutesUntil(toMs, fromMs);
 }
+
+
 

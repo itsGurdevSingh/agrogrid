@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useSyncExternalStore } from "react";
 import { buildFeederViews, pickMainFeeder, type FeederView } from "@/lib/feeder-view";
@@ -51,6 +51,7 @@ export function useFeederViews(): FeederViews {
       statuses: getEffectiveStatuses(snapshot, nowMs),
       faults: state.faults,
       compensation: state.compensation,
+      plannedCuts: state.plannedCuts ?? [],
       order: getQueueOrder(snapshot, nowMs),
       nowMs,
     });
@@ -64,3 +65,4 @@ export function useFeederViews(): FeederViews {
     };
   }, [snapshot, nowMs, watchlist, substationId, storedMain]);
 }
+

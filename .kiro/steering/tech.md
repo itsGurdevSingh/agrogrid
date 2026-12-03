@@ -1,4 +1,4 @@
-
+﻿
 # AgroGrid: Technical Standards
 
 ## Stack
@@ -46,6 +46,7 @@ Tailwind names: `bg-page`, `bg-panel`, `bg-soft`, `border-line`, `text-ink`, `te
   - No `Date.now()`, `new Date()` without arguments, `Math.random()`, I/O or mutation of inputs inside them.
   - Pass the current time and all other inputs as arguments.
   - Keep them in a separate module (for example `src/lib/`), with no React or browser dependencies.
+- Planned cuts live in src/lib/planned-cuts.ts (types, validation, ctiveCut, upcomingCut) and are stored in the substation state as plannedCuts (optional, so older stored states still load).
 - View models for screens (`src/lib/feeder-view.ts`, `src/lib/weekly.ts`) follow the same rules.
 - Handle the 22:00-06:00 block crossing midnight explicitly.
 - Cover these functions with unit and property-based tests.
@@ -53,3 +54,4 @@ Tailwind names: `bg-page`, `bg-panel`, `bg-soft`, `border-line`, `text-ink`, `te
 ## Next.js note
 - This project's Next.js version may differ from what you know. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
 - After adding a Tailwind `@utility` to `globals.css`, restart `next dev`; hot reload does not pick up new utilities.
+

@@ -1,8 +1,9 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState } from "react";
-import { followFeeder, unfollowFeeder } from "@/components/feeders/feeder-actions";
+import { Fragment, useMemo, useRef, useState } from "react";
+import { followFeeder } from "@/components/feeders/feeder-actions";
+import { FollowSheet } from "@/components/feeders/FeederDialogs";
 import { ArrowRightIcon, CalendarIcon } from "@/components/icons/mono";
 import { FeederRow } from "@/components/today/FeederRow";
 import { LivePowerCard } from "@/components/today/LivePowerCard";
@@ -16,7 +17,13 @@ import { matchesPowerFilter, type FeederView, type PowerFilter } from "@/lib/fee
 
 /** A followed feeder has power now (or a known cut inside its shift): it gets a live card. */
 function isCurrent(view: FeederView): boolean {
-  return view.phase === "ON" || view.phase === "MAKE_UP" || view.phase === "FAULT_KNOWN";
+  return (
+    view.phase === "ON" ||
+    view.phase === "MAKE_UP" ||
+    view.phase === "CUT_SCHEDULED" ||
+    view.phase === "CUT_PERMIT" ||
+    view.phase === "FAULT_KNOWN"
+  );
 }
 
 function WindowList({ views, nowMs }: { views: readonly FeederView[]; nowMs: number }) {
@@ -35,13 +42,13 @@ function WindowList({ views, nowMs }: { views: readonly FeederView[]; nowMs: num
 }
 
 /** One chip of the "My feeders" selector: tap to follow or unfollow. */
-function FeederChoice({ view, selected }: { view: FeederView; selected: boolean }) {
+function FeederChoice({ view, selected, onUnfollow }: { view: FeederView; selected: boolean; onUnfollow: (v: FeederView, opener: HTMLElement) => void }) {
   const { lang } = useLanguage();
   return (
     <button
       type="button"
       aria-pressed={selected}
-      onClick={() => (selected ? unfollowFeeder(view.feeder.id) : followFeeder(view.feeder.id))}
+      onClick={(e) => (selected ? onUnfollow(view, e.currentTarget) : followFeeder(view.feeder.id))}
       className={`t-control inline-flex min-h-11 items-center gap-2 rounded-lg px-[13px] py-2.5 text-left ${
         selected ? "bg-ink text-on-ink" : "border border-line bg-panel text-ink"
       }`}
@@ -63,6 +70,12 @@ export function TodayScreen() {
   const fmt = useFormatTime();
   const { nowMs, all, followed, main, followedIds } = useFeederViews();
   const [filter, setFilter] = useState<PowerFilter>("ALL");
+  const [unfollowTarget, setUnfollowTarget] = useState<FeederView | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const askUnfollow = (v: FeederView, opener: HTMLElement) => {
+    openerRef.current = opener;
+    setUnfollowTarget(v);
+  };
 
   const model = useMemo(() => {
     if (nowMs === null) return null;
@@ -94,7 +107,7 @@ export function TodayScreen() {
         <p className="t-small text-muted md:text-[15px] md:leading-[19px]">{subtitle}</p>
         <div className="flex flex-wrap items-center gap-3">
           {followed.length > 0 && nowMs !== null && (
-            <PowerFilterControl value={filter} onChange={setFilter} matches={model?.shown ?? []} />
+            <PowerFilterControl value={filter} onChange={setFilter} />
           )}
           <Link
             href="/schedule"
@@ -124,7 +137,7 @@ export function TodayScreen() {
             </SectionHeading>
             <div role="group" aria-label={t("today.feederChoicesLabel")} className="flex flex-wrap items-center gap-2">
               {all.map((v) => (
-                <FeederChoice key={v.feeder.id} view={v} selected={followedIds.has(v.feeder.id)} />
+                <FeederChoice key={v.feeder.id} view={v} selected={followedIds.has(v.feeder.id)} onUnfollow={askUnfollow} />
               ))}
             </div>
           </section>
@@ -169,9 +182,19 @@ export function TodayScreen() {
           )}
         </>
       )}
+      {unfollowTarget !== null && (
+        <FollowSheet
+          feeder={unfollowTarget.feeder}
+          mode="unfollow"
+          open
+          onClose={() => setUnfollowTarget(null)}
+          returnFocusRef={openerRef}
+        />
+      )}
     </div>
   );
 }
+
 
 
 
