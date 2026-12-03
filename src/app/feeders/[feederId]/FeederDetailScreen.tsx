@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { FollowSheet, MainFeederSheet } from "@/components/feeders/FeederDialogs";
+import { FollowSheet } from "@/components/feeders/FeederDialogs";
 import { faultAheadNote } from "@/components/today/FeederRow";
 import { useWhenLabel } from "@/components/today/LivePowerCard";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -61,11 +61,10 @@ function PowerSentence({ view, nowMs }: { view: FeederView; nowMs: number }) {
 export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
   const { lang, t } = useLanguage();
   const router = useRouter();
-  const { nowMs, all, followed, main, followedIds } = useFeederViews();
+  const { nowMs, all, followedIds } = useFeederViews();
   const substation = getSubstation(useSelectedSubstationId());
-  const [sheet, setSheet] = useState<"follow" | "main" | null>(null);
+  const [sheet, setSheet] = useState<"follow" | null>(null);
   const followRef = useRef<HTMLButtonElement>(null);
-  const mainRef = useRef<HTMLButtonElement>(null);
 
   const view = all.find((v) => v.feeder.id === feederId);
 
@@ -130,8 +129,6 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
 
       <Panel className="!gap-[9px] !rounded-[10px] !p-4">
         <h2 className="t-section text-ink">{t("detail.manage")}</h2>
-        <p className="t-label text-muted">{t("detail.yourMain")}</p>
-        <p className="t-control text-ink">{main?.feeder.name[lang] ?? t("detail.noMain")}</p>
         <div className="flex flex-wrap gap-2">
           <button
             ref={followRef}
@@ -140,14 +137,6 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
             className="t-control inline-flex min-h-11 items-center rounded-[10px] border border-line bg-ink px-3 py-2.5 text-left text-on-ink"
           >
             {t(isFollowed ? "detail.unfollowThis" : "detail.followThis")}
-          </button>
-          <button
-            ref={mainRef}
-            type="button"
-            onClick={() => setSheet("main")}
-            className="t-control inline-flex min-h-11 items-center rounded-[10px] border border-line bg-panel px-3 py-2.5 text-left text-ink"
-          >
-            {t("detail.chooseMain")}
           </button>
           <Link
             href="/alerts"
@@ -165,16 +154,10 @@ export function FeederDetailScreen({ feederId }: { feederId: FeederId }) {
         onClose={() => setSheet(null)}
         returnFocusRef={followRef}
       />
-      <MainFeederSheet
-        followed={followed}
-        mainId={main?.feeder.id}
-        open={sheet === "main"}
-        onClose={() => setSheet(null)}
-        returnFocusRef={mainRef}
-      />
     </div>
   );
 }
+
 
 
 

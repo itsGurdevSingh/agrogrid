@@ -80,8 +80,6 @@ export const MONO_STRINGS = {
 
   // ---- Today ---------------------------------------------------------------
   'today.title': { en: 'Today', pa: 'ਅੱਜ' },
-  'today.mainFeeder': { en: 'MAIN FEEDER', pa: 'ਮੁੱਖ ਫੀਡਰ' },
-  'today.followedFeeder': { en: 'FOLLOWED FEEDER', pa: 'ਫਾਲੋ ਕੀਤਾ ਫੀਡਰ' },
   'today.powerEndsAt': { en: 'Power ends at {time}', pa: 'ਬਿਜਲੀ {time} ਵਜੇ ਖ਼ਤਮ ਹੋਵੇਗੀ' },
   'today.makeUpEndsAt': { en: 'Make-up power ends at {time}', pa: 'ਪੂਰਤੀ ਬਿਜਲੀ {time} ਵਜੇ ਖ਼ਤਮ ਹੋਵੇਗੀ' },
   'today.start': { en: 'Start  {time}', pa: 'ਸ਼ੁਰੂ  {time}' },
@@ -115,29 +113,16 @@ export const MONO_STRINGS = {
   'today.cutOn': { en: 'Power cut on {feeder}', pa: '{feeder} ਉੱਤੇ ਬਿਜਲੀ ਕੱਟ' },
   'today.faultDetails': { en: 'Fault details →', pa: 'ਨੁਕਸ ਦੇ ਵੇਰਵੇ →' },
   'today.feederDetails': { en: 'Feeder details →', pa: 'ਫੀਡਰ ਦੇ ਵੇਰਵੇ →' },
-  'today.browseNearby': { en: 'Browse nearby feeders →', pa: 'ਨੇੜਲੇ ਫੀਡਰ ਵੇਖੋ →' },
   'today.reportProblem': { en: 'Report a problem', pa: 'ਸਮੱਸਿਆ ਦੱਸੋ' },
   'today.noFeeders': { en: 'You are not following any feeders yet.', pa: 'ਤੁਸੀਂ ਹਾਲੇ ਕੋਈ ਫੀਡਰ ਫਾਲੋ ਨਹੀਂ ਕਰ ਰਹੇ।' },
-  'today.noMatch': { en: 'No followed feeder matches this filter.', pa: 'ਕੋਈ ਫਾਲੋ ਕੀਤਾ ਫੀਡਰ ਇਸ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ।' },
   'today.progressLabel': { en: 'Shift progress', pa: 'ਵਾਰੀ ਦੀ ਤਰੱਕੀ' },
 
   // ---- Filter by power status -------------------------------------------
-  'filter.label': { en: 'Filter', pa: 'ਫਿਲਟਰ' },
-  'filter.labelValue': { en: 'Filter: {value}', pa: 'ਫਿਲਟਰ: {value}' },
-  'filter.title': { en: 'Filter by power status', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ ਮੁਤਾਬਕ ਫਿਲਟਰ' },
-  'filter.all': { en: 'All followed feeders', pa: 'ਸਾਰੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ' },
-  'filter.allShort': { en: 'All', pa: 'ਸਾਰੇ' },
-  'filter.on': { en: 'Power on', pa: 'ਬਿਜਲੀ ਚਾਲੂ' },
-  'filter.off': { en: 'Power off', pa: 'ਬਿਜਲੀ ਬੰਦ' },
-  'filter.upcoming': { en: 'Upcoming', pa: 'ਆ ਰਹੀ' },
-  'filter.cut': { en: 'Scheduled cut', pa: 'ਤੈਅ ਕੱਟ' },
-  'filter.apply': { en: 'Show feeders', pa: 'ਫੀਡਰ ਦਿਖਾਓ' },
 
   // ---- Feeders (My feeders / Find) ---------------------------------------
   'feeders.myTitle': { en: 'My feeders', pa: 'ਮੇਰੇ ਫੀਡਰ' },
   'feeders.mySubtitle': { en: 'Saved feeders and their power updates', pa: 'ਸੰਭਾਲੇ ਫੀਡਰ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀ ਬਿਜਲੀ ਦੀ ਜਾਣਕਾਰੀ' },
   'feeders.following': { en: 'Following', pa: 'ਫਾਲੋ ਕੀਤੇ' },
-  'feeders.mainSub': { en: 'Main feeder · {place}', pa: 'ਮੁੱਖ ਫੀਡਰ · {place}' },
   'feeders.followingNone': { en: 'You are not following any feeders yet.', pa: 'ਤੁਸੀਂ ਹਾਲੇ ਕੋਈ ਫੀਡਰ ਫਾਲੋ ਨਹੀਂ ਕਰ ਰਹੇ।' },
   'feeders.add': { en: '+  Add feeder', pa: '+  ਫੀਡਰ ਜੋੜੋ' },
   'feeders.findTab': { en: 'Find feeders', pa: 'ਫੀਡਰ ਲੱਭੋ' },
@@ -151,13 +136,6 @@ export const MONO_STRINGS = {
   'feeders.unfollowConfirmTitle': { en: 'Unfollow this feeder?', pa: 'ਇਹ ਫੀਡਰ ਅਨਫਾਲੋ ਕਰਨਾ ਹੈ?' },
   'feeders.unfollowConfirmBody': { en: 'Remove this feeder from My feeders. You can follow it again.', pa: 'ਇਹ ਫੀਡਰ ਮੇਰੇ ਫੀਡਰ ਵਿੱਚੋਂ ਹਟਾਓ। ਤੁਸੀਂ ਇਸ ਨੂੰ ਦੁਬਾਰਾ ਫਾਲੋ ਕਰ ਸਕਦੇ ਹੋ।' },
   'feeders.unfollowConfirm': { en: 'Confirm unfollow', pa: 'ਅਨਫਾਲੋ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ' },
-  'feeders.chooseMainTitle': { en: 'Choose main feeder', pa: 'ਮੁੱਖ ਫੀਡਰ ਚੁਣੋ' },
-  'feeders.chooseMainBody': {
-    en: 'Your main feeder is the one shown first on Today.',
-    pa: 'ਤੁਹਾਡਾ ਮੁੱਖ ਫੀਡਰ ਅੱਜ ਪੰਨੇ ਉੱਤੇ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਦਿਸਦਾ ਹੈ।',
-  },
-  'feeders.chooseMainEmpty': { en: 'Follow a feeder first to choose a main feeder.', pa: 'ਮੁੱਖ ਫੀਡਰ ਚੁਣਨ ਲਈ ਪਹਿਲਾਂ ਕੋਈ ਫੀਡਰ ਫਾਲੋ ਕਰੋ।' },
-  'feeders.mainSelected': { en: 'Main feeder', pa: 'ਮੁੱਖ ਫੀਡਰ' },
 
   'find.title': { en: 'Find feeders', pa: 'ਫੀਡਰ ਲੱਭੋ' },
   'find.subtitle': { en: 'Search a village, PIN or transformer ID.', pa: 'ਪਿੰਡ, ਪਿੰਨ ਜਾਂ ਟਰਾਂਸਫਾਰਮਰ ਆਈਡੀ ਖੋਜੋ।' },
@@ -196,12 +174,9 @@ export const MONO_STRINGS = {
   'detail.openWeekly': { en: 'Open weekly schedule →', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ ਖੋਲ੍ਹੋ →' },
   'detail.faultsMakeUp': { en: 'Faults & make-up →', pa: 'ਨੁਕਸ ਤੇ ਪੂਰਤੀ →' },
   'detail.manage': { en: 'Manage feeder', pa: 'ਫੀਡਰ ਸੰਭਾਲੋ' },
-  'detail.yourMain': { en: 'Your main feeder', pa: 'ਤੁਹਾਡਾ ਮੁੱਖ ਫੀਡਰ' },
-  'detail.noMain': { en: 'No main feeder chosen', pa: 'ਮੁੱਖ ਫੀਡਰ ਨਹੀਂ ਚੁਣਿਆ' },
   'detail.follow': { en: 'Follow / unfollow…', pa: 'ਫਾਲੋ / ਅਨਫਾਲੋ…' },
   'detail.followThis': { en: 'Follow this feeder…', pa: 'ਇਹ ਫੀਡਰ ਫਾਲੋ ਕਰੋ…' },
   'detail.unfollowThis': { en: 'Unfollow this feeder…', pa: 'ਇਹ ਫੀਡਰ ਅਨਫਾਲੋ ਕਰੋ…' },
-  'detail.chooseMain': { en: 'Choose main feeder…', pa: 'ਮੁੱਖ ਫੀਡਰ ਚੁਣੋ…' },
   'detail.manageAlerts': { en: 'Manage alerts →', pa: 'ਅਲਰਟ ਸੰਭਾਲੋ →' },
   'detail.lineman': { en: 'Assigned lineman', pa: 'ਤੈਨਾਤ ਲਾਈਨਮੈਨ' },
   'detail.notFound': { en: 'This feeder was not found.', pa: 'ਇਹ ਫੀਡਰ ਨਹੀਂ ਮਿਲਿਆ।' },
@@ -223,13 +198,6 @@ export const MONO_STRINGS = {
   'weekly.unavailable': { en: 'Schedule unavailable', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਉਪਲਬਧ ਨਹੀਂ' },
   'weekly.legend': { en: 'Dashed cells are reserve days with no supply.', pa: 'ਟੁੱਟੀ ਲਕੀਰ ਵਾਲੇ ਖਾਨੇ ਰਾਖਵੇਂ ਦਿਨ ਹਨ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਬਿਜਲੀ ਨਹੀਂ ਮਿਲਦੀ।' },
   // ---- Filter dialog ------------------------------------------------------
-  'filter.eyebrow': { en: 'FEEDER STATUS', pa: 'ਫੀਡਰ ਦੀ ਸਥਿਤੀ' },
-  'filter.desc': { en: 'Choose a status to view matching feeders.', pa: 'ਮੇਲ ਖਾਂਦੇ ਫੀਡਰ ਵੇਖਣ ਲਈ ਸਥਿਤੀ ਚੁਣੋ।' },
-  'filter.on.desc': { en: 'Power is currently available.', pa: 'ਇਸ ਵੇਲੇ ਬਿਜਲੀ ਮਿਲ ਰਹੀ ਹੈ।' },
-  'filter.off.desc': { en: 'Outside a scheduled power window.', pa: 'ਤੈਅ ਬਿਜਲੀ ਦੀ ਵਾਰੀ ਤੋਂ ਬਾਹਰ।' },
-  'filter.upcoming.desc': { en: 'A scheduled window is starting soon.', pa: 'ਤੈਅ ਵਾਰੀ ਜਲਦੀ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ।' },
-  'filter.cut.desc': { en: 'An unplanned outage has been reported.', pa: 'ਅਚਾਨਕ ਬਿਜਲੀ ਬੰਦ ਹੋਣ ਦੀ ਸੂਚਨਾ ਮਿਲੀ ਹੈ।' },
-  'filter.clear': { en: 'Show all followed feeders', pa: 'ਸਾਰੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਦਿਖਾਓ' },
   // ---- Faults & make-up ---------------------------------------------------
   'faults.title': { en: 'Faults & make-up', pa: 'ਨੁਕਸ ਤੇ ਪੂਰਤੀ' },
   'faults.subtitle': { en: 'See what’s interrupted and when power is due back.', pa: 'ਵੇਖੋ ਕੀ ਬੰਦ ਹੈ ਅਤੇ ਬਿਜਲੀ ਕਦੋਂ ਵਾਪਸ ਆਵੇਗੀ।' },
@@ -426,27 +394,18 @@ export const MONO_STRINGS = {
   'setup.followTitle': { en: 'Follow your feeders', pa: 'ਆਪਣੇ ਫੀਡਰ ਫਾਲੋ ਕਰੋ' },
   'setup.followSub': { en: 'Pick the feeders that serve your fields.', pa: 'ਉਹ ਫੀਡਰ ਚੁਣੋ ਜੋ ਤੁਹਾਡੇ ਖੇਤਾਂ ਨੂੰ ਬਿਜਲੀ ਦਿੰਦੇ ਹਨ।' },
   'setup.save': { en: 'Save and open Today', pa: 'ਸੰਭਾਲੋ ਅਤੇ ਅੱਜ ਪੰਨਾ ਖੋਲ੍ਹੋ' },
-  'setup.mainTitle': { en: 'Your main feeder', pa: 'ਤੁਹਾਡਾ ਮੁੱਖ ਫੀਡਰ' },
-  'setup.showOnToday': { en: 'Show on Today', pa: 'ਅੱਜ ਪੰਨੇ ਉੱਤੇ ਦਿਖਾਓ' },
-  'setup.noMainYet': { en: 'Follow a feeder to choose one', pa: 'ਚੁਣਨ ਲਈ ਕੋਈ ਫੀਡਰ ਫਾਲੋ ਕਰੋ' },
   'setup.backArea': { en: 'Back to area', pa: 'ਇਲਾਕੇ ਉੱਤੇ ਵਾਪਸ' },
   'setup.following': { en: 'Following', pa: 'ਫਾਲੋ ਕੀਤਾ' },
   'setup.near': { en: '{landmark}', pa: '{landmark}' },
   // ---- Today (v0.2 layout) ----------------------------------------------
   'today.weeklyLink': { en: 'Weekly schedule', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ' },
+  'today.noneSelected': { en: 'Select a feeder above to see its power.', pa: 'ਬਿਜਲੀ ਵੇਖਣ ਲਈ ਉੱਪਰੋਂ ਕੋਈ ਫੀਡਰ ਚੁਣੋ।' },
+  'today.noLive': { en: 'No selected feeder has power right now.', pa: 'ਇਸ ਵੇਲੇ ਚੁਣੇ ਹੋਏ ਕਿਸੇ ਫੀਡਰ ਨੂੰ ਬਿਜਲੀ ਨਹੀਂ ਮਿਲ ਰਹੀ।' },
   'today.feederOne': { en: '1 feeder', pa: '1 ਫੀਡਰ' },
   'today.weeklyShortcut': { en: 'Weekly schedule →', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ →' },
-  'today.mainLine': { en: 'Main feeder ·', pa: 'ਮੁੱਖ ਫੀਡਰ ·' },
   'today.myFeeders': { en: 'My feeders', pa: 'ਮੇਰੇ ਫੀਡਰ' },
   'today.selectedCount': { en: '{n} selected', pa: '{n} ਚੁਣੇ ਹੋਏ' },
   'today.feederChoicesLabel': { en: 'Choose which feeders to follow', pa: 'ਚੁਣੋ ਕਿਹੜੇ ਫੀਡਰ ਫਾਲੋ ਕਰਨੇ ਹਨ' },
-  'today.mainFeederTitle': { en: 'Main feeder', pa: 'ਮੁੱਖ ਫੀਡਰ' },
-  'filter.trigger': { en: 'Filter by power status ⌄', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ ਮੁਤਾਬਕ ਫਿਲਟਰ ⌄' },
-  'filter.explore': { en: 'Explore the status of the feeders you follow.', pa: 'ਆਪਣੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰਾਂ ਦੀ ਸਥਿਤੀ ਵੇਖੋ।' },
-  'filter.allStatuses': { en: 'All statuses', pa: 'ਸਾਰੀਆਂ ਸਥਿਤੀਆਂ' },
-  'filter.statusHeading': { en: 'Status', pa: 'ਸਥਿਤੀ' },
-  'filter.resultsHeading': { en: 'Matching feeders', pa: 'ਮੇਲ ਖਾਂਦੇ ਫੀਡਰ' },
-  'filter.noResults': { en: 'No followed feeder has this status right now.', pa: 'ਇਸ ਵੇਲੇ ਕਿਸੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਦੀ ਇਹ ਸਥਿਤੀ ਨਹੀਂ।' },
   // ---- Planned cuts (scheduled cut, permit work) ---------------------------
   'st.scheduledCut': { en: '● Scheduled cut', pa: '● ਤੈਅ ਕੱਟ' },
   'st.permitWork': { en: '● Permit work', pa: '● ਪਰਮਿਟ ਕੰਮ' },
@@ -480,11 +439,8 @@ export const MONO_STRINGS = {
     en: 'Until power returns · {duration} of power after the fault',
     pa: 'ਬਿਜਲੀ ਵਾਪਸ ਆਉਣ ਤੱਕ · ਨੁਕਸ ਤੋਂ ਬਾਅਦ {duration} ਬਿਜਲੀ',
   },
-  'filter.fault': { en: 'Fault', pa: 'ਨੁਕਸ' },
   'today.faultPending': { en: 'Fault still open', pa: 'ਨੁਕਸ ਹਾਲੇ ਖੁੱਲ੍ਹਾ ਹੈ' },
   // ---- Power status menu ---------------------------------------------------
-  'filter.menuTitle': { en: 'Power status', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ' },
-  'filter.menuClose': { en: 'Close status menu', pa: 'ਸਥਿਤੀ ਮੀਨੂ ਬੰਦ ਕਰੋ' },
   // ---- Weekly markers and alert types --------------------------------------
   'weekly.tagFault': { en: '! Fault', pa: '! ਨੁਕਸ' },
   'weekly.tagCut': { en: 'Scheduled cut', pa: 'ਤੈਅ ਕੱਟ' },
@@ -505,6 +461,7 @@ export const MONO_STRINGS = {
   'alerts.pref.scheduleSub': { en: 'Scheduled cuts and permit work.', pa: 'ਤੈਅ ਕੱਟ ਅਤੇ ਪਰਮਿਟ ਕੰਮ।' },
   'alerts.pref.switch': { en: '{name}: {state}', pa: '{name}: {state}' },
 } as const satisfies Record<string, Entry>;
+
 
 
 

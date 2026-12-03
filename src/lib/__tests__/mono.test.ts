@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { formatCountdown, formatDayLabel } from "../format-time";
 import {
   PROGRESS_SEGMENTS,
   buildFeederViews,
-  matchesPowerFilter,
-  pickMainFeeder,
+  isLivePhase,
   type FeederView,
 } from "../feeder-view";
 import { validateMedia, MAX_MEDIA_BYTES } from "../media";
@@ -106,22 +105,11 @@ describe("feeder views", () => {
     expect(viewsAt(BASE_MS)).toEqual(viewsAt(BASE_MS));
   });
 
-  it("filters by power status", () => {
+  it("treats only the powered feeder as live", () => {
     const views = viewsAt(BASE_MS);
-    expect(views.every((v) => matchesPowerFilter(v, "ALL", BASE_MS))).toBe(true);
-    const on = views.filter((v) => matchesPowerFilter(v, "ON", BASE_MS));
-    expect(on).toHaveLength(1);
-    expect(views.filter((v) => matchesPowerFilter(v, "CUT", BASE_MS))).toHaveLength(0);
-  });
-
-  it("picks the stored main feeder only while it is followed", () => {
-    const views = viewsAt(BASE_MS);
-    const [a, b] = [views[0].feeder.id, views[1].feeder.id];
-    expect(pickMainFeeder(views, new Set([a, b]), b)?.feeder.id).toBe(b);
-    expect(pickMainFeeder(views, new Set([a]), b)?.feeder.id).toBe(a);
-    expect(pickMainFeeder(views, new Set(), b)).toBeUndefined();
-  });
-});
+    expect(views.filter((v) => isLivePhase(v.phase))).toHaveLength(1);
+    expect(views.filter((v) => !isLivePhase(v.phase)).every((v) => v.phase === "OFF")).toBe(true);
+  });});
 
 describe("validateMedia", () => {
   it("accepts photos up to the limit", () => {
@@ -133,3 +121,4 @@ describe("validateMedia", () => {
     expect(validateMedia({ type: "image/png", size: MAX_MEDIA_BYTES + 1 })).toEqual({ ok: false, reason: "too-large" });
   });
 });
+

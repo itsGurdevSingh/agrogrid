@@ -18,11 +18,13 @@
 - [x] 14. Today v0.2: single column, My feeders selector, current and next power windows, mobile status filter (frames 14:399, 14:213)
 - [x] 15. Power status dropdown, unfollow confirmation, planned cuts (scheduled cut and permit work) on Today, feeder detail and Faults
 - [x] 16. Faults known before the turn (fault ahead), repair grace period, alert type preferences, fault and cut tags on the weekly chart
-- [ ] 17. Operator panel (full control): add and cancel planned cuts and permit work, revise a fault estimate (store functions schedulePlannedCut, cancelPlannedCut, updateFaultEstimate, upgradeFaultToKnown exist)
-- [ ] 18. Restyle the Operator panel and add the Staff queue frames (`Staff reports`, `Staff` dialogs)
-- [ ] 19. Resolve open questions (multi-substation setup, scheduled cuts, report "In progress")
-- [ ] 20. Visual QA against Figma at 320, 390, 768, 1024 and 1280px in both themes and both languages
-- [ ] 21. Prune unused translation keys and the old icon set once the Operator panel is restyled
+- [x] 17. Today v0.3: no main feeder, no filter, view-only tabs for followed feeders, live cards as a grid (desktop) or swipe row (mobile)
+- [ ] 18. Operator panel (full control, planned cuts and permit work for the rest of the week): add and cancel planned cuts and permit work, revise a fault estimate (store functions schedulePlannedCut, cancelPlannedCut, updateFaultEstimate, upgradeFaultToKnown exist)
+- [ ] 19. Restyle the Operator panel and add the Staff queue frames (`Staff reports`, `Staff` dialogs)
+- [ ] 20. Resolve open questions (multi-substation setup, scheduled cuts, report "In progress")
+- [ ] 21. Visual QA against Figma at 320, 390, 768, 1024 and 1280px in both themes and both languages
+- [ ] 22. Prune unused translation keys and the old icon set once the Operator panel is restyled
+
 
 
 

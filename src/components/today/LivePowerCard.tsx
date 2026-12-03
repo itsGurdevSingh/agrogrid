@@ -20,8 +20,6 @@ export function useWhenLabel(nowMs: number): (ms: number) => string {
 export interface LivePowerCardProps {
   view: FeederView;
   nowMs: number;
-  /** Small label above the feeder name. */
-  eyebrow: "main" | "followed";
   /** Tighter padding (24px) when several cards sit side by side. */
   dense?: boolean;
 }
@@ -30,7 +28,7 @@ export interface LivePowerCardProps {
  * The dark "live power" card: status, then time, then the next action.
  * Pill, headline and endpoints depend on the feeder's phase.
  */
-export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePowerCardProps) {
+export function LivePowerCard({ view, nowMs, dense = false }: LivePowerCardProps) {
   const { lang, t } = useLanguage();
   const fmt = useFormatTime();
   const when = useWhenLabel(nowMs);
@@ -142,9 +140,6 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
     >
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-          <p className="t-label text-hero-muted">
-            {t(eyebrow === "main" ? "today.mainFeeder" : "today.followedFeeder")}
-          </p>
           <p className="t-row min-w-0 break-words text-hero-ink">{name}</p>
         </div>
         <Pill tone="hero">{pill}</Pill>
@@ -176,6 +171,7 @@ export function LivePowerCard({ view, nowMs, eyebrow, dense = false }: LivePower
     </section>
   );
 }
+
 
 
 

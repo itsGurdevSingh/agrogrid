@@ -225,54 +225,14 @@ export function buildFeederViews(input: BuildViewsInput): FeederView[] {
   return out;
 }
 
-/** Filter ids used by the Today filter. */
-export type PowerFilter = 'ALL' | 'ON' | 'CUT' | 'FAULT' | 'UPCOMING' | 'OFF';
-
-/** Upcoming: off now with the next start within this many minutes. */
-export const UPCOMING_WITHIN_MIN = 60;
-
-/** Does a view match the Today power-status filter? */
-export function matchesPowerFilter(view: FeederView, filter: PowerFilter, nowMs: number): boolean {
-  switch (filter) {
-    case 'ALL':
-      return true;
-    case 'ON':
-      return view.phase === 'ON' || view.phase === 'MAKE_UP';
-    case 'CUT':
-      return view.phase === 'CUT_SCHEDULED' || view.phase === 'CUT_PERMIT';
-    case 'FAULT':
-      return (
-        view.phase === 'FAULT_KNOWN' ||
-        view.phase === 'FAULT_UNKNOWN' ||
-        view.phase === 'FAULT_AHEAD'
-      );
-    case 'UPCOMING':
-      return (
-        view.phase === 'OFF' &&
-        view.nextStartMs !== undefined &&
-        minutesUntil(view.nextStartMs, nowMs) <= UPCOMING_WITHIN_MIN
-      );
-    case 'OFF':
-      return view.phase === 'OFF';
-  }
-}
 /**
- * The main feeder among the followed ones: the stored choice when it is still
- * followed, otherwise the first followed feeder in Queue_Order.
+ * A feeder is "live" when it is in its supply turn (power on, make-up, a cut or
+ * a fault during the turn). Live feeders get a big card on Today; the others
+ * (off, upcoming, fault announced before the turn) sit in the next windows list.
  */
-export function pickMainFeeder(
-  views: readonly FeederView[],
-  followedIds: ReadonlySet<FeederId>,
-  storedMainId: FeederId | null,
-): FeederView | undefined {
-  const followed = views.filter((v) => followedIds.has(v.feeder.id));
-  if (storedMainId !== null) {
-    const stored = followed.find((v) => v.feeder.id === storedMainId);
-    if (stored !== undefined) return stored;
-  }
-  return followed[0];
+export function isLivePhase(phase: PowerPhase): boolean {
+  return phase !== 'OFF' && phase !== 'FAULT_AHEAD';
 }
-
 /** Minutes between two instants, rounded up, never negative. */
 export function minutesBetween(toMs: number, fromMs: number): number {
   return minutesUntil(toMs, fromMs);
@@ -302,3 +262,4 @@ export function faultAheadOutlook(view: FeederView): FaultAheadOutlook {
   if (view.nextStartMs !== undefined && readyMs <= view.nextStartMs) return { kind: 'before' };
   return { kind: 'after', atMs: readyMs };
 }
+

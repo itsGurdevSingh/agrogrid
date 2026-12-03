@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { buildFeederViews, matchesPowerFilter } from "../feeder-view";
+import { buildFeederViews, isLivePhase } from "../feeder-view";
 import {
   activeCut,
   sanitizePlannedCuts,
@@ -104,8 +104,7 @@ describe("feeder views with planned cuts", () => {
     const v = viewsWith([c], NOW).find((x) => x.feeder.id === on.feeder.id)!;
     expect(v.phase).toBe("CUT_SCHEDULED");
     expect(v.minutesLeft).toBe(48);
-    expect(matchesPowerFilter(v, "CUT", NOW)).toBe(true);
-    expect(matchesPowerFilter(v, "ON", NOW)).toBe(false);
+    expect(isLivePhase(v.phase)).toBe(true);
   });
 
   it("uses the permit phase for permit work", () => {
@@ -127,3 +126,4 @@ describe("feeder views with planned cuts", () => {
     expect(v.phase).toBe("OFF");
   });
 });
+

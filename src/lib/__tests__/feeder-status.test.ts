@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { isInSupplyTurn, resolveFeederStatus } from "../feeder-status";
-import { buildFeederViews, matchesPowerFilter } from "../feeder-view";
+import { buildFeederViews, isLivePhase } from "../feeder-view";
 import { computeQueueOrder, statusFromSchedule } from "../schedule-engine";
 import { SEED_SUBSTATIONS } from "../seed";
 import type { Fault, FeederStatus } from "../types";
@@ -65,21 +65,17 @@ describe("fault views", () => {
     });
   };
 
-  it("shows a fault on the working feeder as a live fault", () => {
+  it("shows a fault on the working feeder as a live card", () => {
     const v = build([fault(on.id)]).find((x) => x.feeder.id === on.id)!;
     expect(v.phase).toBe("FAULT_UNKNOWN");
-    expect(matchesPowerFilter(v, "FAULT", nowMs)).toBe(true);
-    expect(matchesPowerFilter(v, "OFF", nowMs)).toBe(false);
-    expect(matchesPowerFilter(v, "ON", nowMs)).toBe(false);
+    expect(isLivePhase(v.phase)).toBe(true);
   });
 
-  it("warns that power may be late when staff know of a fault before the turn", () => {
+  it("warns that power may be late when staff know of a fault before the turn (not a live card)", () => {
     const v = build([fault(off.id)]).find((x) => x.feeder.id === off.id)!;
     expect(v.phase).toBe("FAULT_AHEAD");
     expect(v.nextStartMs).toBeGreaterThan(nowMs);
-    expect(matchesPowerFilter(v, "FAULT", nowMs)).toBe(true);
-    expect(matchesPowerFilter(v, "OFF", nowMs)).toBe(false);
-    expect(matchesPowerFilter(v, "UPCOMING", nowMs)).toBe(false);
+    expect(isLivePhase(v.phase)).toBe(false);
   });
 
   it("keeps a known fault ahead of the turn available with its repair time", () => {
@@ -96,3 +92,4 @@ describe("fault views", () => {
     expect(v.phase).toBe("OFF");
   });
 });
+

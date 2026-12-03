@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { Fragment } from "react";
@@ -16,7 +16,7 @@ import { getSubstation } from "@/lib/seed";
 /** My feeders: the followed feeders with their power state, plus the rest of the substation. */
 export function MyFeedersScreen() {
   const { lang, t } = useLanguage();
-  const { nowMs, all, followed, main, followedIds } = useFeederViews();
+  const { nowMs, all, followed, followedIds } = useFeederViews();
   const place = useAreaLabel();
   const substation = getSubstation(useSelectedSubstationId());
   const substationName = substation?.name[lang] ?? place;
@@ -43,11 +43,7 @@ export function MyFeedersScreen() {
                     <RowShell
                       href={`/feeders/${encodeURIComponent(v.feeder.id)}`}
                       title={v.feeder.name[lang]}
-                      subtitle={
-                        v.feeder.id === main?.feeder.id
-                          ? t("feeders.mainSub", { place })
-                          : substationName
-                      }
+                      subtitle={substationName}
                       pill={
                         <Pill>
                           {t(v.phase === "ON" || v.phase === "MAKE_UP" ? "st.ON" : "st.OFF")}
@@ -87,3 +83,4 @@ export function MyFeedersScreen() {
     </Screen>
   );
 }
+

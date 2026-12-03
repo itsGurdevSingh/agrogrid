@@ -11,7 +11,6 @@ import { DEFAULT_SUBSTATION_ID, SEED_SUBSTATIONS } from "@/lib/seed";
 import { rankSubstations } from "@/lib/substation-rank";
 import type { DemoSubstation, FeederId } from "@/lib/types";
 import { setAreaSelection, getAreaSelection } from "@/store/areaStore";
-import { setMainFeeder } from "@/store/mainFeederStore";
 import { setPreference } from "@/store/preferencesStore";
 import {
   filterWatchlistBySubstation,
@@ -123,7 +122,6 @@ export function SetupFlow() {
   const [query, setQuery] = useState("");
   const [substationId, setSubstationId] = useState<string | null>(() => getAreaSelection()?.substationId ?? null);
   const [picked, setPicked] = useState<ReadonlySet<FeederId> | null>(null);
-  const [mainId, setMainId] = useState<FeederId | "">("");
 
   const substation = SEED_SUBSTATIONS.find((s) => s.id === substationId);
 
@@ -143,11 +141,7 @@ export function SetupFlow() {
     if (next.has(id)) next.delete(id);
     else next.add(id);
     setPicked(next);
-    if (mainId === id && !next.has(id)) setMainId("");
   };
-
-  const effectiveMain: FeederId | "" =
-    mainId !== "" && selected.has(mainId) ? mainId : (Array.from(selected)[0] ?? "");
 
   const finish = () => {
     if (substation === undefined) return;
@@ -156,7 +150,6 @@ export function SetupFlow() {
       if (selected.has(f.id)) followFeeder(f.id);
       else if (filterWatchlistBySubstation(watchlist, substation.id).includes(f.id)) unfollowFeeder(f.id);
     }
-    setMainFeeder(effectiveMain === "" ? null : effectiveMain);
     router.replace("/");
   };
 
@@ -280,7 +273,6 @@ export function SetupFlow() {
       />
     );
   } else {
-    const chosen = substation?.feeders.filter((f) => selected.has(f.id)) ?? [];
     body = (
       <StepShell
         step={3}
@@ -307,34 +299,10 @@ export function SetupFlow() {
             >
               {t("setup.save")}
             </button>
-          </>
-        }
-        supporting={
-          <section aria-labelledby="main" className="flex flex-col gap-3 py-1">
-            <SectionHeading id="main">{t("setup.mainTitle")}</SectionHeading>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="setup-main" className="t-control text-ink">
-                {t("setup.showOnToday")}
-              </label>
-              <select
-                id="setup-main"
-                value={effectiveMain}
-                disabled={chosen.length === 0}
-                onChange={(e) => setMainId(e.target.value)}
-                className="t-small min-h-11 w-full rounded-[10px] border border-transparent bg-soft px-3 py-[11px] text-ink outline-none focus:border-ink disabled:opacity-60"
-              >
-                {chosen.length === 0 && <option value="">{t("setup.noMainYet")}</option>}
-                {chosen.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.name[lang]}
-                  </option>
-                ))}
-              </select>
-            </div>
             <button type="button" onClick={() => setStep(2)} className="t-control flex min-h-11 items-center text-left text-ink">
               {t("setup.backArea")}
             </button>
-          </section>
+          </>
         }
       />
     );
@@ -379,5 +347,6 @@ export function SetupFlow() {
     </div>
   );
 }
+
 
 
