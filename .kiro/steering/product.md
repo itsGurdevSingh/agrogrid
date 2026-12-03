@@ -17,7 +17,9 @@ The core question a screen answers: status first, then time, then the next actio
 
 ### Following feeders
 - Farmers do not create or delete feeders. They follow and unfollow them. Following also turns that feeder's alerts on.
-- There is no "main feeder": every followed feeder is equal.`n- Following and unfollowing happen only in the Feeders area (My feeders, Find feeders and a feeder's page). Unfollowing asks for confirmation; following does not.`n- Following a feeder turns its alerts on. Alert types (power, fault, make-up, schedule changes) are all on by default and can be switched off on the Alerts page. Fault alerts fire for live faults and for faults announced before a turn.
+- There is no "main feeder": every followed feeder is equal.
+- Following and unfollowing happen only in the Feeders area (My feeders, Find feeders and a feeder's page). Unfollowing asks for confirmation; following does not.
+- Following a feeder turns its alerts on. Alert types (power, fault, make-up, schedule changes) are all on by default and can be switched off on the Alerts page. Fault alerts fire for live faults and for faults announced before a turn.
 
 ### Outages and compensation
 - An outage during a feeder's assigned block creates an exact make-up compensation window equal to the lost power duration.
@@ -44,6 +46,7 @@ The core question a screen answers: status first, then time, then the next actio
 - All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer (`src/lib/translate.ts` and `src/lib/strings-mono.ts`).
 - All farmer-facing screens must offer a high-contrast night theme built for outdoor night visibility, with strong contrast and touch targets of at least 44px. The default theme is Day.
 - Status is shown as words plus a symbol, never by color alone.
+
 
 
 
