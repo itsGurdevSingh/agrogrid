@@ -432,5 +432,19 @@ export const MONO_STRINGS = {
   'setup.backArea': { en: 'Back to area', pa: 'ਇਲਾਕੇ ਉੱਤੇ ਵਾਪਸ' },
   'setup.following': { en: 'Following', pa: 'ਫਾਲੋ ਕੀਤਾ' },
   'setup.near': { en: '{landmark}', pa: '{landmark}' },
+  // ---- Today (v0.2 layout) ----------------------------------------------
+  'today.feederOne': { en: '1 feeder', pa: '1 ਫੀਡਰ' },
+  'today.weeklyShortcut': { en: 'Weekly schedule →', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ →' },
+  'today.mainLine': { en: 'Main feeder ·', pa: 'ਮੁੱਖ ਫੀਡਰ ·' },
+  'today.myFeeders': { en: 'My feeders', pa: 'ਮੇਰੇ ਫੀਡਰ' },
+  'today.selectedCount': { en: '{n} selected', pa: '{n} ਚੁਣੇ ਹੋਏ' },
+  'today.feederChoicesLabel': { en: 'Choose which feeders to follow', pa: 'ਚੁਣੋ ਕਿਹੜੇ ਫੀਡਰ ਫਾਲੋ ਕਰਨੇ ਹਨ' },
+  'today.mainFeederTitle': { en: 'Main feeder', pa: 'ਮੁੱਖ ਫੀਡਰ' },
+  'filter.trigger': { en: 'Filter by power status ⌄', pa: 'ਬਿਜਲੀ ਦੀ ਸਥਿਤੀ ਮੁਤਾਬਕ ਫਿਲਟਰ ⌄' },
+  'filter.explore': { en: 'Explore the status of the feeders you follow.', pa: 'ਆਪਣੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰਾਂ ਦੀ ਸਥਿਤੀ ਵੇਖੋ।' },
+  'filter.allStatuses': { en: 'All statuses', pa: 'ਸਾਰੀਆਂ ਸਥਿਤੀਆਂ' },
+  'filter.statusHeading': { en: 'Status', pa: 'ਸਥਿਤੀ' },
+  'filter.resultsHeading': { en: 'Matching feeders', pa: 'ਮੇਲ ਖਾਂਦੇ ਫੀਡਰ' },
+  'filter.noResults': { en: 'No followed feeder has this status right now.', pa: 'ਇਸ ਵੇਲੇ ਕਿਸੇ ਫਾਲੋ ਕੀਤੇ ਫੀਡਰ ਦੀ ਇਹ ਸਥਿਤੀ ਨਹੀਂ।' },
 } as const satisfies Record<string, Entry>;
 

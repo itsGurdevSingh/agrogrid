@@ -1,157 +1,173 @@
 ﻿"use client";
 
 import { Fragment, useMemo, useState } from "react";
+import { followFeeder, unfollowFeeder } from "@/components/feeders/feeder-actions";
 import { FeederRow } from "@/components/today/FeederRow";
 import { LivePowerCard } from "@/components/today/LivePowerCard";
 import { PowerFilterControl } from "@/components/today/PowerFilter";
 import { LinkButton } from "@/components/ui/Button";
-import { Divider, PageHeading, PageRegions, Screen, SectionHeading, SoftPanel } from "@/components/ui/Layout";
+import { Divider, SectionHeading } from "@/components/ui/Layout";
 import { useFeederViews } from "@/hooks/useFeederViews";
 import { useFormatTime } from "@/hooks/useFormatTime";
 import { useLanguage } from "@/hooks/useLanguage";
 import { matchesPowerFilter, type FeederView, type PowerFilter } from "@/lib/feeder-view";
-import Link from "next/link";
 
+/** A followed feeder has power now (or a known cut inside its shift): it gets a live card. */
 function isCurrent(view: FeederView): boolean {
   return view.phase === "ON" || view.phase === "MAKE_UP" || view.phase === "FAULT_KNOWN";
 }
 
-function FeederList({ views, nowMs }: { views: readonly FeederView[]; nowMs: number }) {
+function WindowList({ views, nowMs }: { views: readonly FeederView[]; nowMs: number }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col">
       <Divider />
       {views.map((view) => (
         <Fragment key={view.feeder.id}>
-          <FeederRow view={view} nowMs={nowMs} />
+          <div className="py-2.5">
+            <FeederRow view={view} nowMs={nowMs} />
+          </div>
           <Divider />
         </Fragment>
       ))}
     </div>
   );
 }
-/** Today: live power for the main feeder, other followed feeders, outage notice. */
+
+/** One chip of the "My feeders" selector: tap to follow or unfollow. */
+function FeederChoice({ view, selected }: { view: FeederView; selected: boolean }) {
+  const { lang } = useLanguage();
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={() => (selected ? unfollowFeeder(view.feeder.id) : followFeeder(view.feeder.id))}
+      className={`t-control inline-flex min-h-11 items-center gap-2 rounded-lg px-[13px] py-2.5 text-left ${
+        selected ? "bg-ink text-on-ink" : "border border-line bg-panel text-ink"
+      }`}
+    >
+      <span aria-hidden="true" className={selected ? "" : "text-muted"}>
+        {selected ? "✓" : "+"}
+      </span>
+      <span className="min-w-0 break-words">{view.feeder.name[lang]}</span>
+    </button>
+  );
+}
+
+/**
+ * Today: heading and shortcuts, the "My feeders" selector, the feeders that
+ * have power now as live cards, then the next power windows.
+ */
 export function TodayScreen() {
   const { lang, t } = useLanguage();
   const fmt = useFormatTime();
-  const { nowMs, followed, main } = useFeederViews();
+  const { nowMs, all, followed, main, followedIds } = useFeederViews();
   const [filter, setFilter] = useState<PowerFilter>("ALL");
 
   const model = useMemo(() => {
     if (nowMs === null) return null;
-    const matching =
-      filter === "ALL" ? followed : followed.filter((v) => matchesPowerFilter(v, filter, nowMs));
-    // The hero is the main feeder when it matches, otherwise the first match.
-    const hero =
-      filter === "ALL"
-        ? main
-        : (matching.find((v) => v.feeder.id === main?.feeder.id) ?? matching[0]);
-    const rest = followed.filter((v) => v.feeder.id !== hero?.feeder.id);
-    const currentRest = rest.filter(isCurrent);
-    const fault = followed.find((v) => v.phase === "FAULT_KNOWN" || v.phase === "FAULT_UNKNOWN");
-    const grid = hero !== undefined && currentRest.length > 0 && isCurrent(hero);
-    return { hero, rest, currentRest, fault, grid, noMatch: filter !== "ALL" && matching.length === 0 };
+    const shown = followed.filter((v) => matchesPowerFilter(v, filter, nowMs));
+    // Main feeder first, then queue order.
+    const ordered = [...shown].sort(
+      (a, b) => Number(b.feeder.id === main?.feeder.id) - Number(a.feeder.id === main?.feeder.id),
+    );
+    const current = ordered.filter(isCurrent);
+    const next = ordered.filter((v) => !isCurrent(v));
+    // With nothing powered, the main feeder still gets a card so the screen answers "what now".
+    const lead = current.length === 0 ? ordered.find((v) => v.feeder.id === main?.feeder.id) : undefined;
+    return {
+      shown,
+      current,
+      lead,
+      next: lead === undefined ? next : next.filter((v) => v.feeder.id !== lead.feeder.id),
+    };
   }, [nowMs, followed, main, filter]);
 
   const subtitle = nowMs === null ? "" : `${fmt.formatDay(nowMs)} · ${fmt.formatTime(nowMs)}`;
+  const count = (n: number): string => (n === 1 ? t("today.feederOne") : t("today.feedersCount", { n }));
+  const eyebrowOf = (v: FeederView): "main" | "followed" => (v.feeder.id === main?.feeder.id ? "main" : "followed");
 
   return (
-    <Screen>
-      <PageHeading
-        title={t("today.title")}
-        subtitle={subtitle}
-        action={followed.length > 0 ? <PowerFilterControl value={filter} onChange={setFilter} /> : undefined}
-      />
+    <div className="flex min-w-0 flex-col gap-5 px-5 pt-6 pb-5 md:gap-6 md:px-10 md:pt-9 md:pb-7">
+      <header className="flex min-w-0 flex-col items-start gap-1.5">
+        <h1 className="t-title text-ink">{t("today.title")}</h1>
+        <p className="t-small text-muted md:text-[15px] md:leading-[19px]">{subtitle}</p>
+        <div className="flex flex-wrap items-start gap-2">
+          {followed.length > 0 && nowMs !== null && (
+            <div className="md:hidden">
+              <PowerFilterControl value={filter} onChange={setFilter} matches={model?.shown ?? []} />
+            </div>
+          )}
+          <LinkButton href="/schedule" variant="panel" className="!min-h-11 !rounded-[9px] !p-[9px]">
+            {t("today.weeklyShortcut")}
+          </LinkButton>
+        </div>
+        {main !== undefined && (
+          <p className="t-small flex gap-1.5 whitespace-nowrap">
+            <span className="text-muted">{t("today.mainLine")}</span>
+            <span className="min-w-0 truncate text-ink">{main.feeder.name[lang]}</span>
+          </p>
+        )}
+      </header>
 
-      {model === null || nowMs === null ? (
+      {nowMs === null || model === null ? (
         <p role="status" className="t-small text-muted">
           {t("common.loading")}
         </p>
-      ) : followed.length === 0 ? (
-        <div className="flex max-w-xl flex-col items-start gap-4">
-          <p className="t-body text-muted">{t("today.noFeeders")}</p>
-          <LinkButton href="/feeders/find">{t("feeders.add")}</LinkButton>
-        </div>
       ) : (
-        <PageRegions
-          primary={
+        <>
+          <section aria-labelledby="my-feeders" className="flex flex-col gap-3">
+            <SectionHeading id="my-feeders" meta={t("today.selectedCount", { n: followedIds.size })}>
+              {t("today.myFeeders")}
+            </SectionHeading>
+            <div role="group" aria-label={t("today.feederChoicesLabel")} className="flex flex-wrap items-center gap-2">
+              {all.map((v) => (
+                <FeederChoice key={v.feeder.id} view={v} selected={followedIds.has(v.feeder.id)} />
+              ))}
+            </div>
+          </section>
+
+          {followed.length === 0 ? (
+            <div className="flex max-w-xl flex-col items-start gap-4">
+              <p className="t-body text-muted">{t("today.noFeeders")}</p>
+              <LinkButton href="/feeders/find">{t("feeders.add")}</LinkButton>
+            </div>
+          ) : (
             <>
-              {model.noMatch && <p className="t-body text-muted">{t("today.noMatch")}</p>}
-              {model.grid && model.hero !== undefined ? (
+              {filter !== "ALL" && model.shown.length === 0 && (
+                <p className="t-body text-muted">{t("today.noMatch")}</p>
+              )}
+
+              {(model.current.length > 0 || model.lead !== undefined) && (
                 <section aria-labelledby="current-windows" className="flex flex-col gap-3">
-                  <SectionHeading id="current-windows" meta={t("today.feedersCount", { n: 1 + model.currentRest.length })}>
-                    {t("today.currentPowerWindows")}
+                  <SectionHeading
+                    id="current-windows"
+                    meta={model.current.length > 0 ? count(model.current.length) : undefined}
+                  >
+                    {t(model.current.length > 0 ? "today.currentPowerWindows" : "today.mainFeederTitle")}
                   </SectionHeading>
-                  <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
-                    {[model.hero, ...model.currentRest].map((v) => (
-                      <LivePowerCard
-                        key={v.feeder.id}
-                        view={v}
-                        nowMs={nowMs}
-                        eyebrow={v.feeder.id === main?.feeder.id ? "main" : "followed"}
-                      />
+                  <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+                    {(model.current.length > 0 ? model.current : model.lead !== undefined ? [model.lead] : []).map((v) => (
+                      <LivePowerCard key={v.feeder.id} view={v} nowMs={nowMs} eyebrow={eyebrowOf(v)} />
                     ))}
                   </div>
                 </section>
-              ) : (
-                model.hero !== undefined && (
-                  <LivePowerCard
-                    view={model.hero}
-                    nowMs={nowMs}
-                    eyebrow={model.hero.feeder.id === main?.feeder.id ? "main" : "followed"}
-                  />
-                )
               )}
 
-              {(() => {
-                const list = model.grid ? model.rest.filter((v) => !isCurrent(v)) : model.rest;
-                if (list.length === 0) return null;
-                return (
-                  <section aria-labelledby="other-followed" className="flex flex-col gap-3">
-                    <SectionHeading
-                      id="other-followed"
-                      meta={model.grid ? t("today.feedersCount", { n: list.length }) : undefined}
-                    >
-                      {t(model.grid ? "today.nextPowerWindows" : "today.otherFollowed")}
-                    </SectionHeading>
-                    <FeederList views={list} nowMs={nowMs} />
-                  </section>
-                );
-              })()}
-            </>
-          }
-          supporting={
-            <>
-              {model.fault !== undefined && (
-                <SoftPanel>
-                  <p className="t-row">
-                    {t(model.fault.phase === "FAULT_KNOWN" ? "today.cutOn" : "today.faultOn", {
-                      feeder: model.fault.feeder.name[lang],
-                    })}
-                  </p>
-                  <p className="t-small text-muted">
-                    {model.fault.phase === "FAULT_KNOWN" && model.fault.span !== undefined
-                      ? t("today.backAt", { time: fmt.formatTime(model.fault.span.endMs) })
-                      : t("today.restorationUnknown")}
-                  </p>
-                  <Link
-                    href={`/faults/${encodeURIComponent(model.fault.feeder.id)}`}
-                    className="t-control flex min-h-11 items-center rounded-lg text-ink"
-                  >
-                    {t("today.faultDetails")}
-                  </Link>
-                </SoftPanel>
+              {model.next.length > 0 && (
+                <section aria-labelledby="next-windows" className="flex flex-col gap-3">
+                  <SectionHeading id="next-windows" meta={count(model.next.length)}>
+                    {t("today.nextPowerWindows")}
+                  </SectionHeading>
+                  <WindowList views={model.next} nowMs={nowMs} />
+                </section>
               )}
-              <LinkButton href="/report" variant="outline" className="hidden lg:flex">
-                {t("today.reportProblem")}
-              </LinkButton>
-              <LinkButton href="/feeders/find" variant="ghost" className="hidden md:inline-flex">
-                {t("today.browseNearby")}
-              </LinkButton>
+
             </>
-          }
-        />
+          )}
+        </>
       )}
-    </Screen>
+    </div>
   );
 }
+
 

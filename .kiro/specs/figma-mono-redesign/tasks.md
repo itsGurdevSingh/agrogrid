@@ -1,4 +1,4 @@
-# Implementation Plan: AgroGrid Mono redesign
+﻿# Implementation Plan: AgroGrid Mono redesign
 
 ## Tasks
 
@@ -15,7 +15,9 @@
 - [x] 11. Setup (language, area, follow feeders)
 - [x] 12. Remove old screens and components; redirect `/map`; run lint, tests and build
 - [x] 13. Update steering (`tech.md`, `product.md`)
-- [ ] 14. Restyle the Operator panel and add the Staff queue frames (`Staff reports`, `Staff` dialogs)
-- [ ] 15. Resolve open questions (multi-substation setup, scheduled cuts, report "In progress")
-- [ ] 16. Visual QA against Figma at 320, 390, 768, 1024 and 1280px in both themes and both languages
-- [ ] 17. Prune unused translation keys and the old icon set once the Operator panel is restyled
+- [x] 14. Today v0.2: single column, My feeders selector, current and next power windows, mobile status filter (frames 14:399, 14:213)
+- [ ] 15. Restyle the Operator panel and add the Staff queue frames (`Staff reports`, `Staff` dialogs)
+- [ ] 16. Resolve open questions (multi-substation setup, scheduled cuts, report "In progress")
+- [ ] 17. Visual QA against Figma at 320, 390, 768, 1024 and 1280px in both themes and both languages
+- [ ] 18. Prune unused translation keys and the old icon set once the Operator panel is restyled
+

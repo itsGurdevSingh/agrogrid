@@ -1,50 +1,39 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useLanguage } from "@/hooks/useLanguage";
-import type { PowerFilter } from "@/lib/feeder-view";
+import type { FeederView, PowerFilter } from "@/lib/feeder-view";
 import type { TranslationKey } from "@/lib/translate";
 
-const OPTIONS: ReadonlyArray<{
-  id: Exclude<PowerFilter, "ALL">;
-  symbol: string;
-  label: TranslationKey;
-  desc: TranslationKey;
-}> = [
-  { id: "ON", symbol: "●", label: "filter.on", desc: "filter.on.desc" },
-  { id: "OFF", symbol: "○", label: "filter.off", desc: "filter.off.desc" },
-  { id: "UPCOMING", symbol: "◷", label: "filter.upcoming", desc: "filter.upcoming.desc" },
-  { id: "CUT", symbol: "!", label: "filter.cut", desc: "filter.cut.desc" },
+const OPTIONS: ReadonlyArray<{ id: PowerFilter; label: TranslationKey }> = [
+  { id: "ALL", label: "filter.allStatuses" },
+  { id: "ON", label: "filter.on" },
+  { id: "CUT", label: "filter.cut" },
+  { id: "UPCOMING", label: "filter.upcoming" },
+  { id: "OFF", label: "filter.off" },
 ];
 
-const LABEL_BY_FILTER: Record<PowerFilter, TranslationKey> = {
-  ALL: "filter.allShort",
-  ON: "filter.on",
-  OFF: "filter.off",
-  UPCOMING: "filter.upcoming",
-  CUT: "filter.cut",
-};
+const ROW = "t-control flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] border px-[11px] py-2.5 text-left text-ink";
 
-/** The "Filter ▾" button next to the Today title, and its status dialog. */
+/**
+ * "Filter by power status" button and dialog (mobile). The dialog lists the
+ * statuses and, under them, the followed feeders that match the chosen one.
+ */
 export function PowerFilterControl({
   value,
   onChange,
+  matches,
 }: {
   value: PowerFilter;
   onChange: (next: PowerFilter) => void;
+  /** Followed feeders matching the current filter. */
+  matches: readonly FeederView[];
 }) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-
-  const label =
-    value === "ALL" ? t("filter.label") : t("filter.labelValue", { value: t(LABEL_BY_FILTER[value]) });
-
-  const choose = (next: PowerFilter) => {
-    onChange(next);
-    setOpen(false);
-  };
 
   return (
     <>
@@ -53,59 +42,56 @@ export function PowerFilterControl({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="t-control flex min-h-11 shrink-0 items-center gap-[9px] rounded-lg border border-line bg-panel px-[15px] py-2.5 text-ink"
+        className="t-control inline-flex min-h-11 items-center rounded-[9px] border border-line bg-panel p-[9px] text-left whitespace-nowrap text-ink"
       >
-        <span className="whitespace-nowrap">{label}</span>
-        <span aria-hidden="true" className="text-muted">
-          ▾
-        </span>
+        {value === "ALL"
+          ? t("filter.trigger")
+          : t("filter.labelValue", { value: t(OPTIONS.find((o) => o.id === value)?.label ?? "filter.allStatuses") })}
       </button>
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
-        eyebrow={t("filter.eyebrow")}
         title={t("filter.title")}
-        closeButton
         returnFocusRef={buttonRef}
       >
-        <p className="t-body text-muted">{t("filter.desc")}</p>
+        <p className="t-small text-muted">{t("filter.explore")}</p>
+        <p className="t-row text-ink">{t("filter.statusHeading")}</p>
         <ul className="flex flex-col gap-2">
           {OPTIONS.map((o) => (
             <li key={o.id}>
               <button
                 type="button"
-                onClick={() => choose(o.id)}
                 aria-pressed={value === o.id}
-                className={`flex min-h-12 w-full items-center gap-3 rounded-lg border bg-panel p-[11px] text-left ${
-                  value === o.id ? "border-ink" : "border-line"
-                }`}
+                onClick={() => onChange(o.id)}
+                className={`${ROW} bg-panel ${value === o.id ? "border-ink" : "border-line"}`}
               >
-                <span
-                  aria-hidden="true"
-                  className="t-control flex size-[30px] shrink-0 items-center justify-center rounded-md bg-soft text-ink"
-                >
-                  {o.symbol}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                  <span className="t-row text-ink">{t(o.label)}</span>
-                  <span className="t-small text-muted">{t(o.desc)}</span>
-                </span>
-                <span aria-hidden="true" className="t-control shrink-0 text-ink">
-                  {value === o.id ? "✓" : "→"}
-                </span>
+                <span>{t(o.label)}</span>
+                <span aria-hidden="true">{value === o.id ? "✓" : ""}</span>
               </button>
             </li>
           ))}
         </ul>
-        {value !== "ALL" && (
-          <button
-            type="button"
-            onClick={() => choose("ALL")}
-            className="t-control min-h-11 rounded-[10px] bg-soft p-3 text-ink"
-          >
-            {t("filter.clear")}
-          </button>
+        <p className="t-row text-ink">{t("filter.resultsHeading")}</p>
+        {matches.length === 0 ? (
+          <p className="t-small text-muted">{t("filter.noResults")}</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {matches.map((v) => (
+              <li key={v.feeder.id}>
+                <Link
+                  href={`/feeders/${encodeURIComponent(v.feeder.id)}`}
+                  className={`${ROW} border-line bg-soft`}
+                >
+                  <span className="min-w-0 break-words">{v.feeder.name[lang]}</span>
+                  <span aria-hidden="true">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
+        <button type="button" onClick={() => setOpen(false)} className={`${ROW} justify-center border-line bg-panel`}>
+          {t("common.close")}
+        </button>
       </Sheet>
     </>
   );
