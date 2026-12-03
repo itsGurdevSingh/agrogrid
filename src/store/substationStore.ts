@@ -32,7 +32,7 @@ import {
   projectedStartTime,
   rotationDayFor,
 } from '../lib/schedule-engine';
-import { canUpgrade, upgradeFault } from '../lib/fault-upgrade';
+import { canUpgrade, reviseFaultEstimate, upgradeFault } from '../lib/fault-upgrade';
 import { resolveFeederStatus } from '../lib/feeder-status';
 import {
   sanitizePlannedCuts,
@@ -842,6 +842,33 @@ export function cancelPlannedCut(substationId: string, cutId: string, options?: 
   core = log(core, now, existing.feederId, 'CUT_CANCELLED');
   return commit(substationId, prev, now, core, now);
 }
+/**
+ * Staff revise the repair estimate of an open Known fault (for example when the
+ * work takes longer). Followers get a schedule-change alert.
+ */
+export function updateFaultEstimate(
+  substationId: string,
+  feederId: FeederId,
+  etaMs: number,
+  options?: MutationOptions,
+): MutationResult {
+  if (getSubstation(substationId) === undefined) return unknownSubstation(substationId);
+  const prev = getSnapshot(substationId);
+  if (!(feederId in prev.state.feeders)) return unknownFeeder(feederId);
+  const index = prev.state.faults.findIndex((f) => f.feederId === feederId && !f.resolved && f.category === 'KNOWN');
+  if (index < 0) {
+    return { ok: false, code: 'NOT_UPGRADABLE', message: `${feederId} has no open Known fault to revise.` };
+  }
+  const revised = reviseFaultEstimate(prev.state.faults[index], etaMs);
+  if (!revised.ok) return { ok: false, code: 'INVALID_FAULT', message: revised.error, field: 'eta' };
+  const now = nowFor(prev, options);
+  let core: Core = {
+    state: { ...prev.state, faults: prev.state.faults.map((f, i) => (i === index ? revised.fault : f)) },
+    overrides: prev.overrides,
+  };
+  core = log(core, now, feederId, 'FAULT_ESTIMATE_REVISED');
+  return commit(substationId, prev, now, core, now, [{ feederId, kind: 'SCHEDULE_CHANGE', atMs: now }]);
+}
 /** Mark every unresolved fault on the feeder resolved; status then follows the schedule. */
 
 export function upgradeFaultToKnown(
@@ -1006,6 +1033,7 @@ export function __resetSubstationStoreForTests(): void {
   listeners.clear();
   transitionListeners.clear();
 }
+
 
 
 

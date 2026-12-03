@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import {
   DEFAULT_ALERT_PREFS,
@@ -92,12 +92,23 @@ describe("markWeek", () => {
     expect(marks.get(cellKey(working.day, working.cell.block))?.fault).toBe("LIVE");
   });
 
-  it("marks an unknown fault on one window only", () => {
+  it("keeps an unknown fault on its own day only", () => {
     const marks = markWeek(rows, [fault({})], [], NOW);
-    const hits = [...marks.values()].filter((m) => m.fault !== undefined);
-    expect(hits).toHaveLength(1);
+    const todayRotationDay = working.day;
+    const marked = [...marks.entries()].filter(([, m]) => m.fault !== undefined).map(([k]) => Number(k.split(":")[0]));
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.every((day) => day === todayRotationDay)).toBe(true);
   });
 
+  it("does not spread an unknown fault to later days of the week", () => {
+    const marks = markWeek(rows, [fault({})], [], NOW);
+    const later = rows.filter((r) => r.day > working.day);
+    for (const row of later) {
+      for (const cell of row.cells) {
+        expect(marks.get(cellKey(row.day, cell.block))?.fault).toBeUndefined();
+      }
+    }
+  });
   it("marks a known fault ahead of the turn up to the estimate plus grace", () => {
     const later = flat
       .filter((x) => x.cell.window !== undefined && x.cell.window.startMs > NOW && x.cell.feederId === feederId)
@@ -120,3 +131,4 @@ describe("markWeek", () => {
     expect(marks.get(cellKey(working.day, working.cell.block))?.cuts[0]?.id).toBe("c");
   });
 });
+

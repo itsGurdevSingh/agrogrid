@@ -81,15 +81,16 @@ export function cellKey(day: number, block: BlockId): string {
   return `${day}:${block}`;
 }
 
-const UNKNOWN_FAULT_LOOKAHEAD_MS = 48 * 3_600_000;
 
 /**
  * Marks the cells of a week with open faults and planned cuts.
  * - A planned cut marks every cell of its feeder whose window overlaps it.
  * - A known fault marks the cells from its start up to its repair estimate plus
  *   the grace period.
- * - An unknown fault has no end, so it marks only the feeder's current or next
- *   turn (within 48 hours), never a later week.
+ * - An unknown fault has no end yet, so it stays on its own day: the windows of the
+ *   rotation day it was found (or today's, if it is older) that have not ended. If none
+ *   is left that day, it marks the feeder's next window. Staff set an estimate once the
+ *   cause is found, and the fault then spans up to that estimate.
  * Reserve cells have no window and are never marked. Windows that ended before
  * `nowMs` are not marked by faults.
  */
@@ -135,13 +136,18 @@ export function markWeek(
       }
     }
     candidates.sort((a, b) => (a.cell.window?.startMs ?? 0) - (b.cell.window?.startMs ?? 0));
-    const hit = known
-      ? candidates.filter((c) => (c.cell.window?.startMs ?? 0) < (until as number))
-      : candidates.slice(0, 1).filter((c) => (c.cell.window?.startMs ?? 0) < nowMs + UNKNOWN_FAULT_LOOKAHEAD_MS);
-    for (const { day, cell } of hit) {
+    let hit: typeof candidates;
+    if (known) {
+      hit = candidates.filter((c) => (c.cell.window?.startMs ?? 0) < (until as number));
+    } else {
+      const dayEnd = rotationDayStartMs(rotationDayFor(Math.max(nowMs, fault.outageStartMs)) + 1);
+      hit = candidates.filter((c) => (c.cell.window?.startMs ?? 0) < dayEnd);
+      if (hit.length === 0) hit = candidates.slice(0, 1);
+    }    for (const { day, cell } of hit) {
       const w = cell.window as { startMs: number; endMs: number };
       get(cellKey(day, cell.block)).fault = w.startMs <= nowMs ? 'LIVE' : 'AHEAD';
     }
   }
   return marks;
 }
+

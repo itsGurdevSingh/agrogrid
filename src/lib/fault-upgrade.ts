@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Unknown-to-Known fault upgrade (Requirement 32).
  * Pure: no React, browser, clock, or random dependencies. Never mutates input.
  */
@@ -27,4 +27,24 @@ export function upgradeFault(
     ok: true,
     fault: { ...fault, category: 'KNOWN', reason: reason.trim(), etaMs: etaMs as number },
   };
+}
+
+/** True only for an unresolved Known fault, the only kind that has an estimate. */
+export function canReviseEstimate(fault: Fault | undefined): boolean {
+  return fault !== undefined && fault.category === 'KNOWN' && fault.resolved === false;
+}
+
+/**
+ * Sets a new repair estimate on an unresolved Known fault. The estimate must be
+ * a finite time after the outage started. Other fields are preserved; the input
+ * is not mutated.
+ */
+export function reviseFaultEstimate(
+  fault: Fault,
+  etaMs: number,
+): { ok: true; fault: Fault } | { ok: false; error: string } {
+  if (!canReviseEstimate(fault)) return { ok: false, error: 'Only an unresolved Known fault has an estimate' };
+  if (typeof etaMs !== 'number' || !Number.isFinite(etaMs)) return { ok: false, error: 'Estimate must be a time' };
+  if (etaMs <= fault.outageStartMs) return { ok: false, error: 'Estimate must be after the outage started' };
+  return { ok: true, fault: { ...fault, etaMs } };
 }

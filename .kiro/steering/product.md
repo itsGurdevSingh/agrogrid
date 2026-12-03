@@ -33,6 +33,8 @@ The core question a screen answers: status first, then time, then the next actio
 ### Faults
 - A fault can be known during the feeder's turn (power should be on but is not) or before it (staff know of a fallen pole or repair under way). During the turn the feeder shows a live fault card. Before the turn the feeder shows its next turn plus a warning that power may be late, with the repair time when it is known.
 - When a repair time is known, farmers are told power may start after that time plus a 30-minute grace period (FAULT_GRACE_MIN).
+- An unknown fault has no end time, so the weekly chart keeps it on its own day. When staff find the cause they set a repair estimate (turning it into a Known fault); they can revise the estimate later, and followers get a schedule-change alert. The chart then marks every window up to the estimate plus the grace period.
+- Staff (operators) have full control: log, upgrade, revise and resolve faults, and add or cancel planned cuts and permit work.
 - Faults are labelled **Fault** (never "Power off") and have their own status filter option.
 - Every fault is categorized as either **Known** or **Unknown**.
 - Every fault shows the assigned lineman's contact information (name and phone number), with a Call action.
@@ -43,6 +45,7 @@ The core question a screen answers: status first, then time, then the next actio
 - All farmer-facing screens must support an English / Punjabi (ਪੰਜਾਬੀ) language toggle. No user-visible string may be hardcoded outside the translation layer (`src/lib/translate.ts` and `src/lib/strings-mono.ts`).
 - All farmer-facing screens must offer a high-contrast night theme built for outdoor night visibility, with strong contrast and touch targets of at least 44px. The default theme is Day.
 - Status is shown as words plus a symbol, never by color alone.
+
 
 
 
