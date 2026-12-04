@@ -4,6 +4,15 @@ AgroGrid tells farmers in Punjab when their village feeder has power, so they ca
 
 Four village feeders share the day's power in 8-hour blocks (06:00-14:00, 14:00-22:00, 22:00-06:00). The block of each feeder rotates, so every feeder gets day and night supply over time.
 
+- **Live app:** https://agrogrid.vercel.app
+- **Demo video:** _add YouTube link_
+
+## Why we built it
+
+One evening my uncle asked me when the power was coming. The only source was our substation's Telegram group, where staff sometimes post a voice note about the turn and often post nothing. I had no answer for him.
+
+My father is a farmer. In the irrigation season the shift can be at 2 a.m., a fault can cut it short, or the turn can change without notice. Farmers wait at the switch, lose sleep, miss family functions, or keep calling a substation that cannot answer everyone. AgroGrid gives them one clear place to check, and gives the substation one place to publish.
+
 ## Who it is for
 
 - **Farmers** (English and Punjabi, day and night themes, large touch targets): see which feeders they follow, power now and next, the weekly 24-hour chart, faults with the lineman's phone number, alerts, and a way to report a problem.
@@ -12,9 +21,7 @@ Four village feeders share the day's power in 8-hour blocks (06:00-14:00, 14:00-
 
 ## Try it
 
-Live app: _add your deployed URL here_
-
-Farmer app: open the live URL and complete the three setup steps (language, area, feeders to follow).
+Farmer app: open https://agrogrid.vercel.app and complete the three setup steps (language, area, feeders to follow).
 
 Staff app: open `/staff`, pick a substation and press **Open as operator** or **Open as lineman** in the Demo block. No PIN is needed. Everything done that way is still recorded under that demo person's name.
 
@@ -58,7 +65,7 @@ The first request seeds the database with the demo substations and staff.
 npm install
 npm run dev        # http://localhost:3000
 npm run build && npm run start
-npx vitest --run   # 129 unit and property-based tests
+npx vitest --run   # 142 unit and property-based tests
 npx tsc --noEmit -p . && npx eslint src
 ```
 

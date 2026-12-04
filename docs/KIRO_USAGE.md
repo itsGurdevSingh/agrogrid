@@ -27,11 +27,11 @@ What it changed: every round started by writing the rule down (for example "bala
 
 ## MCP
 
-The Figma MCP server was used to read the design file (frames, tokens, fonts, icons) and rebuild the farmer UI against it. This replaced screenshots and manual copying of values. FILL IN: any other MCP server you used.
+The Figma MCP server was used to read the design file (frames, tokens, fonts, icons) and rebuild the farmer UI against it. This replaced screenshots and manual copying of values. The Playwright MCP server recorded the demo video against the live site, with cursor, action callouts and chapter cards.
 
 ## Property-based testing
 
-`fast-check` is used for the core logic: time intervals, supply edits, permit state machine, balance ledger, registry, capacity trimming and the operator draft. Properties include "after trimming, the load never passes capacity", "suggested transfers never exceed what is owed or held", and "applying a draft never changes the published state". There are 129 tests in total.
+`fast-check` is used for the core logic: time intervals, supply edits, permit state machine, balance ledger, registry, capacity trimming and the operator draft. Properties include "after trimming, the load never passes capacity", "suggested transfers never exceed what is owed or held", and "applying a draft never changes the published state". There are 142 tests in total.
 
 ## Custom agents and powers
 
@@ -39,4 +39,4 @@ None used. FILL IN if you used any.
 
 ## What we would do next
 
-Replace the browser stores with a backend (the store modules are the seam), add real authentication, and let the operator edit the block template itself.
+The MongoDB backend is done (Next.js route handlers on Vercel, MongoDB Atlas). Next: real authentication instead of demo PINs, SMS or WhatsApp alerts for farmers without the app, and letting the operator edit the block template itself.
