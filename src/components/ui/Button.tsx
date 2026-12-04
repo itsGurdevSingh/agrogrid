@@ -12,16 +12,18 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
  */
 export type ButtonVariant = "primary" | "outline" | "soft" | "ghost" | "panel" | "hero";
 
+/** Disabled controls fade and stop reacting, but keep the normal cursor. */
 const BASE =
-  "inline-flex items-center gap-2 text-left t-control disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center gap-2 text-left t-control disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45";
 
+/** Each variant has a hover tone; the press shrink comes from globals.css. */
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "min-h-12 justify-center rounded-lg bg-ink px-4 py-3 text-on-ink",
-  outline: "min-h-12 justify-center rounded-lg border border-line bg-panel px-4 py-3 text-ink",
-  soft: "min-h-11 justify-center rounded-[10px] bg-soft p-3 text-ink",
-  ghost: "min-h-12 rounded-lg px-3.5 py-3 text-ink",
-  panel: "min-h-11 rounded-[10px] border border-line bg-panel px-3 py-2.5 text-ink",
-  hero: "min-h-11 rounded-lg text-hero-ink",
+  primary: "min-h-12 justify-center rounded-lg bg-ink px-4 py-3 text-on-ink hover:opacity-90",
+  outline: "min-h-12 justify-center rounded-lg border border-line bg-panel px-4 py-3 text-ink hover:border-ink hover:bg-soft",
+  soft: "min-h-11 justify-center rounded-[10px] bg-soft p-3 text-ink hover:bg-line",
+  ghost: "min-h-12 rounded-lg px-3.5 py-3 text-ink hover:bg-soft",
+  panel: "min-h-11 rounded-[10px] border border-line bg-panel px-3 py-2.5 text-ink hover:border-ink",
+  hero: "min-h-11 rounded-lg text-hero-ink hover:opacity-80",
 };
 
 export function buttonClass(variant: ButtonVariant, extra = ""): string {
@@ -34,12 +36,25 @@ interface CommonProps {
   children: ReactNode;
 }
 
-type ButtonProps = CommonProps & ButtonHTMLAttributes<HTMLButtonElement>;
+type ButtonProps = CommonProps &
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    /** Shows a spinner and blocks repeat clicks while an action is running. */
+    loading?: boolean;
+    /** Text shown while loading, for example "Saving...". Defaults to the normal label. */
+    loadingText?: string;
+  };
 
-export function Button({ variant = "primary", className = "", children, type, ...rest }: ButtonProps) {
+export function Button({ variant = "primary", className = "", children, type, loading = false, loadingText, disabled, ...rest }: ButtonProps) {
   return (
-    <button type={type ?? "button"} className={buttonClass(variant, className)} {...rest}>
-      {children}
+    <button
+      type={type ?? "button"}
+      className={buttonClass(variant, className)}
+      disabled={disabled === true || loading}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
+      {loading && <span className="spinner shrink-0" aria-hidden="true" />}
+      {loading && loadingText !== undefined ? loadingText : children}
     </button>
   );
 }
@@ -72,7 +87,7 @@ interface ChipProps {
 export function Chip({ active, children, href, onClick, className = "" }: ChipProps) {
   const cls = active
     ? "min-h-12 rounded-lg bg-ink p-3 text-on-ink"
-    : "min-h-11 rounded-[10px] bg-soft p-3 text-ink";
+    : "min-h-11 rounded-[10px] bg-soft p-3 text-ink hover:bg-line";
   const full = `inline-flex items-center t-control whitespace-nowrap ${cls} ${className}`.trim();
   if (href !== undefined) {
     return (

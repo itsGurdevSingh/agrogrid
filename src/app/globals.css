@@ -251,6 +251,84 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+
+/*
+ * Press feedback for every button and link: a short shrink while pressed, smooth colour changes.
+ * Disabled controls fade but keep the normal cursor. Grid blocks (role="button" divs) are excluded,
+ * so dragging them is not affected.
+ */
+button,
+a,
+summary {
+  transition:
+    transform 90ms ease-out,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+button:not(:disabled):not([aria-disabled="true"]):active,
+a:active,
+summary:active {
+  transform: scale(0.97);
+}
+button:disabled,
+button[aria-disabled="true"] {
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  summary {
+    transition: none;
+  }
+  button:not(:disabled):active,
+  a:active,
+  summary:active {
+    transform: none;
+  }
+}
+
+/* Small spinner for buttons that are working. */
+@keyframes agrogrid-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: agrogrid-spin 700ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* Feedback messages slide in from below. */
+@keyframes agrogrid-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: agrogrid-rise 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise-in {
+    animation: none;
+  }
+}
 /* Map: the tile filter comes from --tile-filter (set inline per tile source). */
 .agrogrid-tiles {
   filter: var(--tile-filter);

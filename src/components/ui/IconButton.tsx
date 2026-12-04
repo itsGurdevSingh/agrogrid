@@ -27,8 +27,8 @@ export function IconButton({
       aria-disabled={disabled}
       onClick={disabled ? undefined : onClick}
       className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${
-        tone === "ink" ? "bg-ink text-on-ink" : "border border-line bg-panel text-ink"
-      } ${disabled ? "pointer-events-none opacity-40" : ""}`}
+        tone === "ink" ? "bg-ink text-on-ink hover:opacity-90" : "border border-line bg-panel text-ink hover:border-ink hover:bg-soft"
+      } ${disabled ? "pointer-events-none opacity-35" : ""}`}
     >
       {children}
     </button>

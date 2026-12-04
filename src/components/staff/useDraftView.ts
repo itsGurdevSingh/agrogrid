@@ -2,7 +2,9 @@
 
 import { useMemo } from "react";
 import type { DraftOp } from "@/lib/draft";
-import { addDraftOp, useDraft, type DraftState } from "@/store/draftStore";
+import { describeOp } from "@/lib/draft";
+import { addDraftOp, removeDraftOp, useDraft, type DraftState } from "@/store/draftStore";
+import { notify } from "@/store/feedbackStore";
 import { computeDraftView, type DraftView } from "@/store/draftView";
 import { useStaff, type StaffContext } from "./useStaff";
 
@@ -28,5 +30,14 @@ export function useDraftView(): DraftHook {
         : computeDraftView(snapshot, ops, draft.ops, { id: user.id, name: user.name, role: user.role }, nowMs, fmt.time),
     [snapshot, ops, draft.ops, user, nowMs, fmt],
   );
-  return { ...staff, draft, view, add: (op) => void addDraftOp(substationId, op) };
+  const add = (op: NewOp): void => {
+    const id = addDraftOp(substationId, op);
+    // Say what was added, and offer to take it back.
+    const detail = view === null ? undefined : describeOp({ ...op, id } as DraftOp, view.ctx, view.published.permits);
+    notify("done", "Added to draft", {
+      ...(detail === undefined ? {} : { detail: `${detail}. Farmers see it after you publish.` }),
+      action: { label: "Undo", run: () => removeDraftOp(substationId, id) },
+    });
+  };
+  return { ...staff, draft, view, add };
 }

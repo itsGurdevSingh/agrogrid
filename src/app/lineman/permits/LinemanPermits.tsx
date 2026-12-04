@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { DateTimeField, Message, Section, TextField } from "@/components/staff/forms";
+import { Message, QuickTimeField, Section, TextField } from "@/components/staff/forms";
 import { PermitSummary } from "@/components/staff/permit-ui";
 import { feederLabel, useStaff } from "@/components/staff/useStaff";
 import { Button } from "@/components/ui/Button";
@@ -11,31 +11,45 @@ import { confirmWork, requestPermit, withdrawPermit } from "@/store/staffApi";
 
 const HOUR = 3_600_000;
 
+const START_PRESETS = [
+  { label: "In 30 min", minutes: 30 },
+  { label: "In 1 h", minutes: 60 },
+  { label: "In 2 h", minutes: 120 },
+] as const;
+
+const LENGTH_PRESETS = [
+  { label: "1 h", minutes: 60 },
+  { label: "2 h", minutes: 120 },
+  { label: "4 h", minutes: 240 },
+  { label: "8 h", minutes: 480 },
+] as const;
+
 function RequestForm({ nowMs }: { nowMs: number }) {
-  const { user, substationId, snapshot } = useStaff();
+  const { user, substationId, snapshot, fmt } = useStaff();
   const ids = Object.keys(snapshot.state.feeders);
+  // Presets count from when the form opened (whole minutes), so they do not drift.
+  const [baseMs] = useState(() => Math.floor(nowMs / 60_000) * 60_000);
   const [feederIds, setFeederIds] = useState<string[]>(user?.feederIds ?? []);
   const [lane, setLane] = useState("");
   const [reason, setReason] = useState("");
-  const [startMs, setStartMs] = useState(Math.ceil((nowMs + HOUR) / HOUR) * HOUR);
-  const [endMs, setEndMs] = useState(Math.ceil((nowMs + HOUR) / HOUR) * HOUR + 2 * HOUR);
+  const [startMs, setStartMs] = useState(baseMs + HOUR);
+  const [endMs, setEndMs] = useState(baseMs + 3 * HOUR);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (user === null || busy) return;
+    if (feederIds.length === 0) return setError("Choose at least one feeder");
+    if (lane.trim() === "" || reason.trim() === "") return setError("Write the place and the reason of the work");
     setBusy(true);
     const r = await requestPermit(substationId, user, { feederIds, lane, reason, startMs, endMs }, nowMs);
     if (r.ok) {
       setError(null);
-      setDone("Request sent. The operator will approve or reject it.");
       setLane("");
       setReason("");
     } else {
-      setDone(null);
       setError(r.error);
     }
     setBusy(false);
@@ -54,7 +68,7 @@ function RequestForm({ nowMs }: { nowMs: number }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setFeederIds(on ? feederIds.filter((f) => f !== id) : [...feederIds, id])}
-                className={`t-control min-h-11 rounded-lg border px-3 text-ink ${on ? "border-ink bg-soft" : "border-line bg-panel"}`}
+                className={`t-control min-h-11 rounded-[10px] border px-3 ${on ? "border-ink bg-ink text-on-ink" : "border-line bg-panel text-ink hover:border-ink"}`}
               >
                 {on ? "\u2713 " : ""}
                 {feederLabel(snapshot, id)}
@@ -65,13 +79,29 @@ function RequestForm({ nowMs }: { nowMs: number }) {
       </fieldset>
       <TextField label="Lane or place of the work" value={lane} onChange={setLane} placeholder="For example: canal road, near the school" />
       <TextField label="Reason" value={reason} onChange={setReason} placeholder="For example: moving a pole" />
-      <div className="grid gap-4 md:grid-cols-2">
-        <DateTimeField label="Work starts" valueMs={startMs} onChange={setStartMs} />
-        <DateTimeField label="Work ends" valueMs={endMs} onChange={setEndMs} />
-      </div>
-      <Message error={error} done={done} />
-      <Button type="submit" className="w-full md:w-fit" disabled={busy}>
-        {busy ? "Sending..." : "Send request"}
+      <QuickTimeField
+        label="Work starts"
+        valueMs={startMs}
+        onChange={(ms) => {
+          // Keep the same length when the start moves.
+          setEndMs((end) => (Number.isFinite(end) && Number.isFinite(startMs) ? end + (ms - startMs) : end));
+          setStartMs(ms);
+        }}
+        baseMs={baseMs}
+        presets={START_PRESETS}
+        describe={(ms) => `${fmt.day(ms)}, ${fmt.time(ms)}`}
+      />
+      <QuickTimeField
+        label="How long"
+        valueMs={endMs}
+        onChange={setEndMs}
+        baseMs={startMs}
+        presets={LENGTH_PRESETS}
+        describe={(ms) => `Ends ${fmt.day(ms)}, ${fmt.time(ms)}`}
+      />
+      <Message error={error} />
+      <Button type="submit" className="w-full md:w-fit" loading={busy} loadingText="Sending...">
+        Send request
       </Button>
     </form>
   );
@@ -82,6 +112,7 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
   const [pin, setPin] = useState("");
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"none" | "confirm" | "cancel">("none");
   if (user === null) return null;
   const canCancel = permit.status === "REQUESTED" || (permit.status === "APPROVED" && nowMs < permit.startMs);
 
@@ -93,7 +124,10 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
             className="flex flex-wrap items-end gap-3"
             onSubmit={async (e) => {
               e.preventDefault();
+              if (busy !== "none") return;
+              setBusy("confirm");
               const r = await confirmWork(substationId, user, permit.id, pin, nowMs);
+              setBusy("none");
               if (r.ok) {
                 setAsking(false);
                 setError(null);
@@ -106,7 +140,7 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
             <div className="w-40">
               <TextField label="Your PIN" value={pin} onChange={(v) => setPin(v.replace(/\D/g, "").slice(0, 4))} type="password" inputMode="numeric" maxLength={4} hint="Confirms the work is finished." />
             </div>
-            <Button type="submit" disabled={pin.length !== 4}>
+            <Button type="submit" disabled={pin.length !== 4} loading={busy === "confirm"} loadingText="Checking...">
               Confirm finished
             </Button>
             <Button variant="outline" onClick={() => setAsking(false)}>
@@ -124,8 +158,13 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
         <Button
           variant="outline"
           className="w-fit"
+          loading={busy === "cancel"}
+          loadingText="Withdrawing..."
           onClick={async () => {
+            if (busy !== "none") return;
+            setBusy("cancel");
             const r = await withdrawPermit(substationId, user, permit.id, nowMs);
+            setBusy("none");
             setError(r.ok ? null : r.error);
           }}
         >

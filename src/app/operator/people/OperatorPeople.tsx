@@ -15,7 +15,7 @@ function PersonRow({ person, nowMs }: { person: StaffUser; nowMs: number }) {
   const { user, substationId, snapshot } = useStaff();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   return (
     <li className="flex min-w-0 flex-col gap-3 py-4">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -29,14 +29,14 @@ function PersonRow({ person, nowMs }: { person: StaffUser; nowMs: number }) {
         className="flex flex-wrap items-end gap-3"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (user === null) return;
+          if (user === null || busy) return;
+          setBusy(true);
           const r = await resetPin(substationId, user, person.id, pin, nowMs);
+          setBusy(false);
           if (r.ok) {
             setError(null);
-            setDone("PIN changed. Tell the person their new PIN.");
             setPin("");
           } else {
-            setDone(null);
             setError(r.error);
           }
         }}
@@ -44,11 +44,11 @@ function PersonRow({ person, nowMs }: { person: StaffUser; nowMs: number }) {
         <div className="w-40">
           <TextField label="New PIN" value={pin} onChange={(v) => setPin(v.replace(/\D/g, "").slice(0, 4))} type="password" inputMode="numeric" maxLength={4} />
         </div>
-        <Button type="submit" variant="outline" disabled={pin.length !== 4}>
+        <Button type="submit" variant="outline" disabled={pin.length !== 4} loading={busy} loadingText="Saving...">
           Reset PIN
         </Button>
       </form>
-      <Message error={error} done={done} />
+      <Message error={error} />
     </li>
   );
 }
@@ -57,6 +57,7 @@ function PersonRow({ person, nowMs }: { person: StaffUser; nowMs: number }) {
 export function OperatorPeople() {
   const { ops, nowMs, substationId } = useStaff();
   const [confirming, setConfirming] = useState(false);
+  const [clearing, setClearing] = useState(false);
   if (nowMs === null) {
     return (
       <p role="status" className="t-small text-muted">
@@ -83,8 +84,12 @@ export function OperatorPeople() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="t-small text-ink">Clear all staff data and PINs?</span>
             <Button
+              loading={clearing}
+              loadingText="Clearing..."
               onClick={async () => {
+                setClearing(true);
                 await clearStaffData(substationId);
+                setClearing(false);
                 setConfirming(false);
               }}
             >

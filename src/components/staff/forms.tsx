@@ -214,3 +214,122 @@ export function Section({
     </section>
   );
 }
+
+/** One choice out of a few, as a row of buttons (a radio group). Faster than a dropdown on touch screens. */
+export function SegmentedField<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  hint,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: ReadonlyArray<{ value: T; label: string; detail?: string }>;
+  hint?: string;
+}) {
+  const id = useId();
+  return (
+    <div role="radiogroup" aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
+      <p id={id} className="t-control text-ink">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(o.value)}
+              className={`flex min-h-11 min-w-0 flex-col items-start justify-center rounded-[10px] border px-3 py-2 text-left ${
+                on ? "border-ink bg-ink text-on-ink" : "border-line bg-panel text-ink hover:border-ink"
+              }`}
+            >
+              <span className="t-control">{o.label}</span>
+              {o.detail !== undefined && <span className={`text-xs leading-4 ${on ? "opacity-80" : "text-muted"}`}>{o.detail}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {hint !== undefined && <p className="t-small text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+/**
+ * A time chosen with quick presets ("Now", "+1 h") or an exact date and time.
+ * Presets are offsets in minutes from `baseMs` (now, or the start time for an end time).
+ */
+export function QuickTimeField({
+  label,
+  valueMs,
+  onChange,
+  baseMs,
+  presets,
+  hint,
+  describe,
+}: {
+  label: string;
+  valueMs: number;
+  onChange: (ms: number) => void;
+  baseMs: number;
+  presets: ReadonlyArray<{ label: string; minutes: number }>;
+  hint?: string;
+  /** Text of the chosen time, shown under the presets. */
+  describe: (ms: number) => string;
+}) {
+  const id = useId();
+  const matching = presets.find((p) => baseMs + p.minutes * 60_000 === valueMs);
+  const [custom, setCustom] = useState(false);
+  const showCustom = custom || (matching === undefined && Number.isFinite(valueMs));
+  return (
+    <div role="group" aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
+      <p id={id} className="t-control text-ink">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {presets.map((p) => {
+          const on = !custom && matching === p;
+          return (
+            <button
+              key={p.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                setCustom(false);
+                onChange(baseMs + p.minutes * 60_000);
+              }}
+              className={`t-control min-h-11 rounded-[10px] border px-3 ${on ? "border-ink bg-ink text-on-ink" : "border-line bg-panel text-ink hover:border-ink"}`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          aria-pressed={showCustom}
+          onClick={() => setCustom(true)}
+          className={`t-control min-h-11 rounded-[10px] border px-3 ${showCustom ? "border-ink bg-ink text-on-ink" : "border-line bg-panel text-ink hover:border-ink"}`}
+        >
+          Pick time
+        </button>
+      </div>
+      {showCustom ? (
+        <input
+          type="datetime-local"
+          aria-label={`${label}, exact date and time`}
+          value={toLocalInput(valueMs)}
+          onChange={(e) => onChange(fromLocalInput(e.target.value))}
+          className={`${INPUT_CLASS} tabular-nums`}
+        />
+      ) : (
+        <p className="t-small tabular-nums text-muted">{Number.isFinite(valueMs) ? describe(valueMs) : ""}</p>
+      )}
+      {hint !== undefined && <p className="t-small text-muted">{hint}</p>}
+    </div>
+  );
+}

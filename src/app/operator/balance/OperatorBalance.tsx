@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { balanceText } from "@/components/staff/chart-data";
-import { DateTimeField, Message, Section, SelectField, TextField } from "@/components/staff/forms";
+import { DateTimeField, Message, Section, SegmentedField, TextField } from "@/components/staff/forms";
+import { notify } from "@/store/feedbackStore";
 import { feederLabel, useStaff } from "@/components/staff/useStaff";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/Layout";
@@ -54,14 +55,14 @@ function TransferForm({
     add({ kind: "RESHAPE", feederId: from, old: { startMs, endMs } });
     add({ kind: "RESHAPE", feederId: to, next: { startMs, endMs }, direction: "RIGHT" });
     setError(null);
-    setDone("Added to the draft. Open the Balance tab on the Schedule page to see the draft balance, then publish.");
+    setDone("Open the Balance tab on the Schedule page to see the draft balance, then publish.");
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-2">
-        <SelectField label="Takes supply from" value={from} onChange={setFrom} options={options} />
-        <SelectField label="Gives it to" value={to} onChange={setTo} options={options} />
+        <SegmentedField label="Takes supply from" value={from} onChange={setFrom} options={options} />
+        <SegmentedField label="Gives it to" value={to} onChange={setTo} options={options} />
         <DateTimeField label="Starting at" valueMs={startMs} onChange={setStartMs} />
         <TextField label="Minutes" value={minutes} onChange={setMinutes} type="number" inputMode="numeric" />
       </div>
@@ -87,7 +88,8 @@ function Adjust({ nowMs }: { nowMs: number }) {
     const r = opAdjustBalance(substationId, user, { feederId, minutes: Number(minutes), reason }, nowMs);
     if (r.ok) {
       setError(null);
-      setDone("Balance changed.");
+      setDone(null);
+      notify("done", "Balance changed", { detail: "Recorded in the registry under your name." });
       setMinutes("");
       setReason("");
     } else {
@@ -98,7 +100,7 @@ function Adjust({ nowMs }: { nowMs: number }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-2">
-        <SelectField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
+        <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
         <TextField label="Minutes" value={minutes} onChange={setMinutes} type="number" inputMode="numeric" hint="Positive: the feeder is owed supply. Negative: it received extra." />
       </div>
       <TextField label="Reason" value={reason} onChange={setReason} />
@@ -187,7 +189,8 @@ export function OperatorBalance() {
             e.preventDefault();
             if (user === null) return;
             const r = opSetBalanceWindow(substationId, user, Number(hours), nowMs);
-            setWindowMsg(r.ok ? { done: "Saved. It applies to new entries." } : { error: r.error });
+            setWindowMsg(r.ok ? {} : { error: r.error });
+            if (r.ok) notify("done", "Balance window saved", { detail: "It applies to new entries." });
           }}
         >
           <div className="w-32">
@@ -228,7 +231,10 @@ export function OperatorBalance() {
                       variant="outline"
                       className="!min-h-11 !px-3 !py-2"
                       onClick={() => {
-                        if (user !== null) opWaiveEntry(substationId, user, e.id, nowMs);
+                        if (user === null) return;
+                        const r = opWaiveEntry(substationId, user, e.id, nowMs);
+                        if (r.ok) notify("done", "Entry waived", { detail: `${feederLabel(snapshot, e.feederId)}, ${e.minutes} min` });
+                        else notify("error", "Not waived", { detail: r.error });
                       }}
                     >
                       Waive

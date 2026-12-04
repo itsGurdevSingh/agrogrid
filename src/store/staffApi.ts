@@ -9,6 +9,7 @@ import type { FaultCategory, FeederId } from "@/lib/types";
 import { discardDraft, getDraft } from "./draftStore";
 import { resetOps, setStaffSession } from "./opsStore";
 import { publishDraft as publishLocal } from "./publish";
+import { notify } from "./feedbackStore";
 import { applyBundle, getSyncMode, noteActionResult, noteServerAnswer } from "./remoteSync";
 import {
   cancelPermitAction as cancelLocal,
@@ -33,7 +34,27 @@ async function send(path: string, init: RequestInit): Promise<Response | null> {
   return res.status === 503 ? null : res;
 }
 
+/** What to tell the person when an action worked. */
+const DONE: Record<string, string> = {
+  REQUEST_PERMIT: "Permit request sent to the operator",
+  CANCEL_PERMIT: "Permit request withdrawn",
+  CONFIRM_WORK: "Work confirmed as finished",
+  REPORT_FAULT: "Fault report sent to the operator",
+  RESET_PIN: "PIN changed",
+  PUBLISH: "Published. Farmers see it now.",
+  RESET_STAFF: "Staff data cleared",
+};
+
+/** Runs an action and shows a message about the result, so every press visibly does something. */
 async function callAction(substationId: string, action: Record<string, unknown>, local: () => ActionResult): Promise<ActionResult> {
+  const r = await callActionQuiet(substationId, action, local);
+  const type = typeof action.type === "string" ? action.type : "";
+  if (r.ok) notify("done", DONE[type] ?? "Saved");
+  else notify("error", "Not saved", { detail: r.error });
+  return r;
+}
+
+async function callActionQuiet(substationId: string, action: Record<string, unknown>, local: () => ActionResult): Promise<ActionResult> {
   let res: Response | null;
   try {
     res = await send("/api/staff/action", { method: "POST", body: JSON.stringify({ substationId, action }) });

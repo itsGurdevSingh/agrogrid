@@ -18,6 +18,7 @@ import { balanceOf } from "@/lib/balance";
 import type { TimeSpan } from "@/lib/intervals";
 import { MS_PER_DAY } from "@/lib/schedule-engine";
 import { opSetCapacity } from "@/store/staffActions";
+import { notify } from "@/store/feedbackStore";
 import { setStaffPrefs, useStaffPrefs } from "@/store/staffPrefsStore";
 
 const MINUTE = 60_000;
@@ -171,6 +172,7 @@ function Inspector({ selection, onSelect, onRange }: { selection: Selection | nu
               if (user === null || nowMs === null) return;
               const r = opSetCapacity(substationId, user, Number(v), nowMs);
               setCapMsg(r.ok ? null : r.error);
+              if (r.ok) notify("done", `Capacity set to ${v} feeder${v === "1" ? "" : "s"} at a time`);
             }}
             options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n}` }))}
             hint="Applies at once, to the draft and to publishing. Change it when the season changes."

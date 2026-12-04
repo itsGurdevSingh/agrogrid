@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { discardDraft, redoDraft, removeDraftOp, undoDraft } from "@/store/draftStore";
 import { getServerSyncStatus, getSyncStatus, subscribeSyncMode, type SyncStatus } from "@/store/remoteSync";
 import { publish } from "@/store/staffApi";
+import { notify } from "@/store/feedbackStore";
 import { Message, TextField } from "./forms";
 import { balanceText } from "./chart-data";
 import { feederLabel } from "./useStaff";
@@ -50,7 +51,10 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
               {l.text}
               {errorIds.has(l.opId) && <span className="block text-muted">Cannot be applied: {view.errors.find((e) => e.opId === l.opId)?.error}</span>}
             </span>
-            <IconButton label={`Remove: ${l.text}`} onClick={() => removeDraftOp(substationId, l.opId)}>
+            <IconButton label={`Remove: ${l.text}`} onClick={() => {
+              removeDraftOp(substationId, l.opId);
+              notify("done", "Removed from draft", { detail: l.text });
+            }}>
               <TrashIcon size={18} />
             </IconButton>
           </li>
@@ -77,7 +81,9 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
       <Message error={error} />
       <Button
         className="w-full"
-        disabled={reason !== null || busy}
+        loading={busy}
+        loadingText="Publishing..."
+        disabled={reason !== null}
         onClick={async () => {
           if (busy) return;
           setBusy(true);
@@ -90,7 +96,7 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
           } else setError(r.error);
         }}
       >
-        {busy ? "Publishing..." : `Publish ${draft.ops.length} change${draft.ops.length === 1 ? "" : "s"}`}
+        {`Publish ${draft.ops.length} change${draft.ops.length === 1 ? "" : "s"}`}
       </Button>
       <Button variant="panel" className="w-full" onClick={onClose}>
         Keep editing
@@ -149,6 +155,7 @@ export function DraftBar() {
                   onClick={() => {
                     discardDraft(substationId);
                     setConfirmDiscard(false);
+                    notify("done", "Draft discarded");
                   }}
                 >
                   Discard

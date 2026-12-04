@@ -8,6 +8,7 @@ import { Pill } from "@/components/ui/Pill";
 import type { StaffRole } from "@/lib/registry";
 import { signOut } from "@/store/staffApi";
 import { DraftBar } from "./DraftBar";
+import { StaffToasts } from "./StaffToasts";
 import { useStaff } from "./useStaff";
 
 interface StaffNavItem {
@@ -138,6 +139,7 @@ export function StaffShell({ role, children }: { role: StaffRole; children: Reac
         <main className={`mx-auto w-full flex-1 px-5 pt-6 pb-8 md:px-10 md:pt-7 ${role === "OPERATOR" ? "max-w-[1600px]" : "max-w-[1144px]"}`}>
           <div className="flex min-w-0 flex-col gap-5 md:gap-8">{children}</div>
         </main>
+        <StaffToasts />
       </div>
     </div>
   );

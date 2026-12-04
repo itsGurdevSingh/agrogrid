@@ -1,80 +1,111 @@
-﻿"use client";
+"use client";
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { reportFault } from "@/store/staffApi";
-import { DateTimeField, Message, SelectField, TextField } from "./forms";
+import { Message, QuickTimeField, SegmentedField, TextField } from "./forms";
 import { feederLabel } from "./useStaff";
 import { useDraftView } from "./useDraftView";
 
-const HOUR = 3_600_000;
+const MINUTE = 60_000;
+
+const START_PRESETS = [
+  { label: "Now", minutes: 0 },
+  { label: "15 min ago", minutes: -15 },
+  { label: "1 h ago", minutes: -60 },
+] as const;
+
+const BACK_PRESETS = [
+  { label: "+30 min", minutes: 30 },
+  { label: "+1 h", minutes: 60 },
+  { label: "+2 h", minutes: 120 },
+  { label: "+4 h", minutes: 240 },
+] as const;
 
 /**
- * Fault form. A lineman sends a report to the operator (`report`); the operator adds the fault to the
- * draft (`draft`). Allowed before the feeder's turn too.
+ * Fault form: feeder and kind are one tap each, times have quick presets. A lineman sends a report to
+ * the operator (`report`); the operator adds the fault to the draft (`draft`). Allowed before the
+ * feeder's turn too (pick a later start time).
  */
 export function LogFaultForm({ nowMs, mode, allowedFeeders }: { nowMs: number; mode: "report" | "draft"; allowedFeeders?: readonly string[] }) {
-  const { user, substationId, snapshot, add } = useDraftView();
+  const { user, substationId, snapshot, add, fmt } = useDraftView();
   const ids = Object.keys(snapshot.state.feeders).filter((id) => allowedFeeders === undefined || allowedFeeders.includes(id));
+  // Presets are counted from the moment the form opened, so they do not drift while the clock ticks.
+  const [baseMs, setBaseMs] = useState(() => Math.floor(nowMs / MINUTE) * MINUTE);
   const [feederId, setFeederId] = useState(ids[0] ?? "");
   const [category, setCategory] = useState<"KNOWN" | "UNKNOWN">("UNKNOWN");
   const [reason, setReason] = useState("");
-  const [startMs, setStartMs] = useState(Math.floor(nowMs / 60_000) * 60_000);
-  const [etaMs, setEtaMs] = useState(Math.ceil((nowMs + HOUR) / 900_000) * 900_000);
+  const [startMs, setStartMs] = useState(baseMs);
+  const [etaMs, setEtaMs] = useState(baseMs + 60 * MINUTE);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reset = () => {
+    const fresh = Math.floor(Date.now() / MINUTE) * MINUTE;
+    const shift = fresh - baseMs;
+    setBaseMs(fresh);
+    setStartMs((s) => s + shift);
+    setEtaMs((s) => s + shift);
+    setReason("");
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (user === null) return;
+    if (user === null || busy) return;
     const known = category === "KNOWN";
-    if (known && !(etaMs > startMs)) {
-      setError("The repair estimate must be after the start");
-      return;
-    }
-    if (known && reason.trim() === "") {
-      setError("Write the cause of a known fault");
-      return;
-    }
+    if (!Number.isFinite(startMs)) return setError("Choose when the fault started");
+    if (known && reason.trim() === "") return setError("Write the cause, for example: fallen pole");
+    if (known && !(etaMs > startMs)) return setError("Power must come back after the fault started");
+    setError(null);
     const base = { feederId, category, startMs, ...(known ? { reason: reason.trim(), etaMs } : {}) };
     if (mode === "draft") {
       add({ kind: "FAULT_LOG", ...base });
-      setError(null);
-      setDone("Added to the draft. Farmers see it after you publish.");
-      setReason("");
+      reset();
       return;
     }
+    setBusy(true);
     const r = await reportFault(substationId, user, base, nowMs);
-    if (r.ok) {
-      setError(null);
-      setDone("Report sent to the operator. Farmers see it after the operator publishes.");
-      setReason("");
-    } else {
-      setDone(null);
-      setError(r.error);
-    }
+    setBusy(false);
+    if (r.ok) reset();
+    else setError(r.error);
   };
 
+  const day = (ms: number) => `${fmt.day(ms)}, ${fmt.time(ms)}`;
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <SelectField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
-        <SelectField
-          label="Kind"
-          value={category}
-          onChange={(v) => setCategory(v === "KNOWN" ? "KNOWN" : "UNKNOWN")}
-          options={[
-            { value: "UNKNOWN", label: "Unknown (cause not found yet)" },
-            { value: "KNOWN", label: "Known (cause and estimate)" },
-          ]}
-        />
-        <DateTimeField label="Started at" valueMs={startMs} onChange={setStartMs} hint="Can be later than now if you already know of it." />
-        {category === "KNOWN" && <DateTimeField label="Power back by" valueMs={etaMs} onChange={setEtaMs} />}
-      </div>
-      {category === "KNOWN" && <TextField label="Cause" value={reason} onChange={setReason} placeholder="For example: fallen pole" />}
-      <Message error={error} done={done} />
-      <Button type="submit" className="w-full md:w-fit">
-        {mode === "draft" ? "Add fault to draft" : "Send report"}
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
+      <SegmentedField
+        label="What is known"
+        value={category}
+        onChange={setCategory}
+        options={[
+          { value: "UNKNOWN", label: "Cause not found yet", detail: "Unknown fault" },
+          { value: "KNOWN", label: "Cause and repair time", detail: "Known fault" },
+        ]}
+      />
+      <QuickTimeField
+        label="Started"
+        valueMs={startMs}
+        onChange={(ms) => {
+          // Keep the same repair length when the start moves.
+          setEtaMs((eta) => (Number.isFinite(eta) && Number.isFinite(startMs) ? eta + (ms - startMs) : eta));
+          setStartMs(ms);
+        }}
+        baseMs={baseMs}
+        presets={START_PRESETS}
+        describe={day}
+        hint="Pick a later time if you know of the fault before the feeder's turn."
+      />
+      {category === "KNOWN" && (
+        <>
+          <TextField label="Cause" value={reason} onChange={setReason} placeholder="For example: fallen pole near the canal" />
+          <QuickTimeField label="Power back by" valueMs={etaMs} onChange={setEtaMs} baseMs={startMs} presets={BACK_PRESETS} describe={day} />
+        </>
+      )}
+      <Message error={error} />
+      <Button type="submit" className="w-full" loading={busy} loadingText="Sending...">
+        {mode === "draft" ? "Add fault to draft" : "Send report to operator"}
       </Button>
     </form>
   );
