@@ -1,6 +1,6 @@
 # Devpost submission text
 
-Copy each block into the matching field. Lines in [brackets] need your answer.
+Copy each block into the matching field. Only the YouTube link and the student details are left to add.
 
 ---
 
@@ -107,7 +107,7 @@ kiro, next.js, react, typescript, tailwindcss, mongodb-atlas, vercel, leaflet, o
 
 ## How Kiro was used
 
-**Kiro apps.** All development ran in the Kiro CLI on Windows (PowerShell). The agent read the repo, wrote code, ran the type checker, linter, tests and production builds, and drove a browser to check screens. [Add if you also tried Kiro IDE, Web or Crew, and how they differed.]
+**Kiro apps.** All development ran in the Kiro CLI on Windows (PowerShell). The agent read the repo, wrote code, ran the type checker, linter, tests and production builds, and drove a browser to check screens. We used only the Kiro CLI, not the IDE, Web or Crew. We found the real problem late and built AgroGrid in about 2-3 days; with Kiro we still shipped every essential feature for all three roles, a backend and a live deployment.
 
 **Spec-driven development.** Three specs in `.kiro/specs`: `agrogrid-mvp` (requirements, design and tasks for the feeder and shift tracker), `figma-mono-redesign` (rebuilding the farmer UI from a Figma file, screen by screen) and `operator-staff` (locked decisions for roles, permits, balance, capacity, draft and publish). Each round started by writing the rule down, for example "balance entries expire after 24 hours", then building and testing against it. When a rule changed, the spec changed first. Compared to vibe coding, later screens stayed consistent with earlier ones, and requirements did not drift.
 
@@ -117,9 +117,9 @@ kiro, next.js, react, typescript, tailwindcss, mongodb-atlas, vercel, leaflet, o
 
 **MCP.** The Figma MCP server read the design file (frames, tokens, fonts, icons), so the farmer UI was rebuilt against the real design instead of screenshots. The Playwright MCP server recorded the demo video against the live site, with cursor, action callouts and chapter cards, in one scripted run.
 
-**Property-based testing.** fast-check covers time intervals, supply edits, the permit state machine, the balance ledger, the registry, capacity trimming and the operator draft. Example properties: "after trimming, the load never passes capacity", "suggested transfers never exceed what is owed or held", and "applying a draft never changes the published state". [Add an example if a property test caught a bug that unit tests missed.]
+**Property-based testing.** fast-check covers time intervals, supply edits, the permit state machine, the balance ledger, the registry, capacity trimming and the operator draft. Example properties: "after trimming, the load never passes capacity", "suggested transfers never exceed what is owed or held", and "applying a draft never changes the published state". The tests run after every change, so a regression in the time math shows up at once. Bugs the tests could not see, such as the app first using UTC instead of India Standard Time and a lost Punjabi label, were caught by Kiro checking the real screens in a browser, then fixed and retested.
 
-**Custom agents and powers.** [None used, or describe them.]
+**Custom agents and powers.** None. We used the default Kiro CLI agent with specs, steering, hooks and MCP servers.
 
 ---
 

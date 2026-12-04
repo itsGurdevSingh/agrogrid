@@ -1,11 +1,11 @@
 # How Kiro was used
 
-Draft for the Devpost write-up. Lines marked FILL IN need your own answer, because only you know what you used outside the Kiro CLI sessions recorded here.
+Notes for the Devpost write-up.
 
 ## Kiro apps
 
 - Kiro CLI: all coding sessions in this repo ran in the Kiro CLI (Windows, PowerShell). The agent read the repo, wrote code, ran the type checker, linter, tests and builds, and drove a headless browser to check the screens.
-- FILL IN: Did you also use Kiro IDE, Web or Crew? How did they differ?
+- Only the Kiro CLI was used, not the IDE, Web or Crew. The project was built in about 2-3 days, after we found the real problem late in the hackathon.
 
 ## Spec-driven development
 
@@ -35,7 +35,7 @@ The Figma MCP server was used to read the design file (frames, tokens, fonts, ic
 
 ## Custom agents and powers
 
-None used. FILL IN if you used any.
+None. We used the default Kiro CLI agent with specs, steering, hooks and MCP servers.
 
 ## What we would do next
 
