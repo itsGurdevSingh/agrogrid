@@ -14,6 +14,10 @@ export interface SheetProps {
   /** Shows an "x" close button in the header (used by the filter dialog). */
   closeButton?: boolean;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** A wider dialog (640px from md) for review screens. */
+  wide?: boolean;
+  /** Always visible at the bottom, for the main actions, while the content scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -23,7 +27,7 @@ export interface SheetProps {
  * md. Fits the viewport and scrolls inside. Traps focus, closes on Escape or a
  * tap outside.
  */
-export function Sheet({ open, onClose, title, eyebrow, closeButton, returnFocusRef, children }: SheetProps) {
+export function Sheet({ open, onClose, title, eyebrow, closeButton, returnFocusRef, wide = false, footer, children }: SheetProps) {
   const { t } = useLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -39,7 +43,7 @@ export function Sheet({ open, onClose, title, eyebrow, closeButton, returnFocusR
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100vw-2rem)] min-w-0 flex-col gap-2.5 overflow-y-auto rounded-[10px] border border-line bg-panel p-[18px] md:max-w-[424px] md:gap-4 md:rounded-[14px] md:p-6"
+        className={`relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100vw-2rem)] min-w-0 flex-col gap-2.5 overflow-y-auto rounded-[10px] border border-line bg-panel p-[18px] md:gap-4 md:rounded-[14px] md:p-6 ${wide ? "md:max-w-[640px]" : "md:max-w-[424px]"} ${footer !== undefined ? "pb-0 md:pb-0" : ""}`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-[5px]">
@@ -60,6 +64,9 @@ export function Sheet({ open, onClose, title, eyebrow, closeButton, returnFocusR
           )}
         </div>
         {children}
+        {footer !== undefined && (
+          <div className="sticky bottom-0 -mx-[18px] mt-1 flex flex-col gap-2 border-t border-line bg-panel px-[18px] py-3 md:-mx-6 md:px-6 md:py-4">{footer}</div>
+        )}
       </div>
     </div>,
     document.body,
