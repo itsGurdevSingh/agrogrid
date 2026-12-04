@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ChangeEvent, type ReactNode } from "react";
+import { ChevronDownIcon } from "@/components/icons/mono";
 
 export const INPUT_CLASS =
   "t-small min-h-11 w-full min-w-0 rounded-[10px] border border-transparent bg-soft px-3 py-[11px] text-ink outline-none placeholder:text-muted focus:border-ink";
@@ -109,13 +110,24 @@ export function SelectField({
   return (
     <Field label={label} {...(hint === undefined ? {} : { hint })}>
       {(id) => (
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT_CLASS}>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative min-w-0">
+          <select
+            id={id}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="t-control min-h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[10px] border border-line bg-panel py-[10px] pr-11 pl-3 text-ink outline-none hover:border-ink focus:border-ink"
+          >
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          {/* Our own chevron, centred, instead of the browser's arrow. */}
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-ink">
+            <ChevronDownIcon />
+          </span>
+        </div>
       )}
     </Field>
   );

@@ -17,7 +17,10 @@ import { opAdjustBalance, opSetBalanceWindow, opWaiveEntry } from "@/store/staff
 const MINUTE = 60_000;
 const MINUTE_CHOICES = ["30", "60", "90", "120", "other"] as const;
 type MinuteChoice = (typeof MINUTE_CHOICES)[number];
-const minuteOptions = MINUTE_CHOICES.map((m) => ({ value: m, label: m === "other" ? "Other" : `${m} min` }));
+const minuteOptions = MINUTE_CHOICES.map((m) => ({ value: m, label: m === "other" ? "Other" : m }));
+
+/** "Rampur Feeder" becomes "Rampur", so four feeders fit on one row of the side panel. */
+const shortFeeder = (name: string): string => name.replace(/\s+Feeder$/i, "");
 
 /** Minutes picked from presets, or typed when "Other" is chosen. */
 function useMinutes(initial: number) {
@@ -27,7 +30,7 @@ function useMinutes(initial: number) {
   const minutes = choice === "other" ? Math.round(Number(typed)) : Number(choice);
   const field = (
     <>
-      <SegmentedField label="How many minutes" value={choice} onChange={setChoice} options={minuteOptions} />
+      <SegmentedField label="Minutes" value={choice} onChange={setChoice} options={minuteOptions} />
       {choice === "other" && <TextField label="Minutes" value={typed} onChange={(v) => setTyped(v.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" />}
     </>
   );
@@ -37,7 +40,7 @@ function useMinutes(initial: number) {
 function TransferForm({ nowMs, initial }: { nowMs: number; initial: { from: string; to: string; minutes: number } }) {
   const { snapshot, add, view, fmt } = useDraftView();
   const ids = Object.keys(snapshot.state.feeders);
-  const options = ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }));
+  const options = ids.map((id) => ({ value: id, label: shortFeeder(feederLabel(snapshot, id)) }));
   const [baseMs] = useState(() => Math.ceil(nowMs / (30 * MINUTE)) * 30 * MINUTE);
   const [from, setFrom] = useState(initial.from || (ids[0] ?? ""));
   const [to, setTo] = useState(initial.to || (ids[1] ?? ""));
@@ -62,7 +65,7 @@ function TransferForm({ nowMs, initial }: { nowMs: number; initial: { from: stri
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form onSubmit={submit} className="flex flex-col gap-3">
       <SegmentedField
         label="Takes supply from"
         value={from}
@@ -80,7 +83,7 @@ function TransferForm({ nowMs, initial }: { nowMs: number; initial: { from: stri
         onChange={setStartMs}
         baseMs={baseMs}
         presets={[
-          { label: "Next half hour", minutes: 0 },
+          { label: "Next :30", minutes: 0 },
           { label: "+1 h", minutes: 60 },
           { label: "+2 h", minutes: 120 },
         ]}
@@ -88,7 +91,7 @@ function TransferForm({ nowMs, initial }: { nowMs: number; initial: { from: stri
       />
       {valid && from !== to && (
         <p className="t-small rounded-[10px] bg-soft px-3 py-2 tabular-nums text-ink">
-          {feederLabel(snapshot, from)} gives {minutes} min ({fmt.time(startMs)} to {fmt.time(endMs)}) to {feederLabel(snapshot, to)}.
+          {shortFeeder(feederLabel(snapshot, from))} gives {minutes} min, {fmt.time(startMs)} to {fmt.time(endMs)}, to {shortFeeder(feederLabel(snapshot, to))}.
         </p>
       )}
       <Message error={error} />
@@ -122,15 +125,15 @@ function AdjustForm({ nowMs }: { nowMs: number }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
+    <form onSubmit={submit} className="flex flex-col gap-3">
+      <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: shortFeeder(feederLabel(snapshot, id)) }))} />
       <SegmentedField
         label="Change"
         value={sign}
         onChange={setSign}
         options={[
-          { value: "owed", label: "Feeder is owed supply", detail: "Adds +" },
-          { value: "extra", label: "Feeder got extra supply", detail: "Adds -" },
+          { value: "owed", label: "Owed supply (+)" },
+          { value: "extra", label: "Got extra (-)" },
         ]}
       />
       {field}
@@ -205,9 +208,10 @@ export function OperatorBalance() {
 
   return (
     <>
-      <PageHeading eyebrow="OPERATOR" title="Balance" subtitle="Minutes each feeder is owed (+) or got extra (-). You decide if and when to compensate." />
-
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-6">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:grid-rows-[auto_1fr] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-start-1 xl:row-start-1">
+          <PageHeading eyebrow="OPERATOR" title="Balance" subtitle="Minutes each feeder is owed (+) or got extra (-). You decide if and when to compensate." />
+      <ul className="grid gap-4 sm:grid-cols-2">
         {ids.map((id) => {
           const expiry = nextExpiryMs(ops.ledger, id, nowMs);
           const off = writtenOffMinutes(ops.ledger, id, nowMs);
@@ -233,9 +237,9 @@ export function OperatorBalance() {
           );
         })}
       </ul>
+        </div>
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-start-1 xl:row-start-2">
           <Section title="Advice" hint="Only a hint. Nothing changes unless you choose it.">
             {suggestions.length === 0 ? (
               <p className="t-small text-muted">No feeder is owed supply while another holds extra.</p>
@@ -312,7 +316,7 @@ export function OperatorBalance() {
           </Section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 md:p-5 xl:sticky xl:top-20">
+        <aside className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 xl:sticky xl:top-[77px] xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-93px)] xl:overflow-y-auto">
           <div role="tablist" aria-label="Balance actions" className="flex flex-wrap gap-2">
             {tabs.map(([id, label]) => (
               <button
@@ -329,8 +333,8 @@ export function OperatorBalance() {
           </div>
           <div role="tabpanel">
             {tab === "compensate" && (
-              <div className="flex flex-col gap-3">
-                <p className="t-small text-muted">Moves a window of power from one feeder to another. It goes to your draft.</p>
+              <div className="flex flex-col gap-2">
+                <p className="t-small text-muted">Moves power from one feeder to another, in your draft.</p>
                 <TransferForm key={plan?.key ?? 0} nowMs={nowMs} initial={plan ?? { from: "", to: "", minutes: 60 }} />
               </div>
             )}

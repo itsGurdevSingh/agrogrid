@@ -184,7 +184,13 @@ export function ScheduleScreen() {
         </p>
       ) : (
         <>
-          <SupplyChart rows={rows} nowMs={nowMs} caption={t("weekly.chartLabel", { feeder: nameOf(highlightId) })} />
+          <SupplyChart
+            rows={rows}
+            nowMs={nowMs}
+            caption={t("weekly.chartLabel", { feeder: nameOf(highlightId) })}
+            nowText={nowMs === null ? undefined : t("weekly.nowAt", { time: fmt.formatTime(nowMs) })}
+            clock={fmt.timeFormat}
+          />
           <ChartLegend labels={kindLabels} />
           <p className="t-small text-muted">{t("weekly.chartNote")}</p>
         </>

@@ -8,15 +8,23 @@ import { feederLabel, useStaff } from "@/components/staff/useStaff";
 import { PageHeading } from "@/components/ui/Layout";
 import { Pill } from "@/components/ui/Pill";
 import { useFeederViews } from "@/hooks/useFeederViews";
+import { useStaffPrefs } from "@/store/staffPrefsStore";
 import { balanceOf } from "@/lib/balance";
 import { getSubstation } from "@/lib/seed";
 
+/** One count that needs attention, as a compact row with a number badge. */
 function Kpi({ label, value, href }: { label: string; value: number; href: string }) {
   return (
-    <Link href={href} className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl border border-line bg-panel p-4 hover:border-ink md:p-5">
-      <span className="t-small text-muted">{label}</span>
-      <span className="text-[28px] leading-8 font-semibold tabular-nums text-ink">{value}</span>
-    </Link>
+    <li>
+      <Link href={href} className="flex min-h-12 min-w-0 items-center gap-3 rounded-[10px] px-3 py-2 hover:bg-soft">
+        <span className="t-small min-w-0 flex-1 break-words text-ink">{label}</span>
+        <span
+          className={`min-w-8 rounded-full px-2 text-center text-[15px] leading-7 font-semibold tabular-nums ${value > 0 ? "bg-ink text-on-ink" : "bg-soft text-muted"}`}
+        >
+          {value}
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -24,6 +32,7 @@ function Kpi({ label, value, href }: { label: string; value: number; href: strin
 export function OperatorOverview() {
   const { user, substationId, snapshot, ops, nowMs, fmt } = useStaff();
   const { all } = useFeederViews();
+  const { clock } = useStaffPrefs();
   const substationName = getSubstation(substationId)?.name.en ?? substationId;
   const openFaults = snapshot.state.faults.filter((f) => !f.resolved).length;
   const requested = ops.permits.filter((p) => p.status === "REQUESTED").length;
@@ -46,13 +55,18 @@ export function OperatorOverview() {
         title={`Hello, ${user?.name.split(" ")[0] ?? ""}`}
         subtitle={`${substationName}. Farmers only see what you set here.`}
       />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5 lg:gap-6">
-        <Kpi label="Open faults" value={openFaults} href="/operator/faults" />
-        <Kpi label="Permits to approve" value={requested} href="/operator/permits" />
-        <Kpi label="Permits in progress" value={running} href="/operator/permits" />
-        <Kpi label="Ready to revoke" value={waiting} href="/operator/permits" />
-        <Kpi label="Lineman reports" value={ops.faultReports.filter((r) => r.handledAtMs === undefined).length} href="/operator/faults" />
-      </div>
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
+        <aside className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-panel p-2 lg:sticky lg:top-20">
+          <p className="t-label px-3 pt-2 text-muted">NEEDS ATTENTION</p>
+          <ul className="flex flex-col">
+            <Kpi label="Open faults" value={openFaults} href="/operator/faults" />
+            <Kpi label="Lineman reports" value={ops.faultReports.filter((r) => r.handledAtMs === undefined).length} href="/operator/faults" />
+            <Kpi label="Permits to approve" value={requested} href="/operator/permits" />
+            <Kpi label="Ready to revoke" value={waiting} href="/operator/permits" />
+            <Kpi label="Permits in progress" value={running} href="/operator/permits" />
+          </ul>
+        </aside>
+        <div className="flex min-w-0 flex-col gap-6">
 
       <Section title="Feeders now">
         {nowMs === null ? (
@@ -84,10 +98,12 @@ export function OperatorOverview() {
         )}
       </Section>
 
-      <Section title="Today" hint="Full day, 00 to 24. The black line is now.">
-        <SupplyChart rows={rows} nowMs={nowMs} caption="Today's power supply for every feeder" />
+      <Section title="Today" hint="Every hour of today. The black line is now.">
+        <SupplyChart rows={rows} nowMs={nowMs} caption="Today's power supply for every feeder" nowText={nowMs === null ? undefined : `Now ${fmt.time(nowMs)}`} clock={clock} />
         <ChartLegend labels={KIND_LABELS} />
       </Section>
+        </div>
+      </div>
     </>
   );
 }

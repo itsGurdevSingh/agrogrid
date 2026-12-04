@@ -474,6 +474,7 @@ export const MONO_STRINGS = {
   'weekly.dayNone': { en: 'No power planned', pa: 'ਕੋਈ ਬਿਜਲੀ ਤੈਅ ਨਹੀਂ' },
   'weekly.dayLine': { en: '{from} to {to}: {kind}', pa: '{from} ਤੋਂ {to}: {kind}' },
   'weekly.dayTitle': { en: '{feeder} on {day}', pa: '{feeder}, {day}' },
+  'weekly.nowAt': { en: 'Now {time}', pa: '??? {time}' },
 } as const satisfies Record<string, Entry>;
 
 

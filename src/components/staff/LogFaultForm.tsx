@@ -73,7 +73,7 @@ export function LogFaultForm({ nowMs, mode, allowedFeeders }: { nowMs: number; m
   const day = (ms: number) => `${fmt.day(ms)}, ${fmt.time(ms)}`;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
       <SegmentedField
         label="What is known"

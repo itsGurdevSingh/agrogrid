@@ -12,6 +12,7 @@ import { useDraftView } from "@/components/staff/useDraftView";
 import { Button, Chip } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons/mono";
+import { Collapsible } from "@/components/ui/Collapsible";
 import { PageHeading } from "@/components/ui/Layout";
 import { SEGMENT_CLASS } from "@/components/chart/SupplyChart";
 import { balanceOf } from "@/lib/balance";
@@ -211,7 +212,6 @@ export function OperatorSchedule() {
   const [tool, setTool] = useState<Tool>("select");
   const [selection, setSelection] = useState<Selection | null>(null);
   const [range, setRange] = useState<{ tool: Tool; feederId: string; span: TimeSpan } | null>(null);
-  const prefs = useStaffPrefs();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -245,8 +245,11 @@ export function OperatorSchedule() {
 
   return (
     <>
-      <PageHeading eyebrow="OPERATOR" title="Schedule" />
-
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="mb-2">
+            <PageHeading eyebrow="OPERATOR" title="Schedule" subtitle="Clock (12 or 24 hour), zoom and capacity are under Settings in the side panel." />
+          </div>
       <div className="flex flex-wrap items-center gap-2">
         <div role="toolbar" aria-label="Tools" className="flex flex-wrap gap-1">
           {TOOLS.map((t) => (
@@ -255,13 +258,15 @@ export function OperatorSchedule() {
             </Chip>
           ))}
         </div>
-        <span className="mx-1 hidden h-6 w-px bg-line md:block" aria-hidden="true" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <Chip active={mode === "day"} onClick={() => setMode("day")}>
           Day
         </Chip>
         <Chip active={mode === "week"} onClick={() => setMode("week")}>
           Week
         </Chip>
+        <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />
         <IconButton label={mode === "day" ? "Previous day" : "Previous week"} onClick={() => setOffset((o) => o - step)}>
           <ChevronLeftIcon />
         </IconButton>
@@ -272,22 +277,12 @@ export function OperatorSchedule() {
           <ChevronRightIcon />
         </IconButton>
         <p className="t-control tabular-nums text-ink">{mode === "day" ? fmt.day(first) : `${fmt.day(first)} to ${fmt.day(first + 6 * MS_PER_DAY)}`}</p>
-        <div className="ml-auto flex items-center gap-1">
-          <Chip active={prefs.clock === "24h"} onClick={() => setStaffPrefs({ clock: "24h" })}>
-            24 h
-          </Chip>
-          <Chip active={prefs.clock === "12h"} onClick={() => setStaffPrefs({ clock: "12h" })}>
-            12 h
-          </Chip>
-        </div>
       </div>
       <p className="t-small text-muted">
         {current.hint} Blocks snap to 30 minutes, hold Shift for 5. Dashed outline: changed in the draft. Dotted box: removed by the draft.
         {view !== null && view.problems.length > 0 ? " The draft puts too many feeders on at once." : ""}
       </p>
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start">
-        <div className="flex min-w-0 flex-col gap-3">
           <ScheduleGrid mode={mode} firstDayMs={first} tool={tool} selection={selection} onSelect={setSelection} onRange={(t, feederId, span) => setRange({ tool: t, feederId, span })} />
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Legend">
             <li className="t-small text-ink">Blocks: one fill per feeder, short name on the block.</li>
@@ -299,18 +294,19 @@ export function OperatorSchedule() {
             ))}
           </ul>
         </div>
-        <Inspector selection={selection} onSelect={setSelection} onRange={(t, feederId, span) => setRange({ tool: t, feederId, span })} />
+        <div className="xl:sticky xl:top-[77px] xl:max-h-[calc(100dvh-93px)] xl:overflow-y-auto xl:rounded-xl">
+          <Inspector selection={selection} onSelect={setSelection} onRange={(t, feederId, span) => setRange({ tool: t, feederId, span })} />
+        </div>
       </div>
 
       {range !== null && <CreateRangeSheet key={`${range.tool}-${range.feederId}-${range.span.startMs}`} tool={range.tool} feederId={range.feederId} span={range.span} onClose={() => setRange(null)} />}
 
-      <details className="rounded-xl border border-line bg-panel p-[18px]">
-        <summary className="t-section min-h-11 cursor-pointer text-ink">Rotation of the default blocks</summary>
-        <div className="mt-3 flex flex-col gap-2">
+      <Collapsible title="Rotation of the default blocks">
+        <div className="flex flex-col gap-3">
           <p className="t-small text-muted">The default blocks (A 06:00-14:00, B 14:00-22:00, C 22:00-06:00) rotate between feeders.</p>
           <RotationPanel />
         </div>
-      </details>
+      </Collapsible>
     </>
   );
 }

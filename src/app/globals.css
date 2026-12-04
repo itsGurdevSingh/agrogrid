@@ -267,10 +267,22 @@ summary {
     color 150ms ease,
     opacity 150ms ease;
 }
+/* Disclosure headers do not shrink: a moving header can lose the click on its marker. */
 button:not(:disabled):not([aria-disabled="true"]):active,
-a:active,
-summary:active {
+a:active {
   transform: scale(0.97);
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details > summary .disclosure-chevron {
+  transition: transform 150ms ease;
+}
+details[open] > summary .disclosure-chevron {
+  transform: rotate(180deg);
 }
 button:disabled,
 button[aria-disabled="true"] {
@@ -283,8 +295,7 @@ button[aria-disabled="true"] {
     transition: none;
   }
   button:not(:disabled):active,
-  a:active,
-  summary:active {
+  a:active {
     transform: none;
   }
 }

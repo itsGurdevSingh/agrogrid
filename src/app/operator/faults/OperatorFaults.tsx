@@ -8,6 +8,7 @@ import { Message, QuickTimeField, Section, TextField } from "@/components/staff/
 import { feederLabel } from "@/components/staff/useStaff";
 import { useDraftView } from "@/components/staff/useDraftView";
 import { Button } from "@/components/ui/Button";
+import { Collapsible } from "@/components/ui/Collapsible";
 import { PageHeading } from "@/components/ui/Layout";
 import { Pill } from "@/components/ui/Pill";
 import { faultSpan } from "@/lib/day-chart";
@@ -163,10 +164,10 @@ export function OperatorFaults() {
 
   return (
     <>
-      <PageHeading eyebrow="OPERATOR" title="Faults" subtitle="Changes go to your draft and reach farmers when you publish." />
-      {/* Phones: open faults, then the form, then history. Desktop: the form is a side column. */}
+      {/* Phones: open faults, then the form, then history. Desktop: the form is a side column level with the title. */}
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:grid-rows-[auto_1fr] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6 xl:col-start-1 xl:row-start-1">
+          <PageHeading eyebrow="OPERATOR" title="Faults" subtitle="Changes go to your draft and reach farmers when you publish." />
           {reports.length > 0 && (
             <Section title={`Reports from linemen (${reports.length})`} hint="Add a report to the draft, or dismiss it.">
               <ul className="flex flex-col gap-3">
@@ -234,19 +235,18 @@ export function OperatorFaults() {
           </section>
         </div>
 
-        <aside className="xl:sticky xl:top-20 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <aside className="xl:sticky xl:top-[77px] xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-93px)] xl:overflow-y-auto xl:rounded-xl">
           <Section title="Log a fault" hint="Added to your draft. You can also drag a range with the Fault tool on the Schedule.">
             <LogFaultForm nowMs={nowMs} mode="draft" />
           </Section>
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6 xl:col-start-1 xl:row-start-2">
-          <details className="rounded-xl border border-line bg-panel p-4 md:p-5">
-            <summary className="t-section min-h-11 cursor-pointer text-ink">Resolved faults ({history.length})</summary>
+          <Collapsible title={`Resolved faults (${history.length})`}>
             {history.length === 0 ? (
-              <p className="t-small mt-2 text-muted">No resolved faults yet.</p>
+              <p className="t-small text-muted">No resolved faults yet.</p>
             ) : (
-              <ul className="mt-2 flex flex-col divide-y divide-line">
+              <ul className="flex flex-col divide-y divide-line">
                 {history.map((f) => {
                   const span = faultSpan(f, nowMs);
                   return (
@@ -262,7 +262,7 @@ export function OperatorFaults() {
                 })}
               </ul>
             )}
-          </details>
+          </Collapsible>
 
           <Section title="Farmer reports" hint="Problems reported by farmers on this device.">
             <OperatorReports />
