@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# AgroGrid
 
-## Getting Started
+AgroGrid tells farmers in Punjab when their village feeder has power, so they can run tubewells in their window, and what to do when a fault or a planned cut interrupts it. It also gives the substation operator and the linemen one place to plan, publish and record the supply.
 
-First, run the development server:
+Four village feeders share the day's power in 8-hour blocks (06:00-14:00, 14:00-22:00, 22:00-06:00). The block of each feeder rotates, so every feeder gets day and night supply over time.
+
+## Who it is for
+
+- **Farmers** (English and Punjabi, day and night themes, large touch targets): see which feeders they follow, power now and next, the weekly 24-hour chart, faults with the lineman's phone number, alerts, and a way to report a problem.
+- **Operator**: edits the schedule on a 24-hour grid, logs faults, approves permits, manages a balance of owed supply minutes, and publishes changes in one step. Every action is recorded under the operator's name.
+- **Lineman**: reports faults, asks for permits, and confirms finished work with a personal PIN.
+
+## Try it
+
+Live app: _add your deployed URL here_
+
+Farmer app: open the live URL and complete the three setup steps (language, area, feeders to follow).
+
+Staff app: open `/staff`. Demo PINs (these are demo credentials; data stays in your browser):
+
+| Person | Role | PIN |
+|---|---|---|
+| Ravi Sharma | Operator | 1234 |
+| Linemen (listed on the sign-in page, in order) | Lineman | 1111, 2222, 3333, 4444 |
+
+A 3-minute path through the whole system is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm run start
+npx vitest --run   # 129 unit and property-based tests
+npx tsc --noEmit -p . && npx eslint src
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Optional: set `NEXT_PUBLIC_CARTO_KEY` for CARTO map tiles. Without it the map uses OpenStreetMap tiles.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Next.js (App Router), TypeScript strict, Tailwind CSS v4, Leaflet.
+- Scheduling, compensation, capacity trimming, permits, balance and the draft are pure, deterministic functions in `src/lib` (no clock reads, no I/O), covered by unit and property-based tests (fast-check).
+- All data lives in the browser (local storage) behind small store modules in `src/store`, so a backend can replace them later. Because of this, farmer, lineman and operator share data only inside one browser. Use one browser for the demo.
+- The operator's changes wait in a draft on that computer. Farmers see only the published state.
 
-## Learn More
+## Built with Kiro
 
-To learn more about Next.js, take a look at the following resources:
+See [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md). The `.kiro` folder holds the specs, steering files and hooks used to build this.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Known limits
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- No backend or real authentication yet. PINs are demo credentials.
+- Staff screens are English only.
+- Setup supports one substation at a time.
+- Rotation changes and balance adjustments by the operator apply immediately and are not part of the draft.
 
-## Deploy on Vercel
+## License
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT, see [LICENSE](LICENSE).
