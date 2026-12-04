@@ -45,3 +45,5 @@ next-env.d.ts
 .dev.log*
 .figma-assets/
 *.tmp.mjs
+
+.playwright-mcp/
