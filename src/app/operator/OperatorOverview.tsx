@@ -46,11 +46,12 @@ export function OperatorOverview() {
         title={`Hello, ${user?.name.split(" ")[0] ?? ""}`}
         subtitle={`${substationName}. Farmers only see what you set here.`}
       />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5 lg:gap-6">
         <Kpi label="Open faults" value={openFaults} href="/operator/faults" />
         <Kpi label="Permits to approve" value={requested} href="/operator/permits" />
         <Kpi label="Permits in progress" value={running} href="/operator/permits" />
         <Kpi label="Ready to revoke" value={waiting} href="/operator/permits" />
+        <Kpi label="Lineman reports" value={ops.faultReports.filter((r) => r.handledAtMs === undefined).length} href="/operator/faults" />
       </div>
 
       <Section title="Feeders now">

@@ -7,6 +7,7 @@ import { useSubstation } from "@/hooks/useSubstation";
 import { formatDateTime, formatDayLabel, formatDuration, formatTime } from "@/lib/format-time";
 import type { StaffUser } from "@/lib/staff-auth";
 import { useOps, useStaffSession, type OpsState } from "@/store/opsStore";
+import { useStaffPrefs } from "@/store/staffPrefsStore";
 import type { SubstationSnapshot } from "@/store/substationStore";
 
 /** English, 24-hour formatters for staff screens (staff screens are not translated). */
@@ -17,12 +18,17 @@ export interface StaffFormat {
   duration: (min: number) => string;
 }
 
-export const STAFF_FORMAT: StaffFormat = {
-  time: (ms) => formatTime(ms, "24h", "en", 0),
-  dateTime: (ms) => formatDateTime(ms, "24h", "en", 0),
-  day: (ms) => formatDayLabel(ms, "en", 0),
-  duration: (min) => formatDuration(min, "en"),
-};
+/** Formatters for staff screens in the clock the person chose (12 or 24 hour). */
+export function staffFormat(clock: "12h" | "24h"): StaffFormat {
+  return {
+    time: (ms) => formatTime(ms, clock, "en", 0),
+    dateTime: (ms) => formatDateTime(ms, clock, "en", 0),
+    day: (ms) => formatDayLabel(ms, "en", 0),
+    duration: (min) => formatDuration(min, "en"),
+  };
+}
+
+export const STAFF_FORMAT: StaffFormat = staffFormat("24h");
 
 export interface StaffContext {
   /** Signed-in person, or null when nobody (or someone from another substation) is signed in. */
@@ -42,6 +48,8 @@ export function useStaff(): StaffContext {
   const snapshot = useSubstation(substationId);
   const ops = useOps(substationId);
   const nowMs = useNow();
+  const { clock } = useStaffPrefs();
+  const fmt = useMemo(() => staffFormat(clock), [clock]);
   const user = useMemo(
     () =>
       session !== null && session.substationId === substationId
@@ -49,7 +57,7 @@ export function useStaff(): StaffContext {
         : null,
     [session, substationId, ops.users],
   );
-  return { user, substationId, snapshot, ops, nowMs, fmt: STAFF_FORMAT };
+  return { user, substationId, snapshot, ops, nowMs, fmt };
 }
 
 /** Feeder name in English. */

@@ -10,7 +10,8 @@ import { Pill } from "@/components/ui/Pill";
 import { balanceOf, entryState, nextExpiryMs, suggestTransfers, writtenOffMinutes } from "@/lib/balance";
 import { totalMinutes } from "@/lib/intervals";
 import { effectiveSupplySpans } from "@/lib/supply-plan";
-import { opAdjustBalance, opSetBalanceWindow, opTransferSupply, opWaiveEntry } from "@/store/staffActions";
+import { opAdjustBalance, opSetBalanceWindow, opWaiveEntry } from "@/store/staffActions";
+import { useDraftView } from "@/components/staff/useDraftView";
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
@@ -22,7 +23,7 @@ function TransferForm({
   nowMs: number;
   initial: { from: string; to: string; minutes: number };
 }) {
-  const { user, substationId, snapshot, ops } = useStaff();
+  const { snapshot, add, view } = useDraftView();
   const ids = Object.keys(snapshot.state.feeders);
   const options = ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }));
   const [from, setFrom] = useState(initial.from || (ids[0] ?? ""));
@@ -34,26 +35,26 @@ function TransferForm({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (user === null) return;
     const m = Math.round(Number(minutes));
     if (!Number.isFinite(m) || m < 5) {
       setError("Enter at least 5 minutes");
       return;
     }
     const endMs = startMs + m * MINUTE;
-    const has = totalMinutes(effectiveSupplySpans(from, snapshot.state.rotation, ops.edits, startMs, endMs));
+    if (view === null) return;
+    const has = totalMinutes(effectiveSupplySpans(from, snapshot.state.rotation, view.world.edits, startMs, endMs));
     if (has < m) {
       setError(`${feederLabel(snapshot, from)} only has ${has} minutes of power in that window. Pick a window inside its supply.`);
       return;
     }
-    const r = opTransferSupply(substationId, user, { fromFeederId: from, toFeederId: to, startMs, endMs }, nowMs);
-    if (r.ok) {
-      setError(null);
-      setDone("Done. The window moved and both balances were updated.");
-    } else {
-      setDone(null);
-      setError(r.error);
+    if (from === to) {
+      setError("Choose two different feeders");
+      return;
     }
+    add({ kind: "RESHAPE", feederId: from, old: { startMs, endMs } });
+    add({ kind: "RESHAPE", feederId: to, next: { startMs, endMs }, direction: "RIGHT" });
+    setError(null);
+    setDone("Added to the draft. Open the Balance tab on the Schedule page to see the draft balance, then publish.");
   };
 
   return (
@@ -66,7 +67,7 @@ function TransferForm({
       </div>
       <Message error={error} done={done} />
       <Button type="submit" className="w-full md:w-fit">
-        Compensate
+        Add compensation to draft
       </Button>
     </form>
   );
@@ -112,6 +113,7 @@ function Adjust({ nowMs }: { nowMs: number }) {
 /** Balance ledger: what each feeder is owed or has received, with advice and manual compensation. */
 export function OperatorBalance() {
   const { user, substationId, snapshot, ops, nowMs, fmt } = useStaff();
+  const { view } = useDraftView();
   const [plan, setPlan] = useState<{ from: string; to: string; minutes: number; key: number } | null>(null);
   const [hours, setHours] = useState(String(ops.settings.balanceWindowHours));
   const [windowMsg, setWindowMsg] = useState<{ error?: string; done?: string }>({});
@@ -145,6 +147,9 @@ export function OperatorBalance() {
               <span className="t-row break-words text-ink">{feederLabel(snapshot, id)}</span>
               <span className="text-[24px] leading-8 font-semibold tabular-nums text-ink">{balances[id] > 0 ? "+" : ""}{balances[id]} min</span>
               <span className="t-small text-muted">{balanceText(balances[id])}</span>
+              {view !== null && balanceOf(view.world.ledger, id, nowMs) !== balances[id] && (
+                <span className="t-small font-semibold tabular-nums text-ink">Draft: {balanceOf(view.world.ledger, id, nowMs)} min</span>
+              )}
               <span className="t-small tabular-nums text-muted">{expiry === undefined ? "Nothing expiring" : `Next expiry ${fmt.dateTime(expiry)}`}</span>
               {off !== 0 && <span className="t-small tabular-nums text-muted">Written off so far: {off} min</span>}
             </div>

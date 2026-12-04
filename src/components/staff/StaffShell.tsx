@@ -7,6 +7,7 @@ import { BoltIcon } from "@/components/icons/mono";
 import { Pill } from "@/components/ui/Pill";
 import type { StaffRole } from "@/lib/registry";
 import { signOut } from "@/store/staffActions";
+import { DraftBar } from "./DraftBar";
 import { useStaff } from "./useStaff";
 
 interface StaffNavItem {
@@ -133,7 +134,8 @@ export function StaffShell({ role, children }: { role: StaffRole; children: Reac
             );
           })}
         </nav>
-        <main className="mx-auto w-full max-w-[1144px] flex-1 px-5 pt-6 pb-8 md:px-10 md:pt-9">
+        {role === "OPERATOR" && <DraftBar />}
+        <main className={`mx-auto w-full flex-1 px-5 pt-6 pb-8 md:px-10 md:pt-7 ${role === "OPERATOR" ? "max-w-[1600px]" : "max-w-[1144px]"}`}>
           <div className="flex min-w-0 flex-col gap-5 md:gap-8">{children}</div>
         </main>
       </div>

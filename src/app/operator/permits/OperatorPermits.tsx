@@ -4,15 +4,14 @@ import { useState } from "react";
 import { PermitSummary } from "@/components/staff/permit-ui";
 import { fileToDataUrl } from "@/components/staff/permit-ui";
 import { Message, Section, SelectField, TextAreaField, TextField, Field, INPUT_CLASS } from "@/components/staff/forms";
-import { useStaff } from "@/components/staff/useStaff";
+import { useDraftView } from "@/components/staff/useDraftView";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/Layout";
 import type { Evidence, Permit } from "@/lib/permits";
-import { opApprovePermit, opClosePermit, opRejectPermit } from "@/store/staffActions";
 
 /** Close a permit the lineman has not confirmed: the operator attaches the application or writes a letter. */
-function OverrideForm({ permit, nowMs, onDone }: { permit: Permit; nowMs: number; onDone: () => void }) {
-  const { user, substationId } = useStaff();
+function OverrideForm({ permit, onDone }: { permit: Permit; onDone: () => void }) {
+  const { user, add } = useDraftView();
   const [kind, setKind] = useState<"IMAGE" | "LETTER">("IMAGE");
   const [letter, setLetter] = useState("");
   const [image, setImage] = useState<string | null>(null);
@@ -22,9 +21,12 @@ function OverrideForm({ permit, nowMs, onDone }: { permit: Permit; nowMs: number
     if (user === null) return;
     const evidence: Evidence | undefined =
       kind === "IMAGE" ? (image === null ? undefined : { kind: "IMAGE", imageDataUrl: image }) : { kind: "LETTER", letter };
-    const r = opClosePermit(substationId, user, permit.id, nowMs, evidence);
-    if (r.ok) onDone();
-    else setError(r.error);
+    if (evidence === undefined || (evidence.kind === "LETTER" && evidence.letter.trim().length < 20)) {
+      setError(evidence === undefined ? "Attach the application image or write a letter" : "The letter must be at least 20 characters");
+      return;
+    }
+    add({ kind: "PERMIT_CLOSE", permitId: permit.id, evidence });
+    onDone();
   };
 
   return (
@@ -72,7 +74,7 @@ function OverrideForm({ permit, nowMs, onDone }: { permit: Permit; nowMs: number
       )}
       <Message error={error} />
       <div className="flex flex-wrap gap-2">
-        <Button onClick={submit}>Revoke and take responsibility</Button>
+        <Button onClick={submit}>Add to draft: revoke and take responsibility</Button>
         <Button variant="outline" onClick={onDone}>
           Back
         </Button>
@@ -81,19 +83,18 @@ function OverrideForm({ permit, nowMs, onDone }: { permit: Permit; nowMs: number
   );
 }
 
-function Actions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
-  const { user, substationId } = useStaff();
+function Actions({ permit }: { permit: Permit }) {
+  const { user, add } = useDraftView();
   const [mode, setMode] = useState<"none" | "reject" | "override">("none");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   if (user === null) return null;
-  const run = (r: { ok: true } | { ok: false; error: string }) => setError(r.ok ? null : r.error);
 
   if (permit.status === "REQUESTED") {
     return (
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => run(opApprovePermit(substationId, user, permit.id, nowMs))}>Approve</Button>
+          <Button onClick={() => add({ kind: "PERMIT_APPROVE", permitId: permit.id })}>Approve (draft)</Button>
           <Button variant="outline" onClick={() => setMode(mode === "reject" ? "none" : "reject")}>
             Reject
           </Button>
@@ -101,7 +102,14 @@ function Actions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
         {mode === "reject" && (
           <div className="flex flex-col gap-3">
             <TextField label="Reason for rejecting" value={reason} onChange={setReason} />
-            <Button variant="outline" className="w-fit" onClick={() => run(opRejectPermit(substationId, user, permit.id, reason, nowMs))}>
+            <Button
+              variant="outline"
+              className="w-fit"
+              onClick={() => {
+                if (reason.trim() === "") setError("Write the reason for rejecting");
+                else add({ kind: "PERMIT_REJECT", permitId: permit.id, reason: reason.trim() });
+              }}
+            >
               Confirm rejection
             </Button>
           </div>
@@ -113,8 +121,8 @@ function Actions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
   if (permit.status === "WORK_DONE") {
     return (
       <div className="flex flex-col gap-2">
-        <Button className="w-fit" onClick={() => run(opClosePermit(substationId, user, permit.id, nowMs))}>
-          Revoke permit, power returns
+        <Button className="w-fit" onClick={() => add({ kind: "PERMIT_CLOSE", permitId: permit.id })}>
+          Revoke permit (draft)
         </Button>
         <Message error={error} />
       </div>
@@ -122,7 +130,7 @@ function Actions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
   }
   if (permit.status === "APPROVED") {
     return mode === "override" ? (
-      <OverrideForm permit={permit} nowMs={nowMs} onDone={() => setMode("none")} />
+      <OverrideForm permit={permit} onDone={() => setMode("none")} />
     ) : (
       <div className="flex flex-col gap-2">
         <p className="t-small text-muted">Waiting for the lineman to confirm the work with their PIN.</p>
@@ -137,15 +145,16 @@ function Actions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
 
 /** Operator permits: approve requests, revoke finished work, close with proof when the lineman cannot confirm. */
 export function OperatorPermits() {
-  const { snapshot, ops, nowMs, fmt } = useStaff();
-  if (nowMs === null) {
+  const { snapshot, nowMs, fmt, view } = useDraftView();
+  if (nowMs === null || view === null) {
     return (
       <p role="status" className="t-small text-muted">
         Loading...
       </p>
     );
   }
-  const list = (statuses: Permit["status"][]) => ops.permits.filter((p) => statuses.includes(p.status)).slice().reverse();
+  const published = JSON.stringify(view.published.permits);
+  const list = (statuses: Permit["status"][]) => view.world.permits.filter((p) => statuses.includes(p.status)).slice().reverse();
   const groups: Array<{ title: string; hint?: string; items: Permit[]; empty: string }> = [
     { title: "To approve", items: list(["REQUESTED"]), empty: "No requests waiting." },
     { title: "Ready to revoke", hint: "The lineman confirmed the work is finished.", items: list(["WORK_DONE"]), empty: "Nothing waiting for you." },
@@ -157,7 +166,7 @@ export function OperatorPermits() {
       <PageHeading
         eyebrow="OPERATOR"
         title="Permits"
-        subtitle="Work near the lines. Approved permits show farmers a Permit work cut. Power returns when you revoke, after the lineman confirms."
+        subtitle="Work near the lines. Your approvals go to the draft; approved permits show farmers a Permit work cut after you publish. Power returns when you revoke, after the lineman confirms."
       />
       {groups.map((g) => (
         <Section key={g.title} title={g.title} {...(g.hint === undefined ? {} : { hint: g.hint })}>
@@ -168,7 +177,8 @@ export function OperatorPermits() {
               {g.items.map((p) => (
                 <li key={p.id} className="flex min-w-0 flex-col gap-3 py-4">
                   <PermitSummary permit={p} snapshot={snapshot} fmt={fmt} nowMs={nowMs} />
-                  <Actions permit={p} nowMs={nowMs} />
+                  {!published.includes(JSON.stringify(p)) && <p className="t-small text-muted">Draft, not published yet. The permit above shows its state after publishing.</p>}
+                  <Actions permit={p} />
                 </li>
               ))}
             </ul>

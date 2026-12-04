@@ -42,8 +42,8 @@ export function LinemanOverview() {
           Request or confirm a permit
         </Link>
       </Section>
-      <Section title="Report a fault" hint="Tell farmers about a fault on your feeders, even before their turn.">
-        <LogFaultForm nowMs={nowMs} allowedFeeders={user.feederIds} />
+      <Section title="Report a fault" hint="Tell the operator about a fault on your feeders, even before their turn. The operator adds it for farmers.">
+        <LogFaultForm nowMs={nowMs} mode="report" allowedFeeders={user.feederIds} />
       </Section>
     </>
   );

@@ -1,16 +1,20 @@
-"use client";
+﻿"use client";
 
 import { useState, type FormEvent } from "react";
-import { DateTimeField, Message, SelectField, TextField } from "@/components/staff/forms";
-import { feederLabel, useStaff } from "@/components/staff/useStaff";
 import { Button } from "@/components/ui/Button";
-import { staffLogFault } from "@/store/staffActions";
+import { lmReportFault } from "@/store/staffActions";
+import { DateTimeField, Message, SelectField, TextField } from "./forms";
+import { feederLabel } from "./useStaff";
+import { useDraftView } from "./useDraftView";
 
 const HOUR = 3_600_000;
 
-/** Log a fault: known (with a repair estimate) or unknown. Allowed before the feeder's turn too. */
-export function LogFaultForm({ nowMs, allowedFeeders }: { nowMs: number; allowedFeeders?: readonly string[] }) {
-  const { user, substationId, snapshot } = useStaff();
+/**
+ * Fault form. A lineman sends a report to the operator (`report`); the operator adds the fault to the
+ * draft (`draft`). Allowed before the feeder's turn too.
+ */
+export function LogFaultForm({ nowMs, mode, allowedFeeders }: { nowMs: number; mode: "report" | "draft"; allowedFeeders?: readonly string[] }) {
+  const { user, substationId, snapshot, add } = useDraftView();
   const ids = Object.keys(snapshot.state.feeders).filter((id) => allowedFeeders === undefined || allowedFeeders.includes(id));
   const [feederId, setFeederId] = useState(ids[0] ?? "");
   const [category, setCategory] = useState<"KNOWN" | "UNKNOWN">("UNKNOWN");
@@ -28,22 +32,22 @@ export function LogFaultForm({ nowMs, allowedFeeders }: { nowMs: number; allowed
       setError("The repair estimate must be after the start");
       return;
     }
-    const r = staffLogFault(
-      substationId,
-      user,
-      {
-        feederId,
-        category,
-        outageStartMs: startMs,
-        // Real lost supply is worked out when the fault is resolved.
-        lostMinutes: known ? Math.max(1, Math.round((etaMs - startMs) / 60_000)) : 1,
-        ...(known ? { reason: reason.trim(), etaMs } : {}),
-      },
-      nowMs,
-    );
+    if (known && reason.trim() === "") {
+      setError("Write the cause of a known fault");
+      return;
+    }
+    const base = { feederId, category, startMs, ...(known ? { reason: reason.trim(), etaMs } : {}) };
+    if (mode === "draft") {
+      add({ kind: "FAULT_LOG", ...base });
+      setError(null);
+      setDone("Added to the draft. Farmers see it after you publish.");
+      setReason("");
+      return;
+    }
+    const r = lmReportFault(substationId, user, base, nowMs);
     if (r.ok) {
       setError(null);
-      setDone("Fault logged. Farmers of this feeder see it now.");
+      setDone("Report sent to the operator. Farmers see it after the operator publishes.");
       setReason("");
     } else {
       setDone(null);
@@ -70,7 +74,7 @@ export function LogFaultForm({ nowMs, allowedFeeders }: { nowMs: number; allowed
       {category === "KNOWN" && <TextField label="Cause" value={reason} onChange={setReason} placeholder="For example: fallen pole" />}
       <Message error={error} done={done} />
       <Button type="submit" className="w-full md:w-fit">
-        Log fault
+        {mode === "draft" ? "Add fault to draft" : "Send report"}
       </Button>
     </form>
   );

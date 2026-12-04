@@ -5,6 +5,8 @@
  */
 import { useSyncExternalStore } from "react";
 import { DEFAULT_BALANCE_WINDOW_HOURS, clampBalanceWindowHours, type LedgerEntry } from "@/lib/balance";
+import { DEFAULT_CAPACITY, clampCapacity } from "@/lib/capacity";
+import type { FaultCategory, FeederId } from "@/lib/types";
 import type { Permit } from "@/lib/permits";
 import type { AuditEntry } from "@/lib/registry";
 import { seedStaff, type StaffUser } from "@/lib/staff-auth";
@@ -12,13 +14,41 @@ import { getSubstation } from "@/lib/seed";
 import type { SupplyEdit } from "@/lib/supply-plan";
 import { createPersistedStore, type PersistedStore } from "./persistedStore";
 
+/** A fault a lineman reported. The operator decides whether to add it to the draft. */
+export interface FaultReport {
+  id: string;
+  feederId: FeederId;
+  category: FaultCategory;
+  reason?: string;
+  etaMs?: number;
+  startMs: number;
+  byId: string;
+  byName: string;
+  atMs: number;
+  /** Set once the operator added it to the draft or dismissed it. */
+  handledAtMs?: number;
+}
+
+/** One publish of the draft: what changed and what it did to the balances. */
+export interface PublishRecord {
+  id: string;
+  atMs: number;
+  byId: string;
+  byName: string;
+  note: string;
+  lines: string[];
+  balance: Array<{ feederId: FeederId; minutes: number }>;
+}
+
 export interface OpsState {
   users: StaffUser[];
   permits: Permit[];
   edits: SupplyEdit[];
   ledger: LedgerEntry[];
   audit: AuditEntry[];
-  settings: { balanceWindowHours: number };
+  settings: { balanceWindowHours: number; capacity: number };
+  publishes: PublishRecord[];
+  faultReports: FaultReport[];
   /** Counter for ids. */
   seq: number;
 }
@@ -35,7 +65,9 @@ export function seedOps(substationId: string): OpsState {
     edits: [],
     ledger: [],
     audit: [],
-    settings: { balanceWindowHours: DEFAULT_BALANCE_WINDOW_HOURS },
+    settings: { balanceWindowHours: DEFAULT_BALANCE_WINDOW_HOURS, capacity: DEFAULT_CAPACITY },
+    publishes: [],
+    faultReports: [],
     seq: 1,
   };
 }
@@ -52,7 +84,7 @@ export function parseOps(raw: string | null, substationId: string): OpsState {
     const v: unknown = JSON.parse(raw);
     if (typeof v !== "object" || v === null) return seed;
     const o = v as Record<string, unknown>;
-    const settings = (o.settings ?? {}) as { balanceWindowHours?: unknown };
+    const settings = (o.settings ?? {}) as { balanceWindowHours?: unknown; capacity?: unknown };
     const users = arr<StaffUser>(o.users, seed.users);
     return {
       users: users.length > 0 ? users : seed.users,
@@ -64,7 +96,10 @@ export function parseOps(raw: string | null, substationId: string): OpsState {
         balanceWindowHours: clampBalanceWindowHours(
           typeof settings.balanceWindowHours === "number" ? settings.balanceWindowHours : DEFAULT_BALANCE_WINDOW_HOURS,
         ),
+        capacity: clampCapacity(typeof settings.capacity === "number" ? settings.capacity : DEFAULT_CAPACITY),
       },
+      publishes: arr<PublishRecord>(o.publishes, []),
+      faultReports: arr<FaultReport>(o.faultReports, []),
       seq: typeof o.seq === "number" && Number.isFinite(o.seq) ? o.seq : 1,
     };
   } catch {

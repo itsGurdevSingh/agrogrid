@@ -49,6 +49,12 @@
   --chart-cut: #6b6b6b;
   --chart-permit: #1d4ed8;
   --chart-fault: #dc2626;
+  /* One fill per feeder on the operator grid. The feeder's short name is written on every block. */
+  --feeder-1: #0f766e;
+  --feeder-2: #6d28d9;
+  --feeder-3: #b45309;
+  --feeder-4: #be185d;
+  --on-feeder: #ffffff;
   --map-attribution-bg: rgba(255, 255, 255, 0.9);
 
   /* Z-index scale. Leaflet panes stay inside an isolated map container. */
@@ -78,6 +84,11 @@
   --chart-cut: #a3a3a3;
   --chart-permit: #60a5fa;
   --chart-fault: #f87171;
+  --feeder-1: #2dd4bf;
+  --feeder-2: #a78bfa;
+  --feeder-3: #fbbf24;
+  --feeder-4: #f472b6;
+  --on-feeder: #101010;
   --map-attribution-bg: rgba(16, 16, 16, 0.9);
 
   color-scheme: dark;
@@ -457,3 +468,11 @@ a {
 .chart-cut { background: var(--chart-cut); background-image: repeating-linear-gradient(45deg, var(--page) 0 2px, transparent 2px 6px); }
 .chart-permit { background: var(--chart-permit); background-image: repeating-linear-gradient(90deg, var(--page) 0 2px, transparent 2px 6px); }
 .chart-fault { background: var(--chart-fault); background-image: repeating-linear-gradient(45deg, var(--page) 0 1.5px, transparent 1.5px 5px), repeating-linear-gradient(-45deg, var(--page) 0 1.5px, transparent 1.5px 5px); }
+
+.feeder-fill-0 { background: var(--feeder-1); }
+.feeder-fill-1 { background: var(--feeder-2); }
+.feeder-fill-2 { background: var(--feeder-3); }
+.feeder-fill-3 { background: var(--feeder-4); }
+
+/* One thin line per hour on the operator grid. */
+.hour-grid { background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / 24) 100%; }
