@@ -40,22 +40,35 @@ interface Fmt {
   day: (ms: number) => string;
 }
 
-function spanText(s: TimeSpan, fmt: Fmt, todayStartMs: number): string {
-  const sameDay = s.startMs >= todayStartMs && s.startMs < todayStartMs + 86_400_000;
-  const from = sameDay ? fmt.time(s.startMs) : `${fmt.day(s.startMs)} ${fmt.time(s.startMs)}`;
-  return `${from} to ${fmt.time(s.endMs)}`;
+/** "06:00?14:00", with the day in front when it is not today. */
+function rangeText(s: TimeSpan, fmt: Fmt, todayStartMs: number): string {
+  const today = s.startMs >= todayStartMs && s.startMs < todayStartMs + 86_400_000;
+  return `${today ? "" : `${fmt.day(s.startMs)} `}${fmt.time(s.startMs)}\u2013${fmt.time(s.endMs)}`;
 }
 
+/** One short line per change. Kind tags say what it is, so the text stays short. */
 function lineFor(op: DraftOp, fmt: Fmt, todayStartMs: number, permits: readonly Permit[]): { feederIds: FeederId[]; line: Omit<ChangeLine, "opId" | "opIds"> } {
-  const span = (s: TimeSpan) => spanText(s, fmt, todayStartMs);
+  const range = (r: TimeSpan) => rangeText(r, fmt, todayStartMs);
+  const sep = " \u00b7 ";
   switch (op.kind) {
     case "RESHAPE": {
       if (op.old !== undefined && op.next !== undefined) {
         const moved = op.next.endMs - op.next.startMs === op.old.endMs - op.old.startMs;
-        return { feederIds: [op.feederId], line: { kind: "Supply", text: `${moved ? "Moved" : "Changed"}: ${span(op.old)} now ${span(op.next)}` } };
+        const verb = moved ? "Moved" : "Resized";
+        // Same day for both: write the day once, at the end.
+        const dayOf = (ms: number) => Math.floor((ms - todayStartMs) / 86_400_000);
+        if (dayOf(op.old.startMs) === dayOf(op.next.startMs)) {
+          const today = dayOf(op.old.startMs) === 0;
+          const plain = (r: TimeSpan) => `${fmt.time(r.startMs)}\u2013${fmt.time(r.endMs)}`;
+          return {
+            feederIds: [op.feederId],
+            line: { kind: "Supply", text: `${verb} ${plain(op.old)} \u2192 ${plain(op.next)}${today ? "" : `, ${fmt.day(op.old.startMs)}`}` },
+          };
+        }
+        return { feederIds: [op.feederId], line: { kind: "Supply", text: `${verb} ${range(op.old)} \u2192 ${range(op.next)}` } };
       }
-      if (op.next !== undefined) return { feederIds: [op.feederId], line: { kind: "Supply", text: `Extra power ${span(op.next)}` } };
-      return { feederIds: [op.feederId], line: { kind: "Supply", text: `No power ${op.old === undefined ? "" : span(op.old)}` } };
+      if (op.next !== undefined) return { feederIds: [op.feederId], line: { kind: "Supply", text: `Extra ${range(op.next)}` } };
+      return { feederIds: [op.feederId], line: { kind: "Supply", text: `Off ${op.old === undefined ? "" : range(op.old)}` } };
     }
     case "FAULT_LOG":
       return {
@@ -64,26 +77,26 @@ function lineFor(op: DraftOp, fmt: Fmt, todayStartMs: number, permits: readonly 
           kind: "Fault",
           text:
             op.category === "KNOWN" && op.etaMs !== undefined
-              ? `New fault${op.reason ? ` (${op.reason})` : ""}, back by ${fmt.time(op.etaMs)}`
-              : `New fault, cause not found yet`,
+              ? `New${op.reason ? `${sep}${op.reason}` : ""}${sep}back by ${fmt.time(op.etaMs)}`
+              : `New${sep}cause not found yet`,
         },
       };
     case "FAULT_ETA":
-      return { feederIds: [op.feederId], line: { kind: "Fault", text: `Fault now back by ${fmt.time(op.etaMs)}` } };
+      return { feederIds: [op.feederId], line: { kind: "Fault", text: `Now back by ${fmt.time(op.etaMs)}` } };
     case "FAULT_KNOWN":
-      return { feederIds: [op.feederId], line: { kind: "Fault", text: `Fault cause found: ${op.reason}` } };
+      return { feederIds: [op.feederId], line: { kind: "Fault", text: `Cause found${sep}${op.reason}` } };
     case "FAULT_RESOLVE":
-      return { feederIds: [op.feederId], line: { kind: "Fault", text: "Fault resolved, power is back" } };
+      return { feederIds: [op.feederId], line: { kind: "Fault", text: "Resolved, power is back" } };
     case "CUT_ADD":
-      return { feederIds: [op.feederId], line: { kind: "Cut", text: `Scheduled cut ${span(op)}${op.note ? ` (${op.note})` : ""}` } };
+      return { feederIds: [op.feederId], line: { kind: "Cut", text: `${range(op)}${op.note ? `${sep}${op.note}` : ""}` } };
     case "PERMIT_CREATE":
-      return { feederIds: [], line: { kind: "Permit", text: `New permit work at ${op.lane}, ${span(op)}` } };
+      return { feederIds: [], line: { kind: "Permit", text: `New${sep}${op.lane}${sep}${range(op)}` } };
     case "PERMIT_APPROVE":
     case "PERMIT_REJECT":
     case "PERMIT_CLOSE": {
-      const lane = permits.find((p) => p.id === op.permitId)?.lane ?? "a permit";
-      const verb = op.kind === "PERMIT_APPROVE" ? "Approve" : op.kind === "PERMIT_REJECT" ? "Reject" : op.evidence !== undefined ? "Revoke (you take responsibility)" : "Revoke, power returns";
-      return { feederIds: [], line: { kind: "Permit", text: `${verb}: ${lane}` } };
+      const lane = permits.find((p) => p.id === op.permitId)?.lane ?? "permit";
+      const verb = op.kind === "PERMIT_APPROVE" ? "Approve" : op.kind === "PERMIT_REJECT" ? "Reject" : op.evidence !== undefined ? "Revoke (on your responsibility)" : "Revoke";
+      return { feederIds: [], line: { kind: "Permit", text: `${verb}${sep}${lane}` } };
     }
   }
 }

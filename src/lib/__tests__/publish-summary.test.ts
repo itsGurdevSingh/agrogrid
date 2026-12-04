@@ -22,11 +22,11 @@ describe("publish summary", () => {
       todayStartMs: DAY,
     });
     expect(s.groups.map((g) => g.feederId)).toEqual(["A", "B"]);
-    expect(s.groups[0].lines[0].text).toBe("Moved: 06:00 to 14:00 now 08:00 to 16:00");
+    expect(s.groups[0].lines[0].text).toBe("Moved 06:00\u201314:00 \u2192 08:00\u201316:00");
     expect(s.groups[0].lines[0].opIds).toEqual(["D1", "D1b"]);
     expect(s.groups[0].lines[1].error).toBe("x");
     expect(s.groups[1].trimmedOnly).toBe(true);
-    expect(s.permits[0].text).toBe("Approve: Canal road");
+    expect(s.permits[0].text).toBe("Approve \u00b7 Canal road");
     expect(s.counts).toEqual({ Supply: 1, Fault: 1, Cut: 0, Permit: 1 });
   });
 });

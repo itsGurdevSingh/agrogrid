@@ -21,25 +21,26 @@ function useSyncStatus(): SyncStatus {
 
 const KIND_TAG: Record<ChangeKind, string> = { Supply: "Power", Fault: "Fault", Cut: "Cut", Permit: "Permit" };
 
-/** One change: a small kind tag, a short sentence, and a remove icon. */
+/** One change on one line: a small kind tag, the change, and a light remove icon. */
 function ChangeRow({ line, onRemove }: { line: ChangeLine; onRemove: () => void }) {
   return (
-    <li className="flex min-w-0 items-center gap-2.5 py-1">
-      <span className="t-label w-14 shrink-0 rounded-md bg-soft px-[7px] py-[5px] text-center text-ink">{KIND_TAG[line.kind]}</span>
+    <li className="flex min-w-0 items-center gap-2">
+      <span className="w-11 shrink-0 text-xs leading-4 font-semibold text-muted uppercase">{KIND_TAG[line.kind]}</span>
       <span className="t-small min-w-0 flex-1 break-words tabular-nums text-ink">
         {line.text}
         {line.error !== undefined && <span className="block text-muted">Cannot be applied: {line.error}</span>}
       </span>
-      <IconButton label={`Remove from draft: ${line.text}`} onClick={onRemove}>
-        <TrashIcon size={18} />
-      </IconButton>
+      <button
+        type="button"
+        aria-label={`Remove from draft: ${line.text}`}
+        title="Remove from draft"
+        onClick={onRemove}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-soft hover:text-ink"
+      >
+        <TrashIcon size={17} />
+      </button>
     </li>
   );
-}
-
-function balanceWords(m: number): string {
-  if (m === 0) return "Balance unchanged";
-  return m > 0 ? `+${m} min owed` : `${m} min (got extra)`;
 }
 
 /** The review dialog: changes grouped by feeder in plain words, balance effect per feeder, and Publish. */
@@ -68,28 +69,28 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
     for (const id of line.opIds) removeDraftOp(substationId, id);
     notify("done", "Removed from draft", { detail: line.text });
   };
-  const countText = (Object.entries(summary.counts) as Array<[ChangeKind, number]>)
-    .filter(([, c]) => c > 0)
-    .map(([k, c]) => `${c} ${k === "Supply" ? "power" : k.toLowerCase()} change${c === 1 ? "" : "s"}`)
-    .join(", ");
+  /** Balance effect in words: "owed 1 h" or "got 30 min extra". */
+  const balanceWords = (m: number): string => (m > 0 ? `owed ${fmt.duration(m)}` : `got ${fmt.duration(-m)} extra`);
 
   // Say exactly why Publish cannot be pressed.
   const reason =
     draft.ops.length === 0
       ? "There is nothing to publish."
       : view.errors.length > 0
-        ? `${view.errors.length} change${view.errors.length === 1 ? " cannot" : "s cannot"} be applied any more. Remove ${view.errors.length === 1 ? "it" : "them"} to publish.`
+        ? "Some changes no longer apply (marked above). Remove them to publish."
         : view.problems.length > 0
-          ? `More than ${capText} would be on at once from ${fmt.time(view.problems[0].startMs)}. Shorten or move a window, or raise the capacity.`
+          ? `Too many feeders on at once from ${fmt.time(view.problems[0].startMs)}. Move or shorten a window, or raise the capacity.`
           : null;
 
   const footer = (
     <>
       {reason !== null && <Message error={reason} />}
       <Message error={error} />
+      <p className="t-small text-muted">Farmers see this right away. Saved under your name, {user.name}.</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           className="min-w-0 flex-1"
+          data-autofocus
           loading={busy}
           loadingText="Publishing..."
           disabled={reason !== null}
@@ -118,24 +119,20 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
 
   return (
     <Sheet open={open} onClose={onClose} title="Ready to publish?" wide footer={footer}>
-      <p className="t-small text-muted">
-        {countText}. Farmers see this as soon as you publish. Recorded under your name, {user.name}.
-      </p>
-
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
         {summary.groups.map((g) => {
           const idx = feederIds.indexOf(g.feederId);
           return (
-            <li key={g.feederId} className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-line p-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-sm feeder-fill-${idx % 4}`} />
-                <span className="t-row min-w-0 flex-1 break-words text-ink">{feederLabel(snapshot, g.feederId)}</span>
-                <span className={`t-label shrink-0 rounded-md px-[7px] py-[5px] tabular-nums ${g.balance === 0 ? "bg-soft text-muted" : "bg-ink text-on-ink"}`}>{balanceWords(g.balance)}</span>
+            <li key={g.feederId} className="flex min-w-0 flex-col gap-0.5 py-2 pr-1 pl-3">
+              <div className="flex min-h-7 min-w-0 items-center gap-2">
+                <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-sm feeder-fill-${idx % 4}`} />
+                <span className="t-control min-w-0 flex-1 break-words text-ink">{feederLabel(snapshot, g.feederId)}</span>
+                {g.balance !== 0 && <span className="mr-2 shrink-0 rounded-md bg-soft px-2 py-0.5 text-xs leading-5 font-semibold tabular-nums text-ink">{balanceWords(g.balance)}</span>}
               </div>
               {g.trimmedOnly ? (
-                <p className="t-small text-muted">Gives up some power to keep within {capText} at a time.</p>
+                <p className="t-small pb-1 pl-[18px] text-muted">Gives up time so only {capText} runs at once</p>
               ) : (
-                <ul className="flex flex-col">
+                <ul className="flex flex-col pl-[18px]">
                   {g.lines.map((line) => (
                     <ChangeRow key={line.opId} line={line} onRemove={() => remove(line)} />
                   ))}
@@ -145,9 +142,9 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
           );
         })}
         {summary.permits.length > 0 && (
-          <li className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-line p-3">
-            <span className="t-row text-ink">Permits</span>
-            <ul className="flex flex-col">
+          <li className="flex min-w-0 flex-col gap-0.5 py-2 pr-1 pl-3">
+            <span className="t-control min-h-7 leading-7 text-ink">Permits</span>
+            <ul className="flex flex-col pl-[18px]">
               {summary.permits.map((line) => (
                 <ChangeRow key={line.opId} line={line} onRemove={() => remove(line)} />
               ))}
@@ -157,7 +154,7 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
       </ul>
 
       {view.existingProblems.length > 0 && (
-        <p className="t-small text-muted">The published schedule already has more than {capText} on at once from {fmt.time(view.existingProblems[0].startMs)}. That does not block this publish.</p>
+        <p className="t-small text-muted">Note: the live schedule already runs more than {capText} at once from {fmt.time(view.existingProblems[0].startMs)}. It does not block this.</p>
       )}
 
       {noteOpen ? (

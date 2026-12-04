@@ -46,7 +46,9 @@ export function useModalA11y({
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const returnTarget = returnFocusRef?.current ?? previouslyFocused;
-    const firstFocusable = containerRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+    // A dialog can mark where focus should start (for example its main action) with data-autofocus.
+    const preferred = containerRef.current?.querySelector<HTMLElement>("[data-autofocus]:not(:disabled)");
+    const firstFocusable = preferred ?? containerRef.current?.querySelector<HTMLElement>(FOCUSABLE);
     firstFocusable?.focus();
 
     const body = document.body;

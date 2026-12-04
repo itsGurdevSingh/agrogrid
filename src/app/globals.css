@@ -565,3 +565,24 @@ button[aria-disabled="true"] {
 
 /* One thin line per hour on the operator grid. */
 .hour-grid { background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / 24) 100%; }
+
+/* Thin scrollbar in the design-system colours, kept inside rounded panels. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-gutter: stable;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 8px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 9999px;
+  border: 2px solid var(--panel);
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
