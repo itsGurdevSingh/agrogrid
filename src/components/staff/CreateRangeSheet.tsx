@@ -4,14 +4,15 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import type { TimeSpan } from "@/lib/intervals";
-import { DateTimeField, Message, SelectField, TextField } from "./forms";
+import { DateTimeField, Message, SegmentedField, TextField } from "./forms";
 import type { Tool } from "./ScheduleGrid";
 import { feederLabel } from "./useStaff";
 import { useDraftView } from "./useDraftView";
 
 /** Small form that opens after you drag a range with the Fault, Permit or Cut tool. Adds to the draft. */
 export function CreateRangeSheet({ tool, feederId, span, onClose }: { tool: Tool; feederId: string; span: TimeSpan; onClose: () => void }) {
-  const { snapshot, add, view } = useDraftView();
+  const { snapshot, add, fmt } = useDraftView();
+  const [editTime, setEditTime] = useState(false);
   const ids = Object.keys(snapshot.state.feeders);
   const [feeder, setFeeder] = useState(feederId);
   const [startMs, setStartMs] = useState(span.startMs);
@@ -56,23 +57,43 @@ export function CreateRangeSheet({ tool, feederId, span, onClose }: { tool: Tool
   return (
     <Sheet open onClose={onClose} title={title}>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <SelectField label="Feeder" value={feeder} onChange={setFeeder} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
+        <SegmentedField label="Feeder" value={feeder} onChange={setFeeder} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
         {tool === "fault" && (
-          <SelectField
-            label="Kind"
+          <SegmentedField
+            label="What is known"
             value={category}
-            onChange={(v) => setCategory(v === "UNKNOWN" ? "UNKNOWN" : "KNOWN")}
+            onChange={setCategory}
             options={[
-              { value: "KNOWN", label: "Known (cause and estimate)" },
-              { value: "UNKNOWN", label: "Unknown (cause not found yet)" },
+              { value: "KNOWN", label: "Cause and repair time" },
+              { value: "UNKNOWN", label: "Cause not found yet" },
             ]}
           />
         )}
-        {tool === "permit" && <TextField label="Lane or place" value={lane} onChange={setLane} />}
-        <TextField label={tool === "fault" ? "Cause (known faults)" : tool === "permit" ? "Reason" : "Note (optional)"} value={text} onChange={setText} />
-        <DateTimeField label={tool === "fault" ? "Started at" : "From"} valueMs={startMs} onChange={setStartMs} />
-        {(tool !== "fault" || category === "KNOWN") && <DateTimeField label={tool === "fault" ? "Power back by" : "To"} valueMs={endMs} onChange={setEndMs} />}
-        <p className="t-small text-muted">{view?.problems.length ? "The draft already has an overlap to fix." : "This is added to the draft. Farmers see it after you publish."}</p>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[10px] bg-soft px-3 py-2">
+          <span className="t-small min-w-0 flex-1 break-words tabular-nums text-ink">
+            {fmt.day(startMs)}, {fmt.time(startMs)}
+            {tool !== "fault" || category === "KNOWN" ? ` to ${fmt.time(endMs)} (${fmt.duration(Math.max(0, Math.round((endMs - startMs) / 60_000)))})` : " onwards"}
+          </span>
+          <button type="button" onClick={() => setEditTime((v) => !v)} className="t-control min-h-11 rounded-lg px-3 text-ink hover:bg-line">
+            {editTime ? "Done" : "Change time"}
+          </button>
+        </div>
+        {editTime && (
+          <div className="rise-in grid gap-4 md:grid-cols-2">
+            <DateTimeField label={tool === "fault" ? "Started at" : "From"} valueMs={startMs} onChange={setStartMs} />
+            {(tool !== "fault" || category === "KNOWN") && <DateTimeField label={tool === "fault" ? "Power back by" : "To"} valueMs={endMs} onChange={setEndMs} />}
+          </div>
+        )}
+        {tool === "permit" && <TextField label="Lane or place" value={lane} onChange={setLane} placeholder="For example: canal road" />}
+        {(tool !== "fault" || category === "KNOWN") && (
+          <TextField
+            label={tool === "fault" ? "Cause" : tool === "permit" ? "Reason" : "Note (optional)"}
+            value={text}
+            onChange={setText}
+            placeholder={tool === "fault" ? "For example: fallen pole" : tool === "permit" ? "For example: moving a pole" : "For example: load shedding"}
+          />
+        )}
+        <p className="t-small text-muted">Added to your draft. Farmers see it after you publish.</p>
         <Message error={error} />
         <Button type="submit" className="w-full">
           Add to draft

@@ -100,7 +100,7 @@ function RequestForm({ nowMs }: { nowMs: number }) {
         describe={(ms) => `Ends ${fmt.day(ms)}, ${fmt.time(ms)}`}
       />
       <Message error={error} />
-      <Button type="submit" className="w-full md:w-fit" loading={busy} loadingText="Sending...">
+      <Button type="submit" className="w-full" loading={busy} loadingText="Sending...">
         Send request
       </Button>
     </form>
@@ -149,7 +149,7 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
           </form>
         ) : (
           <Button className="w-fit" onClick={() => setAsking(true)}>
-            Work finished
+            Work is finished
           </Button>
         )
       )}
@@ -190,23 +190,30 @@ export function LinemanPermits() {
   return (
     <>
       <PageHeading eyebrow="LINEMAN" title="Permits" subtitle="Ask the operator for a permit before work near the lines. Confirm with your PIN when the work is finished." />
-      <Section title="Request a permit">
-        <RequestForm nowMs={nowMs} />
-      </Section>
-      <Section title="Your permits">
-        {mine.length === 0 ? (
-          <p className="t-small text-muted">You have not requested any permit yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {mine.map((p) => (
-              <li key={p.id} className="flex min-w-0 flex-col gap-3 py-4">
-                <PermitSummary permit={p} snapshot={snapshot} fmt={fmt} nowMs={nowMs} />
-                <PermitActions permit={p} nowMs={nowMs} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+        <section aria-labelledby="mine" className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
+          <h2 id="mine" className="t-section text-ink">
+            Your permits {mine.length > 0 ? `(${mine.length})` : ""}
+          </h2>
+          {mine.length === 0 ? (
+            <p className="t-small rounded-xl border border-line bg-panel p-4 text-muted md:p-5">You have not asked for a permit yet. Use the form to ask the operator.</p>
+          ) : (
+            <ul className="grid min-w-0 gap-4 xl:grid-cols-2">
+              {mine.map((p) => (
+                <li key={p.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4 md:p-5">
+                  <PermitSummary permit={p} snapshot={snapshot} fmt={fmt} nowMs={nowMs} />
+                  <PermitActions permit={p} nowMs={nowMs} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <aside className="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1">
+          <Section title="Ask for a permit" hint="The operator approves it. Farmers see Permit work on these feeders.">
+            <RequestForm nowMs={nowMs} />
+          </Section>
+        </aside>
+      </div>
     </>
   );
 }

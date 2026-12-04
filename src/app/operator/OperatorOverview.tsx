@@ -13,7 +13,7 @@ import { getSubstation } from "@/lib/seed";
 
 function Kpi({ label, value, href }: { label: string; value: number; href: string }) {
   return (
-    <Link href={href} className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl border border-line bg-panel p-4 md:p-5">
+    <Link href={href} className="flex min-h-11 min-w-0 flex-col gap-1 rounded-xl border border-line bg-panel p-4 hover:border-ink md:p-5">
       <span className="t-small text-muted">{label}</span>
       <span className="text-[28px] leading-8 font-semibold tabular-nums text-ink">{value}</span>
     </Link>
@@ -72,7 +72,7 @@ export function OperatorOverview() {
                   <Pill tone="muted">{balanceText(balance)}</Pill>
                   <Link
                     href="/operator/schedule"
-                    className="t-control flex min-h-11 items-center rounded-lg bg-soft px-3 text-ink"
+                    className="t-control flex min-h-11 items-center rounded-lg bg-soft px-3 text-ink hover:bg-line"
                     aria-label={`Open schedule for ${v.feeder.name.en}`}
                   >
                     Schedule

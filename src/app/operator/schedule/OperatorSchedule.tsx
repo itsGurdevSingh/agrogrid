@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RotateShift } from "@/components/operator/RotateShift";
+import { RotationPanel } from "@/components/staff/DemoPanels";
 import { dayStartOf } from "@/components/staff/chart-data";
 import { CreateRangeSheet } from "@/components/staff/CreateRangeSheet";
 import { DraftList } from "@/components/staff/DraftList";
-import { Message, SelectField } from "@/components/staff/forms";
+import { Message, SegmentedField } from "@/components/staff/forms";
 import { ScheduleGrid, shortName, type Selection, type Tool } from "@/components/staff/ScheduleGrid";
 import { feederLabel } from "@/components/staff/useStaff";
 import { useDraftView } from "@/components/staff/useDraftView";
@@ -165,10 +165,10 @@ function Inspector({ selection, onSelect, onRange }: { selection: Selection | nu
 
       {tab === "settings" && (
         <div className="flex flex-col gap-4">
-          <SelectField
+          <SegmentedField
             label="Capacity: feeders powered at once"
             value={String(ops.settings.capacity)}
-            onChange={(v) => {
+            onChange={(v: string) => {
               if (user === null || nowMs === null) return;
               const r = opSetCapacity(substationId, user, Number(v), nowMs);
               setCapMsg(r.ok ? null : r.error);
@@ -178,23 +178,23 @@ function Inspector({ selection, onSelect, onRange }: { selection: Selection | nu
             hint="Applies at once, to the draft and to publishing. Change it when the season changes."
           />
           <Message error={capMsg} />
-          <SelectField
+          <SegmentedField
             label="Clock"
             value={prefs.clock}
-            onChange={(v) => setStaffPrefs({ clock: v === "12h" ? "12h" : "24h" })}
+            onChange={(v: string) => setStaffPrefs({ clock: v === "12h" ? "12h" : "24h" })}
             options={[
               { value: "24h", label: "24 hour" },
               { value: "12h", label: "12 hour" },
             ]}
           />
-          <SelectField
+          <SegmentedField
             label="Zoom"
             value={String(prefs.zoom)}
-            onChange={(v) => setStaffPrefs({ zoom: v === "4" ? 4 : v === "2" ? 2 : 1 })}
+            onChange={(v: string) => setStaffPrefs({ zoom: v === "4" ? 4 : v === "2" ? 2 : 1 })}
             options={[
-              { value: "1", label: "Whole day on screen" },
-              { value: "2", label: "2 times wider" },
-              { value: "4", label: "4 times wider" },
+              { value: "1", label: "Whole day" },
+              { value: "2", label: "2x" },
+              { value: "4", label: "4x" },
             ]}
           />
         </div>
@@ -308,7 +308,7 @@ export function OperatorSchedule() {
         <summary className="t-section min-h-11 cursor-pointer text-ink">Rotation of the default blocks</summary>
         <div className="mt-3 flex flex-col gap-2">
           <p className="t-small text-muted">The default blocks (A 06:00-14:00, B 14:00-22:00, C 22:00-06:00) rotate between feeders.</p>
-          <RotateShift />
+          <RotationPanel />
         </div>
       </details>
     </>

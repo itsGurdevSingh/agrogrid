@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { OperatorReports } from "@/components/operator/OperatorReports";
 import { LogFaultForm } from "@/components/staff/LogFaultForm";
+import { Pending } from "@/components/staff/Pending";
 import { Message, QuickTimeField, Section, TextField } from "@/components/staff/forms";
 import { feederLabel } from "@/components/staff/useStaff";
 import { useDraftView } from "@/components/staff/useDraftView";
@@ -12,7 +13,6 @@ import { Pill } from "@/components/ui/Pill";
 import { faultSpan } from "@/lib/day-chart";
 import type { DraftOp } from "@/lib/draft";
 import type { Fault } from "@/lib/types";
-import { removeDraftOp } from "@/store/draftStore";
 import { notify } from "@/store/feedbackStore";
 import { opHandleReport } from "@/store/staffActions";
 
@@ -25,27 +25,6 @@ const ETA_PRESETS = [
 ] as const;
 
 type FaultOp = Extract<DraftOp, { kind: "FAULT_LOG" | "FAULT_ETA" | "FAULT_KNOWN" | "FAULT_RESOLVE" }>;
-
-/** A pending draft change shown on a card, with Undo. */
-function Pending({ text, opId }: { text: string; opId: string }) {
-  const { substationId } = useDraftView();
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[10px] bg-soft px-3 py-2">
-      <span className="t-label shrink-0 rounded-md bg-panel px-[7px] py-[5px] text-ink">In draft</span>
-      <span className="t-small min-w-0 flex-1 break-words text-ink">{text}</span>
-      <Button
-        variant="ghost"
-        className="!min-h-11 !px-3 !py-2"
-        onClick={() => {
-          removeDraftOp(substationId, opId);
-          notify("done", "Draft change undone", { detail: text });
-        }}
-      >
-        Undo
-      </Button>
-    </div>
-  );
-}
 
 /**
  * One open fault as a card. The published state is shown, and pending draft changes are listed on the

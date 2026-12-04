@@ -7,6 +7,7 @@ import { ChoiceRow } from "@/components/area/ChoiceRow";
 import { Message, SelectField, TextField } from "@/components/staff/forms";
 import { StaffBrand } from "@/components/staff/StaffShell";
 import { useStaff } from "@/components/staff/useStaff";
+import { Button } from "@/components/ui/Button";
 import { SectionHeading } from "@/components/ui/Layout";
 import { SEED_SUBSTATIONS } from "@/lib/seed";
 import { getAreaSelection, setAreaSelection } from "@/store/areaStore";
@@ -91,13 +92,9 @@ export function SignInScreen() {
                 hint="4 digits. Three wrong tries lock sign in for 30 seconds."
               />
               <Message error={error} />
-              <button
-                type="submit"
-                disabled={pin.length !== 4 || nowMs === null || busy}
-                className="t-control flex min-h-12 w-full items-center justify-center rounded-lg bg-ink p-3 text-on-ink disabled:opacity-50"
-              >
-                {busy ? "Signing in..." : "Sign in"}
-              </button>
+              <Button type="submit" className="w-full" disabled={pin.length !== 4 || nowMs === null} loading={busy} loadingText="Signing in...">
+                Sign in
+              </Button>
             </>
           )}
         </form>

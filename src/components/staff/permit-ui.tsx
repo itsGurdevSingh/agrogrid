@@ -22,7 +22,7 @@ export function permitStatusWord(p: Permit, nowMs: number): string {
   }
 }
 
-/** One permit: status, lane, feeders, window and who did what. */
+/** One permit: place, status, feeders, work window, and who did what, as a short list. */
 export function PermitSummary({
   permit,
   snapshot,
@@ -35,25 +35,39 @@ export function PermitSummary({
   nowMs: number;
 }) {
   const feeders = permit.feederIds.map((id) => feederLabel(snapshot, id)).join(", ");
+  const when = (ms: number) => `${fmt.day(ms)}, ${fmt.time(ms)}`;
+  const steps: Array<[string, string]> = [[`Requested by ${permit.requestedBy.name}`, when(permit.requestedAtMs)]];
+  if (permit.approvedBy !== undefined && permit.approvedAtMs !== undefined) steps.push([`Approved by ${permit.approvedBy.name}`, when(permit.approvedAtMs)]);
+  if (permit.rejectedBy !== undefined) steps.push([`Rejected by ${permit.rejectedBy.name}: ${permit.rejectedReason ?? ""}`, permit.closedAtMs !== undefined ? when(permit.closedAtMs) : ""]);
+  if (permit.workDoneAtMs !== undefined) steps.push(["Lineman confirmed the work is finished", when(permit.workDoneAtMs)]);
+  if (permit.closedBy !== undefined && permit.closedAtMs !== undefined) {
+    steps.push([permit.closeMode === "OVERRIDE" ? `Revoked by ${permit.closedBy.name}, who took responsibility` : `Revoked by ${permit.closedBy.name}`, when(permit.closedAtMs)]);
+  }
+  if (permit.cancelledBy !== undefined) steps.push([`Withdrawn by ${permit.cancelledBy.name}`, permit.closedAtMs !== undefined ? when(permit.closedAtMs) : ""]);
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="t-row min-w-0 break-words text-ink">{permit.lane}</span>
+        <h3 className="t-row min-w-0 break-words text-ink">{permit.lane}</h3>
         <Pill>{permitStatusWord(permit, nowMs)}</Pill>
       </div>
-      <p className="t-small break-words text-muted">
-        {feeders}. {permit.reason}
-      </p>
-      <p className="t-small break-words tabular-nums text-muted">
-        Work window {fmt.dateTime(permit.startMs)} to {fmt.dateTime(permit.endMs)}
-      </p>
-      <p className="t-small break-words tabular-nums text-muted">
-        Requested by {permit.requestedBy.name} at {fmt.dateTime(permit.requestedAtMs)}.
-        {permit.approvedBy !== undefined && permit.approvedAtMs !== undefined ? ` Approved by ${permit.approvedBy.name} at ${fmt.dateTime(permit.approvedAtMs)}.` : ""}
-        {permit.rejectedBy !== undefined ? ` Rejected by ${permit.rejectedBy.name}: ${permit.rejectedReason ?? ""}.` : ""}
-        {permit.workDoneAtMs !== undefined ? ` Lineman confirmed finished work at ${fmt.dateTime(permit.workDoneAtMs)}.` : ""}
-        {permit.closedBy !== undefined && permit.closedAtMs !== undefined ? ` Revoked by ${permit.closedBy.name} at ${fmt.dateTime(permit.closedAtMs)}.` : ""}
-      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="t-small text-muted">Feeders</dt>
+        <dd className="t-small break-words text-ink">{feeders}</dd>
+        <dt className="t-small text-muted">Work</dt>
+        <dd className="t-small break-words text-ink">{permit.reason}</dd>
+        <dt className="t-small text-muted">When</dt>
+        <dd className="t-small break-words tabular-nums text-ink">
+          {when(permit.startMs)} to {fmt.time(permit.endMs)}
+        </dd>
+      </dl>
+      <ol className="flex flex-col gap-1 border-l border-line pl-3">
+        {steps.map(([what, at]) => (
+          <li key={what} className="t-small break-words text-muted">
+            <span className="text-ink">{what}</span>
+            {at !== "" && <span className="tabular-nums">, {at}</span>}
+          </li>
+        ))}
+      </ol>
       {permit.evidence?.kind === "LETTER" && <p className="t-small break-words text-muted">Letter: {permit.evidence.letter}</p>}
       {permit.evidence?.kind === "IMAGE" && (
         // eslint-disable-next-line @next/next/no-img-element

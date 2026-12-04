@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { balanceText } from "@/components/staff/chart-data";
-import { DateTimeField, Message, Section, SegmentedField, TextField } from "@/components/staff/forms";
-import { notify } from "@/store/feedbackStore";
+import { Message, QuickTimeField, Section, SegmentedField, TextField } from "@/components/staff/forms";
+import { useDraftView } from "@/components/staff/useDraftView";
 import { feederLabel, useStaff } from "@/components/staff/useStaff";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/Layout";
@@ -11,114 +11,179 @@ import { Pill } from "@/components/ui/Pill";
 import { balanceOf, entryState, nextExpiryMs, suggestTransfers, writtenOffMinutes } from "@/lib/balance";
 import { totalMinutes } from "@/lib/intervals";
 import { effectiveSupplySpans } from "@/lib/supply-plan";
+import { notify } from "@/store/feedbackStore";
 import { opAdjustBalance, opSetBalanceWindow, opWaiveEntry } from "@/store/staffActions";
-import { useDraftView } from "@/components/staff/useDraftView";
 
-const HOUR = 3_600_000;
 const MINUTE = 60_000;
+const MINUTE_CHOICES = ["30", "60", "90", "120", "other"] as const;
+type MinuteChoice = (typeof MINUTE_CHOICES)[number];
+const minuteOptions = MINUTE_CHOICES.map((m) => ({ value: m, label: m === "other" ? "Other" : `${m} min` }));
 
-function TransferForm({
-  nowMs,
-  initial,
-}: {
-  nowMs: number;
-  initial: { from: string; to: string; minutes: number };
-}) {
-  const { snapshot, add, view } = useDraftView();
+/** Minutes picked from presets, or typed when "Other" is chosen. */
+function useMinutes(initial: number) {
+  const preset = MINUTE_CHOICES.find((m) => m === String(initial));
+  const [choice, setChoice] = useState<MinuteChoice>(preset ?? "other");
+  const [typed, setTyped] = useState(preset === undefined ? String(initial) : "");
+  const minutes = choice === "other" ? Math.round(Number(typed)) : Number(choice);
+  const field = (
+    <>
+      <SegmentedField label="How many minutes" value={choice} onChange={setChoice} options={minuteOptions} />
+      {choice === "other" && <TextField label="Minutes" value={typed} onChange={(v) => setTyped(v.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" />}
+    </>
+  );
+  return { minutes, field };
+}
+
+function TransferForm({ nowMs, initial }: { nowMs: number; initial: { from: string; to: string; minutes: number } }) {
+  const { snapshot, add, view, fmt } = useDraftView();
   const ids = Object.keys(snapshot.state.feeders);
   const options = ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }));
+  const [baseMs] = useState(() => Math.ceil(nowMs / (30 * MINUTE)) * 30 * MINUTE);
   const [from, setFrom] = useState(initial.from || (ids[0] ?? ""));
   const [to, setTo] = useState(initial.to || (ids[1] ?? ""));
-  const [minutes, setMinutes] = useState(String(initial.minutes || 60));
-  const [startMs, setStartMs] = useState(Math.ceil(nowMs / HOUR) * HOUR);
+  const { minutes, field } = useMinutes(initial.minutes || 60);
+  const [startMs, setStartMs] = useState(baseMs);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const endMs = startMs + minutes * MINUTE;
+  const valid = Number.isFinite(minutes) && minutes >= 5;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const m = Math.round(Number(minutes));
-    if (!Number.isFinite(m) || m < 5) {
-      setError("Enter at least 5 minutes");
-      return;
-    }
-    const endMs = startMs + m * MINUTE;
     if (view === null) return;
+    if (from === to) return setError("Choose two different feeders");
+    if (!valid) return setError("Choose at least 5 minutes");
     const has = totalMinutes(effectiveSupplySpans(from, snapshot.state.rotation, view.world.edits, startMs, endMs));
-    if (has < m) {
-      setError(`${feederLabel(snapshot, from)} only has ${has} minutes of power in that window. Pick a window inside its supply.`);
-      return;
-    }
-    if (from === to) {
-      setError("Choose two different feeders");
-      return;
+    if (has < minutes) {
+      return setError(`${feederLabel(snapshot, from)} has power for only ${has} of those minutes. Pick a time inside its supply.`);
     }
     add({ kind: "RESHAPE", feederId: from, old: { startMs, endMs } });
     add({ kind: "RESHAPE", feederId: to, next: { startMs, endMs }, direction: "RIGHT" });
     setError(null);
-    setDone("Open the Balance tab on the Schedule page to see the draft balance, then publish.");
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <SegmentedField label="Takes supply from" value={from} onChange={setFrom} options={options} />
-        <SegmentedField label="Gives it to" value={to} onChange={setTo} options={options} />
-        <DateTimeField label="Starting at" valueMs={startMs} onChange={setStartMs} />
-        <TextField label="Minutes" value={minutes} onChange={setMinutes} type="number" inputMode="numeric" />
-      </div>
-      <Message error={error} done={done} />
-      <Button type="submit" className="w-full md:w-fit">
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <SegmentedField
+        label="Takes supply from"
+        value={from}
+        onChange={(v) => {
+          setFrom(v);
+          if (v === to) setTo(ids.find((id) => id !== v) ?? "");
+        }}
+        options={options}
+      />
+      <SegmentedField label="Gives it to" value={to} onChange={setTo} options={options.filter((o) => o.value !== from)} />
+      {field}
+      <QuickTimeField
+        label="Starting"
+        valueMs={startMs}
+        onChange={setStartMs}
+        baseMs={baseMs}
+        presets={[
+          { label: "Next half hour", minutes: 0 },
+          { label: "+1 h", minutes: 60 },
+          { label: "+2 h", minutes: 120 },
+        ]}
+        describe={(ms) => `${fmt.day(ms)}, ${fmt.time(ms)}`}
+      />
+      {valid && from !== to && (
+        <p className="t-small rounded-[10px] bg-soft px-3 py-2 tabular-nums text-ink">
+          {feederLabel(snapshot, from)} gives {minutes} min ({fmt.time(startMs)} to {fmt.time(endMs)}) to {feederLabel(snapshot, to)}.
+        </p>
+      )}
+      <Message error={error} />
+      <Button type="submit" className="w-full">
         Add compensation to draft
       </Button>
     </form>
   );
 }
 
-function Adjust({ nowMs }: { nowMs: number }) {
+function AdjustForm({ nowMs }: { nowMs: number }) {
   const { user, substationId, snapshot } = useStaff();
   const ids = Object.keys(snapshot.state.feeders);
   const [feederId, setFeederId] = useState(ids[0] ?? "");
-  const [minutes, setMinutes] = useState("");
+  const [sign, setSign] = useState<"owed" | "extra">("owed");
+  const { minutes, field } = useMinutes(30);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (user === null) return;
-    const r = opAdjustBalance(substationId, user, { feederId, minutes: Number(minutes), reason }, nowMs);
+    if (!Number.isFinite(minutes) || minutes <= 0) return setError("Choose how many minutes");
+    if (reason.trim() === "") return setError("Write why, for the registry");
+    const r = opAdjustBalance(substationId, user, { feederId, minutes: sign === "owed" ? minutes : -minutes, reason }, nowMs);
     if (r.ok) {
       setError(null);
-      setDone(null);
-      notify("done", "Balance changed", { detail: "Recorded in the registry under your name." });
-      setMinutes("");
       setReason("");
-    } else {
-      setDone(null);
-      setError(r.error);
-    }
+      notify("done", "Balance changed", { detail: `${feederLabel(snapshot, feederId)}: ${sign === "owed" ? "+" : "-"}${minutes} min. Recorded under your name.` });
+    } else setError(r.error);
   };
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
-        <TextField label="Minutes" value={minutes} onChange={setMinutes} type="number" inputMode="numeric" hint="Positive: the feeder is owed supply. Negative: it received extra." />
-      </div>
-      <TextField label="Reason" value={reason} onChange={setReason} />
-      <Message error={error} done={done} />
-      <Button type="submit" variant="outline" className="w-full md:w-fit">
-        Adjust balance
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <SegmentedField label="Feeder" value={feederId} onChange={setFeederId} options={ids.map((id) => ({ value: id, label: feederLabel(snapshot, id) }))} />
+      <SegmentedField
+        label="Change"
+        value={sign}
+        onChange={setSign}
+        options={[
+          { value: "owed", label: "Feeder is owed supply", detail: "Adds +" },
+          { value: "extra", label: "Feeder got extra supply", detail: "Adds -" },
+        ]}
+      />
+      {field}
+      <TextField label="Why" value={reason} onChange={setReason} placeholder="For example: voltage too low for tubewells" />
+      <Message error={error} />
+      <p className="t-small text-muted">Applies at once, not through the draft.</p>
+      <Button type="submit" className="w-full">
+        Change balance
       </Button>
     </form>
   );
 }
 
-/** Balance ledger: what each feeder is owed or has received, with advice and manual compensation. */
+const WINDOWS = ["24", "48", "72", "168"] as const;
+
+function WindowForm({ nowMs }: { nowMs: number }) {
+  const { user, substationId, ops } = useStaff();
+  const current = String(ops.settings.balanceWindowHours);
+  const [hours, setHours] = useState<string>(WINDOWS.includes(current as (typeof WINDOWS)[number]) ? current : "24");
+  return (
+    <div className="flex flex-col gap-5">
+      <SegmentedField
+        label="Unused balance expires after"
+        value={hours}
+        onChange={setHours}
+        options={WINDOWS.map((h) => ({ value: h, label: h === "168" ? "1 week" : `${h} h` }))}
+        hint={`Now ${ops.settings.balanceWindowHours} hours. Expired minutes are written off but stay in the history.`}
+      />
+      <Button
+        className="w-full"
+        disabled={hours === current}
+        onClick={() => {
+          if (user === null) return;
+          const r = opSetBalanceWindow(substationId, user, Number(hours), nowMs);
+          if (r.ok) notify("done", "Expiry saved", { detail: "It applies to new entries." });
+          else notify("error", "Not saved", { detail: r.error });
+        }}
+      >
+        Save
+      </Button>
+    </div>
+  );
+}
+
+type Tab = "compensate" | "adjust" | "expiry";
+
+/** Balance: each feeder's owed or extra minutes, advice, an action panel, and the full history. */
 export function OperatorBalance() {
   const { user, substationId, snapshot, ops, nowMs, fmt } = useStaff();
   const { view } = useDraftView();
   const [plan, setPlan] = useState<{ from: string; to: string; minutes: number; key: number } | null>(null);
-  const [hours, setHours] = useState(String(ops.settings.balanceWindowHours));
-  const [windowMsg, setWindowMsg] = useState<{ error?: string; done?: string }>({});
+  const [tab, setTab] = useState<Tab>("compensate");
+  const [showAll, setShowAll] = useState(false);
   const ids = Object.keys(snapshot.state.feeders);
 
   if (nowMs === null) {
@@ -131,121 +196,149 @@ export function OperatorBalance() {
   const balances = Object.fromEntries(ids.map((id) => [id, balanceOf(ops.ledger, id, nowMs)]));
   const suggestions = suggestTransfers(balances);
   const history = ops.ledger.slice().reverse();
+  const shown = showAll ? history : history.filter((e) => entryState(e, nowMs) === "OPEN");
+  const tabs: Array<[Tab, string]> = [
+    ["compensate", "Compensate"],
+    ["adjust", "Adjust"],
+    ["expiry", "Expiry"],
+  ];
 
   return (
     <>
-      <PageHeading
-        eyebrow="OPERATOR"
-        title="Balance"
-        subtitle="Minutes of supply each feeder is owed (+) or has received extra (-). Compensation is always your decision. Unused balance expires and is written off."
-      />
+      <PageHeading eyebrow="OPERATOR" title="Balance" subtitle="Minutes each feeder is owed (+) or got extra (-). You decide if and when to compensate." />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 xl:gap-6">
         {ids.map((id) => {
           const expiry = nextExpiryMs(ops.ledger, id, nowMs);
           const off = writtenOffMinutes(ops.ledger, id, nowMs);
+          const draft = view === null ? balances[id] : balanceOf(view.world.ledger, id, nowMs);
           return (
-            <div key={id} className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-panel p-4 md:p-5">
+            <li key={id} className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-panel p-4 md:p-5">
               <span className="t-row break-words text-ink">{feederLabel(snapshot, id)}</span>
-              <span className="text-[24px] leading-8 font-semibold tabular-nums text-ink">{balances[id] > 0 ? "+" : ""}{balances[id]} min</span>
+              <span className="text-[28px] leading-8 font-semibold tabular-nums text-ink">
+                {balances[id] > 0 ? "+" : ""}
+                {balances[id]}
+                <span className="t-small ml-1 font-normal text-muted">min</span>
+              </span>
               <span className="t-small text-muted">{balanceText(balances[id])}</span>
-              {view !== null && balanceOf(view.world.ledger, id, nowMs) !== balances[id] && (
-                <span className="t-small font-semibold tabular-nums text-ink">Draft: {balanceOf(view.world.ledger, id, nowMs)} min</span>
+              {draft !== balances[id] && (
+                <span className="t-small mt-1 rounded-md bg-soft px-2 py-1 tabular-nums text-ink">
+                  After publishing: {draft > 0 ? "+" : ""}
+                  {draft} min
+                </span>
               )}
-              <span className="t-small tabular-nums text-muted">{expiry === undefined ? "Nothing expiring" : `Next expiry ${fmt.dateTime(expiry)}`}</span>
-              {off !== 0 && <span className="t-small tabular-nums text-muted">Written off so far: {off} min</span>}
-            </div>
+              <span className="t-small tabular-nums text-muted">{expiry === undefined ? "Nothing expiring" : `Next expiry ${fmt.day(expiry)}, ${fmt.time(expiry)}`}</span>
+              {off !== 0 && <span className="t-small tabular-nums text-muted">Written off: {off} min</span>}
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      <Section title="Advice" hint="Only a hint. Nothing happens unless you press the button.">
-        {suggestions.length === 0 ? (
-          <p className="t-small text-muted">No feeder is owed supply while another holds extra. Nothing to balance.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {suggestions.map((s) => (
-              <li key={`${s.fromFeederId}-${s.toFeederId}`} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                <p className="t-row min-w-0 flex-1 basis-56 break-words text-ink">
-                  {feederLabel(snapshot, s.fromFeederId)} could give {s.minutes} min back to {feederLabel(snapshot, s.toFeederId)}
-                </p>
-                <Button variant="outline" className="!min-h-11 !px-3 !py-2" onClick={() => setPlan({ from: s.fromFeederId, to: s.toFeederId, minutes: s.minutes, key: Date.now() })}>
-                  Plan it
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section title="Compensate" hint="Moves a window of power from one feeder to another, in a time when the first one has supply.">
-        <TransferForm key={plan?.key ?? 0} nowMs={nowMs} initial={plan ?? { from: "", to: "", minutes: 60 }} />
-      </Section>
-
-      <Section title="Balance window" hint={`Entries expire after this many hours (1 to 168). Now ${ops.settings.balanceWindowHours} hours.`}>
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (user === null) return;
-            const r = opSetBalanceWindow(substationId, user, Number(hours), nowMs);
-            setWindowMsg(r.ok ? {} : { error: r.error });
-            if (r.ok) notify("done", "Balance window saved", { detail: "It applies to new entries." });
-          }}
-        >
-          <div className="w-32">
-            <TextField label="Hours" value={hours} onChange={setHours} type="number" inputMode="numeric" />
-          </div>
-          <Button type="submit" variant="outline">
-            Save
-          </Button>
-        </form>
-        <Message {...(windowMsg.error === undefined ? {} : { error: windowMsg.error })} {...(windowMsg.done === undefined ? {} : { done: windowMsg.done })} />
-      </Section>
-
-      <Section title="Adjust by hand">
-        <Adjust nowMs={nowMs} />
-      </Section>
-
-      <Section title="History" hint="Every entry stays here, also after it expires.">
-        {history.length === 0 ? (
-          <p className="t-small text-muted">No entries yet.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line">
-            {history.map((e) => {
-              const state = entryState(e, nowMs);
-              return (
-                <li key={e.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                  <div className="flex min-w-0 flex-1 basis-56 flex-col gap-[3px]">
-                    <span className="t-row break-words text-ink">
-                      {feederLabel(snapshot, e.feederId)}: {e.minutes > 0 ? "+" : ""}
-                      {e.minutes} min
-                    </span>
-                    <span className="t-small break-words tabular-nums text-muted">
-                      {e.reason}. {fmt.dateTime(e.atMs)} by {e.byName}. Expires {fmt.dateTime(e.expiresAtMs)}.
-                    </span>
-                  </div>
-                  <Pill tone="muted">{state === "OPEN" ? "Open" : state === "WAIVED" ? "Waived" : "Written off"}</Pill>
-                  {state === "OPEN" && (
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Section title="Advice" hint="Only a hint. Nothing changes unless you choose it.">
+            {suggestions.length === 0 ? (
+              <p className="t-small text-muted">No feeder is owed supply while another holds extra.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {suggestions.map((s) => (
+                  <li key={`${s.fromFeederId}-${s.toFeederId}`} className="flex min-w-0 flex-wrap items-center gap-3 rounded-[10px] bg-soft p-3">
+                    <p className="t-small min-w-0 flex-1 basis-56 break-words text-ink">
+                      <strong className="font-semibold">{feederLabel(snapshot, s.fromFeederId)}</strong> could give {s.minutes} min back to{" "}
+                      <strong className="font-semibold">{feederLabel(snapshot, s.toFeederId)}</strong>
+                    </p>
                     <Button
                       variant="outline"
-                      className="!min-h-11 !px-3 !py-2"
                       onClick={() => {
-                        if (user === null) return;
-                        const r = opWaiveEntry(substationId, user, e.id, nowMs);
-                        if (r.ok) notify("done", "Entry waived", { detail: `${feederLabel(snapshot, e.feederId)}, ${e.minutes} min` });
-                        else notify("error", "Not waived", { detail: r.error });
+                        setPlan({ from: s.fromFeederId, to: s.toFeederId, minutes: s.minutes, key: Date.now() });
+                        setTab("compensate");
                       }}
                     >
-                      Waive
+                      Use this
                     </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          <Section title="History" hint="Every entry stays here, also after it expires.">
+            <SegmentedField
+              label="Show"
+              value={showAll ? "all" : "open"}
+              onChange={(v) => setShowAll(v === "all")}
+              options={[
+                { value: "open", label: "Open" },
+                { value: "all", label: `All (${history.length})` },
+              ]}
+            />
+            {shown.length === 0 ? (
+              <p className="t-small text-muted">{showAll ? "No entries yet." : "No open entries."}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {shown.map((e) => {
+                  const state = entryState(e, nowMs);
+                  return (
+                    <li key={e.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                      <div className="flex min-w-0 flex-1 basis-56 flex-col gap-[3px]">
+                        <span className="t-row break-words text-ink">
+                          {feederLabel(snapshot, e.feederId)}: {e.minutes > 0 ? "+" : ""}
+                          {e.minutes} min
+                        </span>
+                        <span className="t-small break-words tabular-nums text-muted">
+                          {e.reason}. {fmt.day(e.atMs)}, {fmt.time(e.atMs)} by {e.byName}.
+                        </span>
+                      </div>
+                      <Pill tone="muted">{state === "OPEN" ? "Open" : state === "WAIVED" ? "Waived" : "Written off"}</Pill>
+                      {state === "OPEN" && (
+                        <Button
+                          variant="ghost"
+                          className="!min-h-11 !px-3 !py-2"
+                          onClick={() => {
+                            if (user === null) return;
+                            const r = opWaiveEntry(substationId, user, e.id, nowMs);
+                            if (r.ok) notify("done", "Entry waived", { detail: `${feederLabel(snapshot, e.feederId)}, ${e.minutes} min` });
+                            else notify("error", "Not waived", { detail: r.error });
+                          }}
+                        >
+                          Waive
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 md:p-5 xl:sticky xl:top-20">
+          <div role="tablist" aria-label="Balance actions" className="flex flex-wrap gap-2">
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`t-control min-h-11 rounded-lg px-3 ${tab === id ? "bg-ink text-on-ink" : "bg-soft text-ink hover:bg-line"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel">
+            {tab === "compensate" && (
+              <div className="flex flex-col gap-3">
+                <p className="t-small text-muted">Moves a window of power from one feeder to another. It goes to your draft.</p>
+                <TransferForm key={plan?.key ?? 0} nowMs={nowMs} initial={plan ?? { from: "", to: "", minutes: 60 }} />
+              </div>
+            )}
+            {tab === "adjust" && <AdjustForm nowMs={nowMs} />}
+            {tab === "expiry" && <WindowForm nowMs={nowMs} />}
+          </div>
+        </aside>
+      </div>
     </>
   );
 }
