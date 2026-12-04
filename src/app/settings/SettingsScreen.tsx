@@ -1,7 +1,10 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { ArrowRightIcon, BellIcon, CheckSmallIcon, PhoneIcon, PinIcon } from "@/components/icons/mono";
+import { useSelectedSubstationId } from "@/hooks/useSelectedSubstation";
+import { getSubstation } from "@/lib/seed";
 import { Button } from "@/components/ui/Button";
 import { PageHeading, PageRegions, Screen, SectionHeading } from "@/components/ui/Layout";
 import { Pill } from "@/components/ui/Pill";
@@ -23,72 +26,51 @@ interface Choice {
   lang?: string;
 }
 
-/** A labeled field that shows the current value and opens a choice sheet. */
+/** A setting with two or three choices, all visible: one tap changes it. */
 function ChoiceField({
   label,
-  value,
   choices,
   current,
   onChoose,
-  title,
 }: {
   label: string;
-  value: string;
   choices: Choice[];
   current: string;
   onChoose: (value: string) => void;
-  title: string;
 }) {
-  const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLButtonElement>(null);
+  const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="t-control text-ink">{label}</p>
-      <button
-        ref={ref}
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        className="t-small flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] bg-soft px-3 py-[11px] text-left text-muted"
-      >
-        <span className="min-w-0 break-words">{value}</span>
-        <span aria-hidden="true">▾</span>
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={title} returnFocusRef={ref}>
-        <ul className="flex flex-col gap-2">
-          {choices.map((c) => (
-            <li key={c.value}>
-              <button
-                type="button"
-                lang={c.lang}
-                aria-pressed={c.value === current}
-                onClick={() => {
-                  onChoose(c.value);
-                  setOpen(false);
-                }}
-                className={`t-control flex min-h-11 w-full items-center justify-between gap-3 rounded-[10px] border bg-panel px-3 py-2.5 text-left text-ink ${
-                  c.value === current ? "border-ink" : "border-line"
-                }`}
-              >
-                <span>{c.label}</span>
-                <span aria-hidden="true">{c.value === current ? "✓" : ""}</span>
-                {c.value === current && <span className="sr-only">{t("set.selected")}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Button variant="panel" className="w-full" onClick={() => setOpen(false)}>
-          {t("common.cancel")}
-        </Button>
-      </Sheet>
+    <div role="radiogroup" aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
+      <p id={id} className="t-control text-ink">
+        {label}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {choices.map((c) => {
+          const on = c.value === current;
+          return (
+            <button
+              key={c.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              lang={c.lang}
+              onClick={() => onChoose(c.value)}
+              className={`t-control flex min-h-12 items-center justify-center gap-2 rounded-[10px] border px-3 ${on ? "border-ink bg-ink text-on-ink" : "border-line bg-panel text-ink hover:border-ink"}`}
+            >
+              {on && <CheckSmallIcon size={14} />}
+              {c.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
 /** Settings: display, saved area, alerts summary, contacts (mobile) and data reset. */
 export function SettingsScreen() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const substation = getSubstation(useSelectedSubstationId());
   const prefs = usePreferences();
   const place = useAreaLabel();
   const { followed } = useFeederViews();
@@ -123,8 +105,6 @@ export function SettingsScreen() {
               <SectionHeading id="display">{t("set.display")}</SectionHeading>
               <ChoiceField
                 label={t(fieldKeys.language)}
-                title={t(fieldKeys.language)}
-                value={prefs.language === "en" ? "English" : "ਪੰਜਾਬੀ"}
                 current={prefs.language}
                 choices={[
                   { value: "en", label: "English", lang: "en" },
@@ -134,8 +114,6 @@ export function SettingsScreen() {
               />
               <ChoiceField
                 label={t(fieldKeys.appearance)}
-                title={t(fieldKeys.appearance)}
-                value={t(prefs.theme === "day" ? "set.light" : "set.dark")}
                 current={prefs.theme}
                 choices={[
                   { value: "day", label: t("set.light") },
@@ -145,8 +123,6 @@ export function SettingsScreen() {
               />
               <ChoiceField
                 label={t(fieldKeys.timeFormat)}
-                title={t(fieldKeys.timeFormat)}
-                value={t(prefs.timeFormat === "24h" ? "set.h24" : "set.h12")}
                 current={prefs.timeFormat}
                 choices={[
                   { value: "24h", label: t("set.h24") },
@@ -158,15 +134,17 @@ export function SettingsScreen() {
 
             <section aria-labelledby="area" className="flex flex-col gap-3 py-1">
               <SectionHeading id="area">{t("set.areaTitle")}</SectionHeading>
-              <div className="flex min-h-[43px] flex-col gap-[3px]">
-                <p className="t-row text-ink">{t("set.savedArea")}</p>
-                <p className="t-small text-muted">{place}</p>
-              </div>
-              <Link
-                href="/settings/area"
-                className="t-control flex min-h-11 w-full items-center justify-center rounded-[10px] bg-soft p-3 text-ink"
-              >
-                {t("set.changeArea")}
+              <Link href="/settings/area" className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3.5 hover:border-ink">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-soft text-ink">
+                  <PinIcon size={18} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="t-row break-words text-ink">{substation?.name[lang] ?? place}</span>
+                  <span className="t-small break-words text-muted">
+                    {t("set.areaLine", { district: substation?.district[lang] ?? "", n: followed.length, total: substation?.feeders.length ?? 0 })}
+                  </span>
+                </span>
+                <span className="t-control shrink-0 rounded-lg bg-soft px-3 py-2 text-ink">{t("area.change")}</span>
               </Link>
             </section>
           </>
@@ -175,17 +153,30 @@ export function SettingsScreen() {
           <>
             <section aria-labelledby="notifs" className="flex flex-col gap-3 py-1">
               <SectionHeading id="notifs">{t("set.notifs")}</SectionHeading>
-              <div className="flex min-h-[43px] items-center gap-2">
-                <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                  <p className="t-row text-ink">{t("set.powerAlerts")}</p>
-                  <p className="t-small text-muted">{t("set.alertsOn", { n: alertsOn })}</p>
-                </div>
+              <Link href="/alerts" className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3.5 hover:border-ink">
+                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-soft text-ink">
+                  <BellIcon size={18} />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="t-row break-words text-ink">{t("set.powerAlerts")}</span>
+                  <span className="t-small break-words text-muted">{t("set.alertsLine", { n: alertsOn })}</span>
+                </span>
                 <Pill>{t(alertsOn > 0 ? "common.on" : "common.off")}</Pill>
-              </div>
-              <Link href="/alerts" className="t-control text-ink">
-                {t("set.manageAlerts")}
               </Link>
             </section>
+
+            <Link href="/help" className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-line bg-panel p-3.5 hover:border-ink">
+              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-soft text-ink">
+                <PhoneIcon size={18} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="t-row break-words text-ink">{t("help.title")}</span>
+                <span className="t-small break-words text-muted">{t("help.fromSettingsSub")}</span>
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-muted">
+                <ArrowRightIcon />
+              </span>
+            </Link>
 
             <section aria-labelledby="device" className="flex flex-col gap-3 py-1">
               <SectionHeading id="device">{t("set.device")}</SectionHeading>
@@ -194,16 +185,12 @@ export function SettingsScreen() {
                 ref={clearRef}
                 type="button"
                 onClick={() => setClearOpen("confirm")}
-                className="t-control flex min-h-11 w-full items-center justify-center rounded-[10px] bg-soft p-3 text-ink"
+                className="t-control flex min-h-11 w-full items-center justify-center rounded-[10px] border border-line bg-panel p-3 text-ink hover:border-ink"
               >
                 {t("set.clear")}
               </button>
             </section>
 
-            <Link href="/help" className="flex flex-col gap-1 py-1 md:hidden">
-              <span className="t-row text-ink">{t("help.fromSettings")}</span>
-              <span className="t-small text-muted">{t("help.fromSettingsSub")}</span>
-            </Link>
           </>
         }
       />

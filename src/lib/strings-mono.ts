@@ -487,6 +487,20 @@ export const MONO_STRINGS = {
   'today.nextPowerTitle': { en: 'NEXT POWER', pa: 'ਅਗਲੀ ਬਿਜਲੀ' },
   'today.nextPowerLine': { en: '{feeder} at {time}', pa: '{feeder} {time} ਵਜੇ' },
   'today.nextPowerIn': { en: 'in {duration}', pa: '{duration} ਵਿੱਚ' },
+  'area.showMore': { en: 'Show {n} more', pa: 'ਹੋਰ {n} ਵੇਖੋ' },
+  'area.showing': { en: 'Showing {shown} of {total}', pa: '{total} ਵਿੱਚੋਂ {shown}' },
+  'area.typeToFind': { en: 'Type your village, PIN or substation to find it fast.', pa: 'ਜਲਦੀ ਲੱਭਣ ਲਈ ਆਪਣਾ ਪਿੰਡ, ਪਿੰਨ ਜਾਂ ਸਬ-ਸਟੇਸ਼ਨ ਲਿਖੋ।' },
+  'area.change': { en: 'Change', pa: 'ਬਦਲੋ' },
+  'area.feedersTitle': { en: 'Feeders at {name}', pa: '{name} ਦੇ ਫੀਡਰ' },
+  'area.feedersSub': { en: 'Tap the feeders that serve your fields.', pa: 'ਆਪਣੇ ਖੇਤਾਂ ਵਾਲੇ ਫੀਡਰਾਂ ਤੇ ਟੈਪ ਕਰੋ।' },
+  'area.saveFollow': { en: 'Save and follow {n} feeders', pa: 'ਸੇਵ ਕਰੋ ਅਤੇ {n} ਫੀਡਰ ਫਾਲੋ ਕਰੋ' },
+  'area.saveFollowOne': { en: 'Save and follow 1 feeder', pa: 'ਸੇਵ ਕਰੋ ਅਤੇ 1 ਫੀਡਰ ਫਾਲੋ ਕਰੋ' },
+  'area.chosen': { en: 'Your substation', pa: 'ਤੁਹਾਡਾ ਸਬ-ਸਟੇਸ਼ਨ' },
+  'set.areaLine': { en: '{district} · following {n} of {total} feeders', pa: '{district} · {total} ਵਿੱਚੋਂ {n} ਫੀਡਰ ਫਾਲੋ' },
+  'set.alertsLine': { en: 'Alerts on for {n} feeders', pa: '{n} ਫੀਡਰਾਂ ਲਈ ਅਲਰਟ ਚਾਲੂ' },
+  'set.more': { en: 'More', pa: 'ਹੋਰ' },
+  'help.linemen': { en: 'Linemen', pa: 'ਲਾਈਨਮੈਨ' },
+  'help.callShort': { en: 'Call', pa: 'ਕਾਲ' },
 } as const satisfies Record<string, Entry>;
 
 

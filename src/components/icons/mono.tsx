@@ -157,3 +157,9 @@ export const ChevronRightIcon = makeIcon({
   strokeWidth: 1.5,
   d: "M7.5 15L12.5 10L7.5 5",
 });
+
+export const PhoneIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M6.667 2.5H4.167C3.246 2.5 2.5 3.246 2.5 4.167C2.5 11.071 8.929 17.5 15.833 17.5C16.754 17.5 17.5 16.754 17.5 15.833V13.333L13.75 11.667L12.083 13.333C9.861 12.361 7.639 10.139 6.667 7.917L8.333 6.25L6.667 2.5Z",
+});
