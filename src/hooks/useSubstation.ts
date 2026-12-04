@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { startSync } from "@/store/remoteSync";
 import {
   getServerSnapshot,
   getSnapshot,
@@ -18,5 +19,7 @@ export function useSubstation(substationId: string): SubstationSnapshot {
   );
   const read = useCallback(() => getSnapshot(substationId), [substationId]);
   const readServer = useCallback(() => getServerSnapshot(substationId), [substationId]);
+  // Loads the server copy (when a server is configured) and keeps it fresh.
+  useEffect(() => startSync(substationId), [substationId]);
   return useSyncExternalStore(subscribeTo, read, readServer);
 }

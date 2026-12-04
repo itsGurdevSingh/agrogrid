@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/Pill";
 import { Sheet } from "@/components/ui/Sheet";
 import { discardDraft, redoDraft, removeDraftOp, undoDraft } from "@/store/draftStore";
-import { publishDraft } from "@/store/publish";
+import { publish } from "@/store/staffApi";
 import { Message, TextField } from "./forms";
 import { balanceText } from "./chart-data";
 import { feederLabel } from "./useStaff";
@@ -16,6 +16,7 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
   const { user, substationId, snapshot, nowMs, fmt, view, draft } = useDraftView();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   if (view === null || user === null || nowMs === null) return null;
   const errorIds = new Set(view.errors.map((e) => e.opId));
   const blocked = view.errors.length > 0 || view.problems.length > 0;
@@ -55,9 +56,12 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
       <Message error={error} />
       <Button
         className="w-full"
-        disabled={blocked || draft.ops.length === 0}
-        onClick={() => {
-          const r = publishDraft(substationId, user, nowMs, note, fmt.time);
+        disabled={blocked || busy || draft.ops.length === 0}
+        onClick={async () => {
+          if (busy) return;
+          setBusy(true);
+          const r = await publish(substationId, user, nowMs, note, fmt.time);
+          setBusy(false);
           if (r.ok) {
             setNote("");
             setError(null);

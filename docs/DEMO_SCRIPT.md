@@ -1,6 +1,6 @@
 # Demo script (under 3 minutes)
 
-Use one browser window, so the farmer, operator and lineman screens share the same data. Start from a clean browser profile or clear site data first.
+With the backend, the farmer, operator and lineman can be on different devices (for example a phone for the farmer and a laptop for the operator). Changes reach other screens within about 5 seconds. Before recording, sign in as the operator and use People > Clear staff data.
 
 Say the problem in one sentence first: "In Punjab villages, farmers do not know when their feeder has power, so they wait in the dark, and nobody tells them when a fault or a permit work cuts it."
 

@@ -9,8 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/Layout";
 import { Pill } from "@/components/ui/Pill";
 import type { StaffUser } from "@/lib/staff-auth";
-import { resetOps } from "@/store/opsStore";
-import { opResetPin } from "@/store/staffActions";
+import { clearStaffData, resetPin } from "@/store/staffApi";
 
 function PersonRow({ person, nowMs }: { person: StaffUser; nowMs: number }) {
   const { user, substationId, snapshot } = useStaff();
@@ -28,10 +27,10 @@ function PersonRow({ person, nowMs }: { person: StaffUser; nowMs: number }) {
       )}
       <form
         className="flex flex-wrap items-end gap-3"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (user === null) return;
-          const r = opResetPin(substationId, user, person.id, pin, nowMs);
+          const r = await resetPin(substationId, user, person.id, pin, nowMs);
           if (r.ok) {
             setError(null);
             setDone("PIN changed. Tell the person their new PIN.");
@@ -84,8 +83,8 @@ export function OperatorPeople() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="t-small text-ink">Clear all staff data and PINs?</span>
             <Button
-              onClick={() => {
-                resetOps(substationId);
+              onClick={async () => {
+                await clearStaffData(substationId);
                 setConfirming(false);
               }}
             >

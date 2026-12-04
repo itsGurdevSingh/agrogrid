@@ -27,3 +27,8 @@ Locked with the owner. See `.kiro/steering/product.md` ("Staff side") for the ru
 - Balance: live and draft values side by side. Publishing writes a history record and the balance entries.
 - Linemen send fault reports; the operator adds them to the draft. Rotation changes and balance adjustments apply at once.
 - Not yet: editing the 8-hour block template itself (blocks are changed per day).
+
+## Backend (MongoDB, approved exception to the freeze)
+- Route handlers: `GET /api/sync` (public copy, no PINs), `PUT /api/sync` (signed-in operator, version check, append-only registry), `POST/GET/DELETE /api/staff/session` (sign in with hashed PIN and lock-out), `POST /api/staff/action` (lineman permit request, withdraw, PIN-confirmed finish, fault report; operator publish, PIN reset, staff reset).
+- Pure server logic shared with the browser: `src/lib/staff-ops.ts`, `src/store/publish-core.ts`, `sanitizeDraftOps` in `src/lib/draft.ts`. Tests: `src/lib/__tests__/server-logic.test.ts`.
+- Browser sync: `src/store/remoteSync.ts` (load, 5-second polling, push of operator changes, fall back to browser-only on 503).

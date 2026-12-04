@@ -30,16 +30,24 @@ export function isValidPin(pin: string): boolean {
   return /^\d{4}$/.test(pin);
 }
 
-/** Checks a PIN against a user. Three wrong tries lock entry for 30 seconds. */
-export function checkPin(user: StaffUser, entered: string, nowMs: number): PinCheck {
-  if (isLockedOut(user.gate, nowMs)) return { outcome: 'blocked', gate: user.gate };
-  const gate: PinGateState = user.gate.lockedUntilMs === null ? user.gate : INITIAL_PIN_GATE_STATE;
-  if (entered === user.pin) return { outcome: 'ok', gate: INITIAL_PIN_GATE_STATE };
-  const failedAttempts = gate.failedAttempts + 1;
+/**
+ * One PIN attempt against a lock gate. `correct` is whether the PIN matched. Three wrong tries
+ * lock entry for 30 seconds; while locked, the PIN is not even considered.
+ */
+export function applyPinAttempt(gate: PinGateState, correct: boolean, nowMs: number): PinCheck {
+  if (isLockedOut(gate, nowMs)) return { outcome: 'blocked', gate };
+  const current: PinGateState = gate.lockedUntilMs === null ? gate : INITIAL_PIN_GATE_STATE;
+  if (correct) return { outcome: 'ok', gate: INITIAL_PIN_GATE_STATE };
+  const failedAttempts = current.failedAttempts + 1;
   if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
     return { outcome: 'locked-out', gate: { failedAttempts: 0, lockedUntilMs: nowMs + LOCKOUT_MS } };
   }
   return { outcome: 'wrong', gate: { failedAttempts, lockedUntilMs: null } };
+}
+
+/** Checks a PIN against a user (browser-only mode, where the demo PIN is known). */
+export function checkPin(user: StaffUser, entered: string, nowMs: number): PinCheck {
+  return applyPinAttempt(user.gate, entered === user.pin, nowMs);
 }
 
 /** Demo staff: one operator and the lineman of each feeder. */

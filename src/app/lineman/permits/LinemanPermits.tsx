@@ -7,7 +7,7 @@ import { feederLabel, useStaff } from "@/components/staff/useStaff";
 import { Button } from "@/components/ui/Button";
 import { PageHeading } from "@/components/ui/Layout";
 import type { Permit } from "@/lib/permits";
-import { cancelPermitAction, lmConfirmWork, lmRequestPermit } from "@/store/staffActions";
+import { confirmWork, requestPermit, withdrawPermit } from "@/store/staffApi";
 
 const HOUR = 3_600_000;
 
@@ -22,10 +22,13 @@ function RequestForm({ nowMs }: { nowMs: number }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (user === null) return;
-    const r = lmRequestPermit(substationId, user, { feederIds, lane, reason, startMs, endMs }, nowMs);
+    if (user === null || busy) return;
+    setBusy(true);
+    const r = await requestPermit(substationId, user, { feederIds, lane, reason, startMs, endMs }, nowMs);
     if (r.ok) {
       setError(null);
       setDone("Request sent. The operator will approve or reject it.");
@@ -35,6 +38,7 @@ function RequestForm({ nowMs }: { nowMs: number }) {
       setDone(null);
       setError(r.error);
     }
+    setBusy(false);
   };
 
   return (
@@ -66,8 +70,8 @@ function RequestForm({ nowMs }: { nowMs: number }) {
         <DateTimeField label="Work ends" valueMs={endMs} onChange={setEndMs} />
       </div>
       <Message error={error} done={done} />
-      <Button type="submit" className="w-full md:w-fit">
-        Send request
+      <Button type="submit" className="w-full md:w-fit" disabled={busy}>
+        {busy ? "Sending..." : "Send request"}
       </Button>
     </form>
   );
@@ -87,9 +91,9 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
         asking ? (
           <form
             className="flex flex-wrap items-end gap-3"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const r = lmConfirmWork(substationId, user, permit.id, pin, nowMs);
+              const r = await confirmWork(substationId, user, permit.id, pin, nowMs);
               if (r.ok) {
                 setAsking(false);
                 setError(null);
@@ -120,8 +124,8 @@ function PermitActions({ permit, nowMs }: { permit: Permit; nowMs: number }) {
         <Button
           variant="outline"
           className="w-fit"
-          onClick={() => {
-            const r = cancelPermitAction(substationId, user, permit.id, nowMs);
+          onClick={async () => {
+            const r = await withdrawPermit(substationId, user, permit.id, nowMs);
             setError(r.ok ? null : r.error);
           }}
         >

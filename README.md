@@ -25,6 +25,30 @@ Staff app: open `/staff`. Demo PINs (these are demo credentials; data stays in y
 
 A 3-minute path through the whole system is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
+## Backend
+
+The app runs with or without a database:
+
+- **With MongoDB** (set `MONGODB_URI`): one shared copy per substation on MongoDB Atlas. The farmer, lineman and operator can be on different devices. PINs are hashed on the server and staff get a signed httpOnly session cookie. Only the signed-in operator can change a substation; lineman actions and publishing run on the server.
+- **Without it**: everything stays in the browser, which is handy for development and tests.
+
+Environment variables (put them in `.env.local` locally and in Vercel project settings; never commit them):
+
+| Name | Needed | What |
+|---|---|---|
+| `MONGODB_URI` | yes, for the backend | Atlas connection string |
+| `SESSION_SECRET` | recommended | 32+ random characters for signing sessions. Without it, a key is derived from `MONGODB_URI`. |
+| `MONGODB_DB` | no | Database name, default `agrogrid` |
+| `NEXT_PUBLIC_CARTO_KEY` | no | CARTO map tiles |
+
+The first request seeds the database with the demo substations and staff.
+
+## Deploy (Vercel Hobby, free)
+
+1. In MongoDB Atlas: create the free cluster and a database user. Under Network Access allow `0.0.0.0/0` (Vercel has no fixed IP addresses).
+2. Push this repo to GitHub, then import it in Vercel.
+3. Add `MONGODB_URI` and `SESSION_SECRET` under Settings > Environment Variables, then deploy.
+
 ## Run it locally
 
 ```bash
@@ -41,7 +65,7 @@ Optional: set `NEXT_PUBLIC_CARTO_KEY` for CARTO map tiles. Without it the map us
 
 - Next.js (App Router), TypeScript strict, Tailwind CSS v4, Leaflet.
 - Scheduling, compensation, capacity trimming, permits, balance and the draft are pure, deterministic functions in `src/lib` (no clock reads, no I/O), covered by unit and property-based tests (fast-check).
-- All data lives in the browser (local storage) behind small store modules in `src/store`, so a backend can replace them later. Because of this, farmer, lineman and operator share data only inside one browser. Use one browser for the demo.
+- Data is shared through the server when `MONGODB_URI` is set (see Backend). Server code is in `src/server` and `src/app/api`; it reuses the same pure functions from `src/lib`.
 - The operator's changes wait in a draft on that computer. Farmers see only the published state.
 
 ## Built with Kiro
@@ -50,7 +74,8 @@ See [docs/KIRO_USAGE.md](docs/KIRO_USAGE.md). The `.kiro` folder holds the specs
 
 ## Known limits
 
-- No backend or real authentication yet. PINs are demo credentials.
+- PINs are demo credentials, and there is one shared demo database, so judges see each other's changes. The operator can clear the staff side under People.
+- Farmer problem reports (with photos) stay on the farmer's device.
 - Staff screens are English only.
 - Setup supports one substation at a time.
 - Rotation changes and balance adjustments by the operator apply immediately and are not part of the draft.

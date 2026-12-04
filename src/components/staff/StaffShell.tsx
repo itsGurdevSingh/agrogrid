@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { BoltIcon } from "@/components/icons/mono";
 import { Pill } from "@/components/ui/Pill";
 import type { StaffRole } from "@/lib/registry";
-import { signOut } from "@/store/staffActions";
+import { signOut } from "@/store/staffApi";
 import { DraftBar } from "./DraftBar";
 import { useStaff } from "./useStaff";
 
@@ -57,7 +57,7 @@ export function StaffBrand() {
 export function StaffShell({ role, children }: { role: StaffRole; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user } = useStaff();
+  const { user, substationId } = useStaff();
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const allowed = user !== null && user.role === role;
   const nav = role === "OPERATOR" ? OPERATOR_NAV : LINEMAN_NAV;
@@ -75,7 +75,7 @@ export function StaffShell({ role, children }: { role: StaffRole; children: Reac
   }
 
   const leave = () => {
-    signOut();
+    void signOut(substationId);
     router.replace("/staff");
   };
 

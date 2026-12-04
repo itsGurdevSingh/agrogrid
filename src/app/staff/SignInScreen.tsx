@@ -10,7 +10,7 @@ import { useStaff } from "@/components/staff/useStaff";
 import { SectionHeading } from "@/components/ui/Layout";
 import { SEED_SUBSTATIONS } from "@/lib/seed";
 import { getAreaSelection, setAreaSelection } from "@/store/areaStore";
-import { signIn } from "@/store/staffActions";
+import { signIn } from "@/store/staffApi";
 
 /** Sign in for operators and linemen: pick the substation and yourself, then enter your PIN. */
 export function SignInScreen() {
@@ -19,13 +19,16 @@ export function SignInScreen() {
   const [userId, setUserId] = useState<string | null>(null);
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const chosen = ops.users.find((u) => u.id === userId) ?? null;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (chosen === null || nowMs === null) return;
-    const r = signIn(substationId, chosen.id, pin, nowMs);
+    if (chosen === null || nowMs === null || busy) return;
+    setBusy(true);
+    const r = await signIn(substationId, chosen.id, pin, nowMs);
+    setBusy(false);
     if (r.ok) {
       // Keep the farmer app on the same substation, so "View farmer app" shows what the farmers see.
       if (getAreaSelection() === null) setAreaSelection({ substationId, pinCode: null, villageRef: null });
@@ -90,10 +93,10 @@ export function SignInScreen() {
               <Message error={error} />
               <button
                 type="submit"
-                disabled={pin.length !== 4 || nowMs === null}
+                disabled={pin.length !== 4 || nowMs === null || busy}
                 className="t-control flex min-h-12 w-full items-center justify-center rounded-lg bg-ink p-3 text-on-ink disabled:opacity-50"
               >
-                Sign in
+                {busy ? "Signing in..." : "Sign in"}
               </button>
             </>
           )}

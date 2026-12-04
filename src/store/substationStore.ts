@@ -146,6 +146,15 @@ const serverSnapshots = new Map<string, SubstationSnapshot>();
 const listeners = new Map<string, Set<Listener>>();
 const transitionListeners = new Set<TransitionListener>();
 let storageAttached = false;
+/** Called after every local mutation (not after applying a server copy). Used by the server sync. */
+const localCommitListeners = new Set<(substationId: string) => void>();
+
+export function onLocalCommit(listener: (substationId: string) => void): () => void {
+  localCommitListeners.add(listener);
+  return () => {
+    localCommitListeners.delete(listener);
+  };
+}
 
 function seedCore(substationId: string): Core {
   const seed = loadSubstationSeed(substationId);
@@ -614,6 +623,7 @@ function commit(
   writeStorage(substationId, finalCore);
   notify(substationId);
   emit(transitions);
+  for (const l of Array.from(localCommitListeners)) l(substationId);
   return { ok: true, transitions };
 }
 
@@ -1005,3 +1015,36 @@ export function __resetSubstationStoreForTests(): void {
 
 
 
+
+// ---------------------------------------------------------------------------
+// Server sync helpers
+// ---------------------------------------------------------------------------
+
+/** The stored form of a substation's state (the same JSON the browser keeps). */
+export function serializeSnapshot(snapshot: SubstationSnapshot): string {
+  return serialize(snapshot);
+}
+
+/** Seed state of a substation in stored form. */
+export function seedStateJson(substationId: string): string {
+  return serialize(seedCore(substationId));
+}
+
+/** Parses and validates a stored state. Returns null when it is malformed. Never throws. */
+export function parseStateJson(raw: string): SubstationSnapshot | null {
+  const parsed = parseStored(raw);
+  return parsed.kind === 'ok' ? toSnapshot(parsed.core, false) : null;
+}
+
+/**
+ * Applies the server's copy of a substation. Farmers' alerts fire for the changes, the copy is kept
+ * in the browser for offline use, and it is not reported as a local change.
+ */
+export function applyServerState(substationId: string, raw: string): void {
+  if (getSubstation(substationId) === undefined) return;
+  if (typeof window === 'undefined') return;
+  const parsed = parseStored(raw);
+  if (parsed.kind !== 'ok') return;
+  applyExternal(substationId, raw);
+  writeStorage(substationId, parsed.core);
+}

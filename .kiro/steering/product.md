@@ -79,4 +79,8 @@ Staff screens follow the same monochrome design system as the farmer UI. They ar
 - Chart areas may use a chart-only palette (an exception to the no-color-on-surfaces rule). Every area also has a pattern and a legend label, so color is never the only signal. History is kept.
 
 ### Storage
-- For now all staff data lives in the browser (local storage), behind small store modules that a backend can replace later.
+- With `MONGODB_URI` set, the server (Next.js route handlers on Vercel, MongoDB Atlas free tier) holds the shared copy of every substation. Farmers read it without signing in; screens poll every 5 seconds.
+- Staff sign in on the server (hashed PINs, signed httpOnly session cookie). Only the signed-in operator of a substation may write its state; lineman actions and publishing run on the server. The registry and publish history are append-only, and new entries must be in the writer's own name.
+- The operator's draft stays on the operator's own computer until Publish.
+- Without `MONGODB_URI` (local development, tests) the app runs on browser storage only, as before.
+- Farmer problem reports (with photos) stay on the farmer's device.

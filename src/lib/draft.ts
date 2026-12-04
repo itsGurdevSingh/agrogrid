@@ -304,3 +304,94 @@ export function supplyByFeeder(world: World, ctx: DraftContext, from: number, to
 export function capacityProblems(world: World, ctx: DraftContext, from: number, to: number): TimeSpan[] {
   return overloadSpans(supplyByFeeder(world, ctx, from, to), ctx.capacity);
 }
+
+// ---------------------------------------------------------------------------
+// Checking a draft that arrives from outside (the server receives it from the browser)
+// ---------------------------------------------------------------------------
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStr = (v: unknown, max = 500): v is string => typeof v === 'string' && v.length <= max;
+const isSpan = (v: unknown): v is TimeSpan =>
+  typeof v === 'object' && v !== null && isNum((v as TimeSpan).startMs) && isNum((v as TimeSpan).endMs);
+
+function cleanOp(raw: unknown): DraftOp | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const o = raw as Record<string, unknown>;
+  if (!isStr(o.id, 40)) return null;
+  const id = o.id;
+  switch (o.kind) {
+    case 'RESHAPE': {
+      if (!isStr(o.feederId, 60)) return null;
+      if (o.old !== undefined && !isSpan(o.old)) return null;
+      if (o.next !== undefined && !isSpan(o.next)) return null;
+      if (o.old === undefined && o.next === undefined) return null;
+      const dir = o.direction;
+      if (dir !== undefined && dir !== 'LEFT' && dir !== 'RIGHT' && dir !== 'BOTH') return null;
+      return {
+        id,
+        kind: 'RESHAPE',
+        feederId: o.feederId,
+        ...(o.old === undefined ? {} : { old: { startMs: (o.old as TimeSpan).startMs, endMs: (o.old as TimeSpan).endMs } }),
+        ...(o.next === undefined ? {} : { next: { startMs: (o.next as TimeSpan).startMs, endMs: (o.next as TimeSpan).endMs } }),
+        ...(dir === undefined ? {} : { direction: dir }),
+      };
+    }
+    case 'FAULT_LOG':
+      if (!isStr(o.feederId, 60) || (o.category !== 'KNOWN' && o.category !== 'UNKNOWN') || !isNum(o.startMs)) return null;
+      if (o.reason !== undefined && !isStr(o.reason, 200)) return null;
+      if (o.etaMs !== undefined && !isNum(o.etaMs)) return null;
+      return {
+        id,
+        kind: 'FAULT_LOG',
+        feederId: o.feederId,
+        category: o.category,
+        startMs: o.startMs,
+        ...(o.reason === undefined ? {} : { reason: o.reason as string }),
+        ...(o.etaMs === undefined ? {} : { etaMs: o.etaMs as number }),
+      };
+    case 'FAULT_ETA':
+      return isStr(o.feederId, 60) && isNum(o.etaMs) ? { id, kind: 'FAULT_ETA', feederId: o.feederId, etaMs: o.etaMs } : null;
+    case 'FAULT_KNOWN':
+      if (!isStr(o.feederId, 60) || !isStr(o.reason, 200)) return null;
+      if (o.etaMs !== undefined && !isNum(o.etaMs)) return null;
+      return { id, kind: 'FAULT_KNOWN', feederId: o.feederId, reason: o.reason, ...(o.etaMs === undefined ? {} : { etaMs: o.etaMs as number }) };
+    case 'FAULT_RESOLVE':
+      return isStr(o.feederId, 60) ? { id, kind: 'FAULT_RESOLVE', feederId: o.feederId } : null;
+    case 'CUT_ADD':
+      if (!isStr(o.feederId, 60) || !isNum(o.startMs) || !isNum(o.endMs)) return null;
+      if (o.note !== undefined && !isStr(o.note, 200)) return null;
+      return { id, kind: 'CUT_ADD', feederId: o.feederId, startMs: o.startMs, endMs: o.endMs, ...(o.note === undefined ? {} : { note: o.note as string }) };
+    case 'PERMIT_CREATE':
+      if (!Array.isArray(o.feederIds) || !o.feederIds.every((f) => isStr(f, 60)) || o.feederIds.length > 10) return null;
+      if (!isStr(o.lane, 200) || !isStr(o.reason, 200) || !isNum(o.startMs) || !isNum(o.endMs)) return null;
+      return { id, kind: 'PERMIT_CREATE', feederIds: o.feederIds as string[], lane: o.lane, reason: o.reason, startMs: o.startMs, endMs: o.endMs };
+    case 'PERMIT_APPROVE':
+      return isStr(o.permitId, 60) ? { id, kind: 'PERMIT_APPROVE', permitId: o.permitId } : null;
+    case 'PERMIT_REJECT':
+      return isStr(o.permitId, 60) && isStr(o.reason, 300) ? { id, kind: 'PERMIT_REJECT', permitId: o.permitId, reason: o.reason } : null;
+    case 'PERMIT_CLOSE': {
+      if (!isStr(o.permitId, 60)) return null;
+      const ev = o.evidence as Record<string, unknown> | undefined;
+      if (ev === undefined) return { id, kind: 'PERMIT_CLOSE', permitId: o.permitId };
+      if (ev.kind === 'LETTER' && isStr(ev.letter, 4000)) return { id, kind: 'PERMIT_CLOSE', permitId: o.permitId, evidence: { kind: 'LETTER', letter: ev.letter } };
+      if (ev.kind === 'IMAGE' && isStr(ev.imageDataUrl, 1_500_000)) {
+        return { id, kind: 'PERMIT_CLOSE', permitId: o.permitId, evidence: { kind: 'IMAGE', imageDataUrl: ev.imageDataUrl } };
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** A draft from outside with every field checked, or null when any operation is malformed. */
+export function sanitizeDraftOps(raw: unknown): DraftOp[] | null {
+  if (!Array.isArray(raw) || raw.length > 500) return null;
+  const out: DraftOp[] = [];
+  for (const r of raw) {
+    const op = cleanOp(r);
+    if (op === null) return null;
+    out.push(op);
+  }
+  return out;
+}

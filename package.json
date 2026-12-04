@@ -14,10 +14,12 @@
     "@react-leaflet/core": "^3.0.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.85.0",
+    "mongodb": "^6.22.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-leaflet": "^5.0.0"
+    "react-leaflet": "^5.0.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@fast-check/vitest": "^0.6.1",
@@ -37,4 +39,3 @@
     "vitest": "^5.1.2"
   }
 }
-

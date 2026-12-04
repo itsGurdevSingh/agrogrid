@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
-import { lmReportFault } from "@/store/staffActions";
+import { reportFault } from "@/store/staffApi";
 import { DateTimeField, Message, SelectField, TextField } from "./forms";
 import { feederLabel } from "./useStaff";
 import { useDraftView } from "./useDraftView";
@@ -24,7 +24,7 @@ export function LogFaultForm({ nowMs, mode, allowedFeeders }: { nowMs: number; m
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (user === null) return;
     const known = category === "KNOWN";
@@ -44,7 +44,7 @@ export function LogFaultForm({ nowMs, mode, allowedFeeders }: { nowMs: number; m
       setReason("");
       return;
     }
-    const r = lmReportFault(substationId, user, base, nowMs);
+    const r = await reportFault(substationId, user, base, nowMs);
     if (r.ok) {
       setError(null);
       setDone("Report sent to the operator. Farmers see it after the operator publishes.");
