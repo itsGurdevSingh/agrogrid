@@ -1,5 +1,5 @@
 ﻿import { capacityProblems, applyDraft, balanceChanges, describeOp, type DraftContext, type DraftOp, type DraftResult, type World } from "@/lib/draft";
-import type { TimeSpan } from "@/lib/intervals";
+import { subtractSpans, type TimeSpan } from "@/lib/intervals";
 import { MS_PER_DAY } from "@/lib/schedule-engine";
 import type { FeederId } from "@/lib/types";
 import type { OpsState } from "./opsStore";
@@ -18,12 +18,13 @@ export interface DraftView extends DraftResult {
   lines: Array<{ opId: string; text: string }>;
   /** Balance minutes each feeder gains (+) or loses (-) when the draft is published. */
   changes: Record<FeederId, number>;
-  /** Where the load would pass capacity. Publishing is blocked while there are any. */
+  /** Where the draft makes the load pass capacity (from now on). Publishing is blocked while there are any. */
   problems: TimeSpan[];
+  /** Overlaps already in the published schedule from now on. Shown, but they do not block publishing. */
+  existingProblems: TimeSpan[];
 }
 
-/** Days before and after now that the capacity check covers. */
-const CHECK_BEFORE_DAYS = 1;
+/** Days after now that the capacity check covers. The past cannot be changed, so it is not checked. */
 const CHECK_AFTER_DAYS = 14;
 
 export function publishedWorld(snapshot: SubstationSnapshot, ops: OpsState): World {
@@ -58,13 +59,17 @@ export function computeDraftView(
   };
   const published = publishedWorld(snapshot, ops);
   const result = applyDraft(published, draftOps, ctx);
-  const dayStart = Math.floor(nowMs / MS_PER_DAY) * MS_PER_DAY;
+  const from = nowMs;
+  const to = nowMs + CHECK_AFTER_DAYS * MS_PER_DAY;
+  const existingProblems = capacityProblems(published, ctx, from, to);
+  const draftProblems = capacityProblems(result.world, ctx, from, to);
   return {
     ...result,
     ctx,
     published,
     lines: draftOps.map((op) => ({ opId: op.id, text: describeOp(op, ctx, published.permits) })),
     changes: balanceChanges(published, result.world, feederIds, nowMs),
-    problems: capacityProblems(result.world, ctx, dayStart - CHECK_BEFORE_DAYS * MS_PER_DAY, dayStart + CHECK_AFTER_DAYS * MS_PER_DAY),
+    problems: subtractSpans(draftProblems, existingProblems),
+    existingProblems,
   };
 }

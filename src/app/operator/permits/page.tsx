@@ -1,4 +1,7 @@
-﻿import { OperatorPermits } from "./OperatorPermits";
+import { OperatorPermits } from "./OperatorPermits";
+
+/** Staff pages wait for the sign-in check in the browser, so they are not expected to render instantly. */
+export const instant = false;
 
 export default function Page() {
   return <OperatorPermits />;

@@ -43,6 +43,10 @@ export async function guarded(run: () => Promise<Response>): Promise<Response> {
     return await run();
   } catch (err) {
     console.error("[api]", err instanceof Error ? err.message : err);
+    // 502, not 503: 503 tells the browser there is no backend at all.
+    if (err instanceof Error && /^Mongo/.test(err.name)) {
+      return problem(502, "The database cannot be reached. Nothing was saved. Try again in a moment.");
+    }
     return problem(500, "The server could not complete this. Try again.");
   }
 }

@@ -131,4 +131,18 @@ describe("publish on the server", () => {
     expect(publishPure({ snapshot, ops: base, draftOps: [], actor: operator, nowMs: NOW, note: "", time }).ok).toBe(false);
     expect(publishPure({ snapshot, ops: base, draftOps: [{ id: "D1", kind: "FAULT_RESOLVE", feederId: ownFeeder }], actor: lineman, nowMs: NOW, note: "", time }).ok).toBe(false);
   });
+  it("an overlap already published does not block an unrelated change", () => {
+    // Give every feeder the whole next day: far beyond capacity 1, already published.
+    const edits = SUB.feeders.map((f, i) => ({ id: `E${i}`, feederId: f.id, kind: "ADD" as const, startMs: NOW, endMs: NOW + 24 * HOUR, byName: "Op" }));
+    const r = publishPure({
+      snapshot,
+      ops: { ...base, edits },
+      draftOps: [{ id: "D1", kind: "FAULT_LOG", feederId: ownFeeder, category: "UNKNOWN", startMs: NOW }],
+      actor: operator,
+      nowMs: NOW,
+      note: "",
+      time,
+    });
+    expect(r.ok).toBe(true);
+  });
 });

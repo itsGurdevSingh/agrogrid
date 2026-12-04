@@ -57,7 +57,7 @@ export function StaffBrand() {
 export function StaffShell({ role, children }: { role: StaffRole; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, substationId } = useStaff();
+  const { user } = useStaff();
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const allowed = user !== null && user.role === role;
   const nav = role === "OPERATOR" ? OPERATOR_NAV : LINEMAN_NAV;
@@ -75,7 +75,7 @@ export function StaffShell({ role, children }: { role: StaffRole; children: Reac
   }
 
   const leave = () => {
-    void signOut(substationId);
+    void signOut();
     router.replace("/staff");
   };
 

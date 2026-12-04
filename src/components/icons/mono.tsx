@@ -120,3 +120,40 @@ export const CheckSmallIcon = makeIcon({
   strokeWidth: 1.5,
   d: "M3.5 8L6.5 11L12.5 5",
 });
+
+/** Staff toolbar icons (drawn for AgroGrid in the same stroke style). */
+export const UndoIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M7.5 11.667L3.333 7.5L7.5 3.333M3.333 7.5H12.083C14.384 7.5 16.25 9.365 16.25 11.667C16.25 13.968 14.384 15.833 12.083 15.833H9.167",
+});
+
+export const RedoIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M12.5 11.667L16.667 7.5L12.5 3.333M16.667 7.5H7.917C5.616 7.5 3.75 9.365 3.75 11.667C3.75 13.968 5.616 15.833 7.917 15.833H10.833",
+});
+
+export const TrashIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M3.333 5.833H16.667M8.333 9.167V14.167M11.667 9.167V14.167M4.167 5.833L5 16.667H15L15.833 5.833M7.5 5.833V3.333H12.5V5.833",
+});
+
+export const SendIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M10 13.333V3.333M10 3.333L6.25 7.083M10 3.333L13.75 7.083M3.333 12.5V16.667H16.667V12.5",
+});
+
+export const ChevronLeftIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M12.5 15L7.5 10L12.5 5",
+});
+
+export const ChevronRightIcon = makeIcon({
+  viewBox: 20,
+  strokeWidth: 1.5,
+  d: "M7.5 15L12.5 10L7.5 5",
+});

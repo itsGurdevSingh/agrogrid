@@ -10,6 +10,8 @@ import { ScheduleGrid, shortName, type Selection, type Tool } from "@/components
 import { feederLabel } from "@/components/staff/useStaff";
 import { useDraftView } from "@/components/staff/useDraftView";
 import { Button, Chip } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons/mono";
 import { PageHeading } from "@/components/ui/Layout";
 import { SEGMENT_CLASS } from "@/components/chart/SupplyChart";
 import { balanceOf } from "@/lib/balance";
@@ -258,15 +260,15 @@ export function OperatorSchedule() {
         <Chip active={mode === "week"} onClick={() => setMode("week")}>
           Week
         </Chip>
-        <Button variant="outline" className="!min-h-11 !px-3 !py-2" onClick={() => setOffset((o) => o - step)}>
-          Earlier
-        </Button>
-        <Button variant="outline" className="!min-h-11 !px-3 !py-2" disabled={offset === 0} onClick={() => setOffset(0)}>
+        <IconButton label={mode === "day" ? "Previous day" : "Previous week"} onClick={() => setOffset((o) => o - step)}>
+          <ChevronLeftIcon />
+        </IconButton>
+        <Button variant="outline" className={`!min-h-11 !px-3 !py-2 ${offset === 0 ? "pointer-events-none opacity-40" : ""}`} aria-disabled={offset === 0} onClick={() => setOffset(0)}>
           Today
         </Button>
-        <Button variant="outline" className="!min-h-11 !px-3 !py-2" onClick={() => setOffset((o) => o + step)}>
-          Later
-        </Button>
+        <IconButton label={mode === "day" ? "Next day" : "Next week"} onClick={() => setOffset((o) => o + step)}>
+          <ChevronRightIcon />
+        </IconButton>
         <p className="t-control tabular-nums text-ink">{mode === "day" ? fmt.day(first) : `${fmt.day(first)} to ${fmt.day(first + 6 * MS_PER_DAY)}`}</p>
         <div className="ml-auto flex items-center gap-1">
           <Chip active={prefs.clock === "24h"} onClick={() => setStaffPrefs({ clock: "24h" })}>
