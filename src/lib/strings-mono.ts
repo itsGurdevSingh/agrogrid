@@ -474,7 +474,7 @@ export const MONO_STRINGS = {
   'weekly.dayNone': { en: 'No power planned', pa: 'ਕੋਈ ਬਿਜਲੀ ਤੈਅ ਨਹੀਂ' },
   'weekly.dayLine': { en: '{from} to {to}: {kind}', pa: '{from} ਤੋਂ {to}: {kind}' },
   'weekly.dayTitle': { en: '{feeder} on {day}', pa: '{feeder}, {day}' },
-  'weekly.nowAt': { en: 'Now {time}', pa: '??? {time}' },
+  'weekly.nowAt': { en: 'Now {time}', pa: 'ਹੁਣ {time}' },
   'setup.searchHint': { en: 'Search by village, PIN or substation', pa: 'ਪਿੰਡ, ਪਿੰਨ ਜਾਂ ਸਬ-ਸਟੇਸ਼ਨ ਨਾਲ ਖੋਜੋ' },
   'setup.findingNear': { en: 'Finding substations near you...', pa: 'ਤੁਹਾਡੇ ਨੇੜੇ ਦੇ ਸਬ-ਸਟੇਸ਼ਨ ਲੱਭ ਰਹੇ ਹਾਂ...' },
   'setup.nearest': { en: 'Nearest', pa: 'ਸਭ ਤੋਂ ਨੇੜੇ' },
