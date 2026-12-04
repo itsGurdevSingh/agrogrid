@@ -2,7 +2,7 @@
 
 import type { ChartSegment, SegmentKind } from "@/lib/day-chart";
 import { SEGMENT_ORDER } from "@/lib/day-chart";
-import { MS_PER_DAY } from "@/lib/schedule-engine";
+import { MS_PER_DAY, localDayFraction } from "@/lib/schedule-engine";
 
 export const SEGMENT_CLASS: Record<SegmentKind, string> = {
   SUPPLY: "chart-supply",
@@ -50,7 +50,7 @@ export function SupplyChart({
   clock?: "12h" | "24h";
 }) {
   // Position of now within any day (all rows share the same 24-hour axis).
-  const nowFrac = nowMs === null ? null : (((nowMs % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY) / MS_PER_DAY;
+  const nowFrac = nowMs === null ? null : localDayFraction(nowMs);
   const showNowTag = nowText !== undefined && nowFrac !== null && rows.some((r) => nowMs !== null && nowMs >= r.dayStartMs && nowMs < r.dayStartMs + MS_PER_DAY);
   return (
     <div role="group" aria-label={caption} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-panel p-3.5">

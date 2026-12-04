@@ -172,16 +172,32 @@ export function SetupFlow() {
         primary={
           <>
             <section aria-labelledby="feeders" className="flex flex-col gap-3 py-1">
-              <SectionHeading id="feeders">{substation?.name[lang] ?? ""}</SectionHeading>
+              <SectionHeading
+                id="feeders"
+                meta={
+                  substation === undefined ? undefined : (
+                    <button
+                      type="button"
+                      onClick={() => setPicked(new Set(selected.size === substation.feeders.length ? [] : substation.feeders.map((f) => f.id)))}
+                      className="t-control min-h-11 rounded-lg px-2 text-ink underline underline-offset-4 hover:text-muted"
+                    >
+                      {selected.size === substation.feeders.length ? t("setup.clearAll") : t("setup.selectAll")}
+                    </button>
+                  )
+                }
+              >
+                {substation?.name[lang] ?? ""}
+              </SectionHeading>
               {substation?.feeders.map((f) => (
                 <ChoiceRow
                   key={f.id}
                   title={f.name[lang]}
-                  subtitle={f.landmarks[0]?.name[lang] ?? ""}
+                  subtitle={f.landmarks.map((l) => l.name[lang]).join(" \u00b7 ")}
                   selected={selected.has(f.id)}
                   onClick={() => toggleFeeder(f.id)}
                 />
               ))}
+              <p className="t-small text-muted">{t("setup.changeLater")}</p>
             </section>
             <button
               type="button"

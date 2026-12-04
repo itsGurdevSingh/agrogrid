@@ -168,11 +168,11 @@ export const MONO_STRINGS = {
   'detail.makeUpNow': { en: 'Make-up power until {time}.', pa: 'ਪੂਰਤੀ ਬਿਜਲੀ {time} ਵਜੇ ਤੱਕ।' },
   'detail.scheduleTitle': { en: 'Schedule and service', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਅਤੇ ਸੇਵਾ' },
   'detail.scheduleBody': {
-    en: 'Check the weekly schedule for published shift windows. Faults and make-up credits are listed separately.',
-    pa: 'ਛਪੀਆਂ ਵਾਰੀਆਂ ਲਈ ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ ਵੇਖੋ। ਨੁਕਸ ਅਤੇ ਪੂਰਤੀ ਵੱਖਰੇ ਦਿਖਾਏ ਜਾਂਦੇ ਹਨ।',
+    en: 'See the whole week hour by hour. Faults and planned cuts are on the Faults page.',
+    pa: 'ਪੂਰਾ ਹਫ਼ਤਾ ਘੰਟੇ-ਘੰਟੇ ਵੇਖੋ। ਫਾਲਟ ਅਤੇ ਤੈਅ ਕੱਟ ਫਾਲਟ ਪੰਨੇ ਤੇ ਹਨ।',
   },
   'detail.openWeekly': { en: 'Open weekly schedule →', pa: 'ਹਫ਼ਤਾਵਾਰੀ ਸਮਾਂ-ਸਾਰਣੀ ਖੋਲ੍ਹੋ →' },
-  'detail.faultsMakeUp': { en: 'Faults & make-up →', pa: 'ਨੁਕਸ ਤੇ ਪੂਰਤੀ →' },
+  'detail.faultsMakeUp': { en: 'Faults and planned cuts ', pa: 'ਫਾਲਟ ਅਤੇ ਤੈਅ ਕੱਟ ' },
   'detail.manage': { en: 'Manage feeder', pa: 'ਫੀਡਰ ਸੰਭਾਲੋ' },
   'detail.follow': { en: 'Follow', pa: 'ਫਾਲੋ ਕਰੋ' },
   'detail.following': { en: 'Following', pa: 'ਫਾਲੋ ਕੀਤਾ' },
@@ -198,7 +198,7 @@ export const MONO_STRINGS = {
   'weekly.legend': { en: 'Dashed cells are reserve days with no supply.', pa: 'ਟੁੱਟੀ ਲਕੀਰ ਵਾਲੇ ਖਾਨੇ ਰਾਖਵੇਂ ਦਿਨ ਹਨ, ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਬਿਜਲੀ ਨਹੀਂ ਮਿਲਦੀ।' },
   // ---- Filter dialog ------------------------------------------------------
   // ---- Faults & make-up ---------------------------------------------------
-  'faults.title': { en: 'Faults & make-up', pa: 'ਨੁਕਸ ਤੇ ਪੂਰਤੀ' },
+  'faults.title': { en: 'Faults', pa: 'ਫਾਲਟ' },
   'faults.subtitle': { en: 'See what’s interrupted and when power is due back.', pa: 'ਵੇਖੋ ਕੀ ਬੰਦ ਹੈ ਅਤੇ ਬਿਜਲੀ ਕਦੋਂ ਵਾਪਸ ਆਵੇਗੀ।' },
   'faults.tab': { en: 'Faults', pa: 'ਨੁਕਸ' },
   'faults.alertsTab': { en: 'Alerts', pa: 'ਅਲਰਟ' },
@@ -273,7 +273,7 @@ export const MONO_STRINGS = {
   'help.out1': { en: '1. Check if your feeder is in its scheduled supply window.', pa: '1. ਵੇਖੋ ਕਿ ਤੁਹਾਡਾ ਫੀਡਰ ਆਪਣੀ ਤੈਅ ਸਪਲਾਈ ਵਾਰੀ ਵਿੱਚ ਹੈ ਜਾਂ ਨਹੀਂ।' },
   'help.out2': { en: '2. Check for an existing fault. If it’s already reported, follow updates instead of filing a duplicate.', pa: '2. ਵੇਖੋ ਕਿ ਕੋਈ ਨੁਕਸ ਪਹਿਲਾਂ ਹੀ ਦੱਸਿਆ ਗਿਆ ਹੈ ਜਾਂ ਨਹੀਂ। ਜੇ ਹਾਂ, ਤਾਂ ਦੁਬਾਰਾ ਰਿਪੋਰਟ ਨਾ ਕਰੋ, ਅਪਡੇਟ ਵੇਖੋ।' },
   'help.out3': { en: '3. Stay clear of damaged lines or poles. Call the substation if there’s immediate danger.', pa: '3. ਨੁਕਸਾਨੀਆਂ ਤਾਰਾਂ ਜਾਂ ਖੰਭਿਆਂ ਤੋਂ ਦੂਰ ਰਹੋ। ਫੌਰੀ ਖ਼ਤਰਾ ਹੋਵੇ ਤਾਂ ਸਬ-ਸਟੇਸ਼ਨ ਨੂੰ ਕਾਲ ਕਰੋ।' },
-  'help.schedTitle': { en: 'Schedules and make-up', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਅਤੇ ਪੂਰਤੀ' },
+  'help.schedTitle': { en: 'Schedules and extra power', pa: 'ਸਮਾਂ-ਸਾਰਣੀ ਅਤੇ ਵਾਧੂ ਬਿਜਲੀ' },
   'help.schedBody': { en: 'A shift lasts eight hours. The night shift ends the next morning. Confirmed minutes lost during a shift are credited back separately.', pa: 'ਇੱਕ ਵਾਰੀ ਅੱਠ ਘੰਟੇ ਦੀ ਹੁੰਦੀ ਹੈ। ਰਾਤ ਦੀ ਵਾਰੀ ਅਗਲੀ ਸਵੇਰ ਖ਼ਤਮ ਹੁੰਦੀ ਹੈ। ਵਾਰੀ ਦੌਰਾਨ ਗੁਆਏ ਪੱਕੇ ਮਿੰਟ ਵੱਖਰੇ ਤੌਰ ਉੱਤੇ ਵਾਪਸ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।' },
   'help.callHandoff': { en: 'Call {name}?', pa: '{name} ਨੂੰ ਕਾਲ ਕਰਨੀ ਹੈ?' },
   'help.callBody': { en: 'This opens your phone app with the number ready to dial.', pa: 'ਇਹ ਤੁਹਾਡੀ ਫ਼ੋਨ ਐਪ ਖੋਲ੍ਹੇਗਾ ਅਤੇ ਨੰਬਰ ਡਾਇਲ ਲਈ ਤਿਆਰ ਹੋਵੇਗਾ।' },
@@ -475,6 +475,18 @@ export const MONO_STRINGS = {
   'weekly.dayLine': { en: '{from} to {to}: {kind}', pa: '{from} ਤੋਂ {to}: {kind}' },
   'weekly.dayTitle': { en: '{feeder} on {day}', pa: '{feeder}, {day}' },
   'weekly.nowAt': { en: 'Now {time}', pa: '??? {time}' },
+  'setup.searchHint': { en: 'Search by village, PIN or substation', pa: 'ਪਿੰਡ, ਪਿੰਨ ਜਾਂ ਸਬ-ਸਟੇਸ਼ਨ ਨਾਲ ਖੋਜੋ' },
+  'setup.findingNear': { en: 'Finding substations near you...', pa: 'ਤੁਹਾਡੇ ਨੇੜੇ ਦੇ ਸਬ-ਸਟੇਸ਼ਨ ਲੱਭ ਰਹੇ ਹਾਂ...' },
+  'setup.nearest': { en: 'Nearest', pa: 'ਸਭ ਤੋਂ ਨੇੜੇ' },
+  'setup.subLine': { en: '{n} feeders · {district}', pa: '{n} ਫੀਡਰ · {district}' },
+  'setup.subLineKm': { en: '{km} km away · {n} feeders · {district}', pa: '{km} ਕਿ.ਮੀ. ਦੂਰ · {n} ਫੀਡਰ · {district}' },
+  'setup.selectAll': { en: 'Select all', pa: 'ਸਾਰੇ ਚੁਣੋ' },
+  'setup.clearAll': { en: 'Clear all', pa: 'ਸਾਰੇ ਹਟਾਓ' },
+  'setup.changeLater': { en: 'You can follow or unfollow feeders any time on the Feeders page.', pa: 'ਤੁਸੀਂ ਕਦੇ ਵੀ ਫੀਡਰ ਪੰਨੇ ਤੋਂ ਫੀਡਰ ਫਾਲੋ ਜਾਂ ਅਨਫਾਲੋ ਕਰ ਸਕਦੇ ਹੋ।' },
+  'setup.pickedCount': { en: '{n} selected', pa: '{n} ਚੁਣੇ' },
+  'today.nextPowerTitle': { en: 'NEXT POWER', pa: 'ਅਗਲੀ ਬਿਜਲੀ' },
+  'today.nextPowerLine': { en: '{feeder} at {time}', pa: '{feeder} {time} ਵਜੇ' },
+  'today.nextPowerIn': { en: 'in {duration}', pa: '{duration} ਵਿੱਚ' },
 } as const satisfies Record<string, Entry>;
 
 

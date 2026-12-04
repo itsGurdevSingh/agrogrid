@@ -1,5 +1,6 @@
 import { sanitizeDraftOps } from "@/lib/draft";
 import { formatTime } from "@/lib/format-time";
+import { WALL_CLOCK_OFFSET_MIN } from "@/lib/schedule-engine";
 import type { OpsState } from "@/lib/ops-state";
 import { applyPinAttempt, isValidPin, type StaffUser } from "@/lib/staff-auth";
 import { getSubstation } from "@/lib/seed";
@@ -81,7 +82,7 @@ async function run(bundle: Bundle, actor: StaffUser, action: Record<string, unkn
         actor,
         nowMs,
         note: str(action.note),
-        time: (ms) => formatTime(ms, "24h", "en", 0),
+        time: (ms) => formatTime(ms, "24h", "en", WALL_CLOCK_OFFSET_MIN),
       });
       if (!r.ok) return bad(r.error, 422);
       return { ok: true, state: serializeSnapshot({ ...snapshotOf(bundle), state: r.state }), ops: r.ops };

@@ -6,7 +6,7 @@ import { faultSpan } from "@/lib/day-chart";
 import { applyOp, type DraftOp } from "@/lib/draft";
 import { normalizeSpans, subtractSpans, type TimeSpan } from "@/lib/intervals";
 import { permitCuts } from "@/lib/permits";
-import { MS_PER_DAY } from "@/lib/schedule-engine";
+import { MS_PER_DAY, localDayFraction } from "@/lib/schedule-engine";
 import { effectiveSupplySpans } from "@/lib/supply-plan";
 import { useStaffPrefs } from "@/store/staffPrefsStore";
 import { useDraftView } from "./useDraftView";
@@ -109,7 +109,7 @@ export function ScheduleGrid({
     if (el === null || nowMs === null || prefs.zoom === 1) return;
     const inView = nowMs >= firstDayMs && nowMs < firstDayMs + (mode === "day" ? 1 : 7) * MS_PER_DAY;
     if (!inView) return;
-    const frac = ((nowMs - Math.floor(nowMs / MS_PER_DAY) * MS_PER_DAY) / MS_PER_DAY);
+    const frac = localDayFraction(nowMs);
     el.scrollLeft = Math.max(0, frac * el.scrollWidth - el.clientWidth / 2);
     // Only when the zoom or the shown days change, not on every clock tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps

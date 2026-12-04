@@ -58,7 +58,7 @@ function FeederTab({ view, selected }: { view: FeederView; selected: boolean }) 
  * power windows of the selected feeders that are off.
  */
 export function TodayScreen() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const fmt = useFormatTime();
   const { nowMs, followed } = useFeederViews();
   const hidden = useTodayHidden();
@@ -128,7 +128,27 @@ export function TodayScreen() {
                   {t("today.currentPowerWindows")}
                 </SectionHeading>
                 {model.live.length === 0 ? (
-                  <p className="t-body text-muted">{t("today.noLive")}</p>
+                  (() => {
+                    // Nothing on now: say plainly when the next power comes, on a big card.
+                    const soonest = model.next
+                      .filter((v) => v.nextStartMs !== undefined)
+                      .sort((a, b) => (a.nextStartMs ?? 0) - (b.nextStartMs ?? 0))[0];
+                    if (soonest === undefined || soonest.nextStartMs === undefined || nowMs === null) {
+                      return <p className="t-body text-muted">{t("today.noLive")}</p>;
+                    }
+                    const minutes = Math.max(0, Math.round((soonest.nextStartMs - nowMs) / 60_000));
+                    return (
+                      <div className="flex flex-col gap-1.5 rounded-xl bg-hero p-4 text-hero-ink md:p-5">
+                        <p className="t-label text-hero-muted">{t("today.nextPowerTitle")}</p>
+                        <p className="text-[24px] leading-8 font-semibold tabular-nums">
+                          {t("today.nextPowerLine", { feeder: soonest.feeder.name[lang], time: fmt.formatTime(soonest.nextStartMs) })}
+                        </p>
+                        <p className="t-body tabular-nums text-hero-muted">
+                          {t("today.nextPowerIn", { duration: fmt.formatCountdown(minutes) })}. {t("today.noLive")}
+                        </p>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div
                     role="group"

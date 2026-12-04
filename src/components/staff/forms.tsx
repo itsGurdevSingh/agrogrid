@@ -2,6 +2,7 @@
 
 import { useId, useState, type ChangeEvent, type ReactNode } from "react";
 import { ChevronDownIcon } from "@/components/icons/mono";
+import { fromWallInput, toWallInput } from "@/lib/schedule-engine";
 
 export const INPUT_CLASS =
   "t-small min-h-11 w-full min-w-0 rounded-[10px] border border-transparent bg-soft px-3 py-[11px] text-ink outline-none placeholder:text-muted focus:border-ink";
@@ -133,13 +134,13 @@ export function SelectField({
   );
 }
 
-/** `datetime-local` text for an instant. Staff screens use the same wall clock as the schedule (UTC offset 0). */
+/** `datetime-local` text for an instant, on the village wall clock (IST). */
 export function toLocalInput(ms: number): string {
-  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 16) : "";
+  return toWallInput(ms);
 }
 
 export function fromLocalInput(value: string): number {
-  return value === "" ? Number.NaN : new Date(`${value}:00Z`).getTime();
+  return fromWallInput(value);
 }
 
 /** A date-and-time picker bound to epoch ms (NaN while empty). */

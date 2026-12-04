@@ -10,6 +10,7 @@ import { discardDraft, redoDraft, removeDraftOp, undoDraft } from "@/store/draft
 import { getServerSyncStatus, getSyncStatus, subscribeSyncMode, type SyncStatus } from "@/store/remoteSync";
 import { publish } from "@/store/staffApi";
 import { notify } from "@/store/feedbackStore";
+import { localDayStart } from "@/lib/schedule-engine";
 import { Message, TextField } from "./forms";
 import { summarizeDraft, type ChangeKind, type ChangeLine } from "./publish-summary";
 import { feederLabel } from "./useStaff";
@@ -61,7 +62,7 @@ function PublishSheet({ open, onClose }: { open: boolean; onClose: () => void })
     feederIds,
     permits: view.published.permits,
     fmt,
-    todayStartMs: Math.floor(nowMs / 86_400_000) * 86_400_000,
+    todayStartMs: localDayStart(nowMs),
   });
   // Count what the operator sees: a chain of moves of one window is one change.
   const n = summary.groups.reduce((sum, g) => sum + g.lines.length, 0) + summary.permits.length;
@@ -200,7 +201,7 @@ export function DraftBar() {
             feederIds: Object.keys(snapshot.state.feeders),
             permits: view.published.permits,
             fmt,
-            todayStartMs: Math.floor(nowMs / 86_400_000) * 86_400_000,
+            todayStartMs: localDayStart(nowMs),
           });
           return sum.groups.reduce((t, g) => t + g.lines.length, 0) + sum.permits.length;
         })();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChartLegend, SupplyChart, type ChartRow } from "@/components/chart/SupplyChart";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -23,6 +23,7 @@ import { SEED_SUBSTATIONS } from "@/lib/seed";
 import type { FeederId } from "@/lib/types";
 import { weekStartDay } from "@/lib/weekly";
 import { useOps } from "@/store/opsStore";
+import { filterWatchlistBySubstation, getServerWatchlist, getWatchlist, subscribeWatchlist } from "@/store/watchlistStore";
 
 const TZ_MIN = WALL_CLOCK_OFFSET_MS / 60_000;
 
@@ -42,6 +43,7 @@ export function ScheduleScreen() {
   const [substationId, setSubstationId] = useState(ownSubstationId);
   const { state } = useSubstation(substationId);
   const ops = useOps(substationId);
+  const watchlist = useSyncExternalStore(subscribeWatchlist, getWatchlist, getServerWatchlist);
   const [weekOffset, setWeekOffset] = useState(0);
   const [picked, setPicked] = useState<PickedDay | null>(null);
   const [pickSubstation, setPickSubstation] = useState(false);
@@ -49,7 +51,9 @@ export function ScheduleScreen() {
   const subRef = useRef<HTMLButtonElement>(null);
 
   const feederIds = state.rotation.slots;
-  const highlightId: FeederId = chosen !== null && feederIds.includes(chosen) ? chosen : (feederIds[0] ?? "");
+  // Opens on a feeder the farmer follows; otherwise on the first feeder.
+  const followedHere = filterWatchlistBySubstation(watchlist, substationId).filter((id) => feederIds.includes(id));
+  const highlightId: FeederId = chosen !== null && feederIds.includes(chosen) ? chosen : (followedHere[0] ?? feederIds[0] ?? "");
   const nameOf = (id: FeederId): string => state.feeders[id]?.name[lang] ?? id;
   const substationName = SEED_SUBSTATIONS.find((s) => s.id === substationId)?.name[lang] ?? substationId;
 

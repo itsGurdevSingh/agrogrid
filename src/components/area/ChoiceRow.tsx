@@ -1,6 +1,8 @@
 ﻿"use client";
 
-/** A full-width choice row: label, helper line and a check / plus marker. */
+import { CheckSmallIcon } from "@/components/icons/mono";
+
+/** A full-width choice row: label, helper line and a radio circle. */
 export function ChoiceRow({
   title,
   subtitle,
@@ -9,6 +11,7 @@ export function ChoiceRow({
   lang,
   titleClass = "t-row",
   ariaLabel,
+  badge,
 }: {
   title: string;
   subtitle: string;
@@ -17,6 +20,8 @@ export function ChoiceRow({
   lang?: string;
   titleClass?: string;
   ariaLabel?: string;
+  /** Small tag next to the title, for example "Nearest". */
+  badge?: string;
 }) {
   return (
     <button
@@ -24,21 +29,25 @@ export function ChoiceRow({
       onClick={onClick}
       aria-pressed={selected}
       aria-label={ariaLabel}
-      className={`flex min-h-[58px] w-full min-w-0 items-center gap-3 rounded-[10px] bg-soft px-3 py-2.5 text-left ${
-        selected ? "outline outline-1 -outline-offset-1 outline-ink" : ""
+      className={`flex min-h-[58px] w-full min-w-0 items-center gap-3 rounded-[10px] border px-3 py-2.5 text-left ${
+        selected ? "border-ink bg-panel" : "border-transparent bg-soft hover:border-line"
       }`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span lang={lang} className={`${titleClass} break-words text-ink`}>
-          {title}
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <span lang={lang} className={`${titleClass} break-words text-ink`}>
+            {title}
+          </span>
+          {badge !== undefined && <span className="t-label rounded-md bg-ink px-[7px] py-[3px] text-on-ink">{badge}</span>}
         </span>
         <span className="t-small break-words text-muted">{subtitle}</span>
       </span>
+      {/* A radio circle: empty ring, or filled with a check when chosen. */}
       <span
         aria-hidden="true"
-        className={`t-label shrink-0 rounded-md px-[7px] py-[5px] ${selected ? "bg-ink text-on-ink" : "bg-panel text-muted"}`}
+        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${selected ? "border-ink bg-ink text-on-ink" : "border-line bg-panel"}`}
       >
-        {selected ? "\u2713" : "+"}
+        {selected && <CheckSmallIcon size={14} />}
       </span>
     </button>
   );

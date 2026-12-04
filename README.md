@@ -16,7 +16,9 @@ Live app: _add your deployed URL here_
 
 Farmer app: open the live URL and complete the three setup steps (language, area, feeders to follow).
 
-Staff app: open `/staff`. Demo PINs (these are demo credentials; data stays in your browser):
+Staff app: open `/staff`, pick a substation and press **Open as operator** or **Open as lineman** in the Demo block. No PIN is needed. Everything done that way is still recorded under that demo person's name.
+
+To sign in with a PIN instead, use these demo credentials:
 
 | Person | Role | PIN |
 |---|---|---|
@@ -40,6 +42,7 @@ Environment variables (put them in `.env.local` locally and in Vercel project se
 | `SESSION_SECRET` | recommended | 32+ random characters for signing sessions. Without it, a key is derived from `MONGODB_URI`. |
 | `MONGODB_DB` | no | Database name, default `agrogrid` |
 | `NEXT_PUBLIC_CARTO_KEY` | no | CARTO map tiles |
+| `DEMO_LOGIN` | no | Set to `off` to remove the one-tap demo sign in (for a real deployment) |
 
 The first request seeds the database with the demo substations and staff.
 
@@ -60,6 +63,12 @@ npx tsc --noEmit -p . && npx eslint src
 ```
 
 Optional: set `NEXT_PUBLIC_CARTO_KEY` for CARTO map tiles. Without it the map uses OpenStreetMap tiles.
+
+## Demo data
+
+Five demo substations: four around Ludhiana and **Sabhra 66 kV Substation** (Tarn Taran district; village Sabhra, also called Sabhron / Sobraon; PIN 143416, Harike 143412). The Sabhra substation is real; its 11 kV feeder names in the app (Sabhra Village, Harike Road, Beas Bundh, Patti Road) are demo names, because no public list of the real feeders was found. All linemen and phone numbers are made up.
+
+All times use the village wall clock, India Standard Time (UTC+05:30).
 
 ## How it works
 

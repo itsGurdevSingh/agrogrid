@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { MS_PER_DAY } from "@/lib/schedule-engine";
+import { localDayStart } from "@/lib/schedule-engine";
 import type { BlockId, FeederId } from "@/lib/types";
 import { getReportRepository } from "@/services/report-repository";
 import { notify } from "@/store/feedbackStore";
@@ -93,7 +93,7 @@ export function DemoClockPanel() {
   const { substationId, snapshot, nowMs, fmt } = useStaff();
   const clock = snapshot.state.demoClock;
   const [mode, setMode] = useState<"device" | "fixed">(clock.mode);
-  const [dayStart] = useState(() => Math.floor((nowMs ?? 0) / MS_PER_DAY) * MS_PER_DAY);
+  const [dayStart] = useState(() => localDayStart(nowMs ?? 0));
   const [startMs, setStartMs] = useState(clock.mode === "fixed" ? clock.fixedAtMs : dayStart + 6 * 3_600_000);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(
     clock.mode === "fixed" && SPEEDS.includes(String(clock.speedMultiplier) as (typeof SPEEDS)[number]) ? (String(clock.speedMultiplier) as (typeof SPEEDS)[number]) : "1",

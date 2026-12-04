@@ -86,11 +86,14 @@ describe("draft", () => {
   });
   it("moving a window keeps its length and the capacity", () => {
     const c = ctx();
-    const owner = IDS.find((f) => totalMinutes(effectiveSupplySpans(f, c.rotation, [], DAY0 + 15 * HOUR, DAY0 + 16 * HOUR)) > 0) as string;
-    const old = span(14, 22);
-    const r = applyOp(EMPTY, { id: "D2", kind: "RESHAPE", feederId: owner, old, next: span(15, 23), direction: "RIGHT" }, c);
+    // Take a real block from the engine (block times follow the village wall clock), then move it 1 h later.
+    const at = DAY0 + 15 * HOUR;
+    const owner = IDS.find((f) => totalMinutes(effectiveSupplySpans(f, c.rotation, [], at, at + HOUR)) > 0) as string;
+    const old = effectiveSupplySpans(owner, c.rotation, [], at - 12 * HOUR, at + 12 * HOUR).find((s) => s.startMs <= at && s.endMs > at)!;
+    const next = { startMs: old.startMs + HOUR, endMs: old.endMs + HOUR };
+    const r = applyOp(EMPTY, { id: "D2", kind: "RESHAPE", feederId: owner, old, next, direction: "RIGHT" }, c);
     expect(r.error).toBeUndefined();
-    const mine = effectiveSupplySpans(owner, c.rotation, r.world.edits, DAY0 + 14 * HOUR, DAY0 + 23 * HOUR);
+    const mine = effectiveSupplySpans(owner, c.rotation, r.world.edits, old.startMs, next.endMs);
     expect(totalMinutes(mine)).toBe(8 * 60);
     expect(capacityProblems(r.world, c, DAY0, DAY0 + 24 * HOUR)).toEqual([]);
   });

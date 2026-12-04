@@ -7,7 +7,7 @@
 import type { StaffUser } from "@/lib/staff-auth";
 import type { FaultCategory, FeederId } from "@/lib/types";
 import { discardDraft, getDraft } from "./draftStore";
-import { resetOps, setStaffSession } from "./opsStore";
+import { getOps, resetOps, setStaffSession } from "./opsStore";
 import { publishDraft as publishLocal } from "./publish";
 import { notify } from "./feedbackStore";
 import { applyBundle, getSyncMode, noteActionResult, noteServerAnswer } from "./remoteSync";
@@ -94,6 +94,31 @@ export async function signIn(substationId: string, userId: string, pin: string, 
     error: data?.error ?? (res.status >= 500 ? "The database cannot be reached. Try again in a moment." : "Could not sign in"),
     ...(typeof data?.lockedUntilMs === "number" ? { lockedUntilMs: data.lockedUntilMs } : {}),
   };
+}
+
+/**
+ * Demo sign in without a PIN: as the substation's operator or its first lineman. Returns who was
+ * signed in. Without a server it signs in on this browser with the demo person.
+ */
+export async function demoSignIn(substationId: string, role: "OPERATOR" | "LINEMAN"): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
+  let res: Response | null;
+  try {
+    res = await send("/api/staff/session", { method: "POST", body: JSON.stringify({ substationId, demo: role }) });
+  } catch {
+    return { ok: false, error: OFFLINE };
+  }
+  if (res === null) {
+    const person = getOps(substationId).users.find((u) => u.role === role);
+    if (person === undefined) return { ok: false, error: "No demo person for this role" };
+    setStaffSession({ substationId, userId: person.id });
+    return { ok: true, userId: person.id };
+  }
+  const data = (await res.json().catch(() => null)) as { error?: string; user?: { id: string } } | null;
+  if (res.ok && data?.user !== undefined) {
+    setStaffSession({ substationId, userId: data.user.id });
+    return { ok: true, userId: data.user.id };
+  }
+  return { ok: false, error: data?.error ?? (res.status >= 500 ? "The database cannot be reached. Try again in a moment." : "Could not sign in") };
 }
 
 export async function signOut(): Promise<void> {

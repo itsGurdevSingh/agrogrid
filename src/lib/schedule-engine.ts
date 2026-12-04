@@ -55,7 +55,33 @@ export const MS_PER_DAY = 24 * MS_PER_HOUR;
 export const BLOCK_LENGTH_MS = 8 * MS_PER_HOUR;
 /** Rotation_Day boundary: 06:00 local. */
 export const ROTATION_ANCHOR_MS = 6 * MS_PER_HOUR;
-export const WALL_CLOCK_OFFSET_MS = 0;
+/** Village wall clock: India Standard Time (UTC+05:30). Blocks, days and every shown time follow it. */
+export const WALL_CLOCK_OFFSET_MS = 330 * 60_000;
+
+/** Wall-clock offset in minutes, for the formatters. */
+export const WALL_CLOCK_OFFSET_MIN = WALL_CLOCK_OFFSET_MS / 60_000;
+
+/** The instant of local midnight (village wall clock) on the day that holds `ms`. */
+export function localDayStart(ms: number): number {
+  return Math.floor((ms + WALL_CLOCK_OFFSET_MS) / (24 * 3_600_000)) * (24 * 3_600_000) - WALL_CLOCK_OFFSET_MS;
+}
+
+/** How far through its local day an instant is, from 0 (midnight) up to 1. */
+export function localDayFraction(ms: number): number {
+  const day = 24 * 3_600_000;
+  return ((((ms + WALL_CLOCK_OFFSET_MS) % day) + day) % day) / day;
+}
+
+/** "YYYY-MM-DDTHH:MM" on the village wall clock, for date-time inputs. */
+export function toWallInput(ms: number): string {
+  return Number.isFinite(ms) ? new Date(ms + WALL_CLOCK_OFFSET_MS).toISOString().slice(0, 16) : "";
+}
+
+/** The instant for a "YYYY-MM-DDTHH:MM" wall-clock value; NaN when empty or invalid. */
+export function fromWallInput(value: string): number {
+  if (value === "") return Number.NaN;
+  return new Date(`${value}:00Z`).getTime() - WALL_CLOCK_OFFSET_MS;
+}
 
 /** Slot order of a RotationSequence. */
 export const SLOT_ORDER: readonly BlockId[] = ['A', 'B', 'C', 'IDLE'];

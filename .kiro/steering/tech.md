@@ -49,6 +49,7 @@ Tailwind names: `bg-page`, `bg-panel`, `bg-soft`, `border-line`, `text-ink`, `te
 - Planned cuts live in src/lib/planned-cuts.ts (types, validation, ctiveCut, upcomingCut) and are stored in the substation state as plannedCuts (optional, so older stored states still load).
 - View models for screens (`src/lib/feeder-view.ts`, `src/lib/weekly.ts`) follow the same rules.
 - Handle the 22:00-06:00 block crossing midnight explicitly.
+- All days, blocks and shown times use the village wall clock, India Standard Time (UTC+05:30): `WALL_CLOCK_OFFSET_MS` in `src/lib/schedule-engine.ts`. Use `localDayStart`, `localDayFraction`, `toWallInput` and `fromWallInput` instead of UTC arithmetic.
 - Cover these functions with unit and property-based tests.
 
 ## Next.js note

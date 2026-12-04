@@ -1,7 +1,7 @@
 import { chartSegments, type ChartSegment, type SegmentKind } from "@/lib/day-chart";
 import type { FeederView } from "@/lib/feeder-view";
 import { permitCuts } from "@/lib/permits";
-import { MS_PER_DAY } from "@/lib/schedule-engine";
+import { MS_PER_DAY, localDayStart } from "@/lib/schedule-engine";
 import type { OpsState } from "@/store/opsStore";
 import type { SubstationSnapshot } from "@/store/substationStore";
 import type { StaffFormat } from "./useStaff";
@@ -14,9 +14,9 @@ export const KIND_LABELS: Record<SegmentKind, string> = {
   FAULT: "Fault",
 };
 
-/** Midnight (wall clock, offset 0) of the day that holds `ms`. */
+/** Local midnight (village wall clock) of the day that holds `ms`. */
 export function dayStartOf(ms: number): number {
-  return Math.floor(ms / MS_PER_DAY) * MS_PER_DAY;
+  return localDayStart(ms);
 }
 
 /** Segments of one feeder for one calendar day, with operator edits, permits and faults applied. */

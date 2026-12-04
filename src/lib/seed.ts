@@ -352,11 +352,50 @@ const SUB_SAMRALA = (() => {
   return sub;
 })();
 
+/**
+ * Sabhra (also called Sabhron / Sobraon), Patti, Tarn Taran district. The 66 kV Sabhra substation is
+ * real (reported in Tarn Taran power news); PIN 143416 (Sabhra post office); location from GeoNames
+ * (Sobraon, 31.1793 N, 74.8521 E). The 11 kV feeder names below are demo names, not official PSPCL
+ * names, because no public list of them was found. Linemen and phone numbers are made up.
+ */
+const SUB_SABHRA = (() => {
+  const id = 'SUB-TTN01';
+  const g = gridFeeders(
+    id,
+    74.83,
+    31.16,
+    [
+      { name: { en: 'Sabhra Village Feeder', pa: 'ਸਭਰਾ ਪਿੰਡ ਫੀਡਰ' }, landmarks: [{ en: 'Gurdwara Sahib', pa: 'ਗੁਰਦੁਆਰਾ ਸਾਹਿਬ' }, { en: 'Government School', pa: 'ਸਰਕਾਰੀ ਸਕੂਲ' }], lineman: { name: 'Harpreet Singh', phone: '+91 98760 81111' } },
+      { name: { en: 'Harike Road Feeder', pa: 'ਹਰੀਕੇ ਰੋਡ ਫੀਡਰ' }, landmarks: [{ en: 'Bus Stop', pa: 'ਬੱਸ ਅੱਡਾ' }, { en: 'Grain Market', pa: 'ਦਾਣਾ ਮੰਡੀ' }], lineman: { name: 'Kulwant Singh', phone: '+91 98760 82222' } },
+      { name: { en: 'Beas Bundh Feeder', pa: 'ਬਿਆਸ ਬੰਨ੍ਹ ਫੀਡਰ' }, landmarks: [{ en: 'River embankment', pa: 'ਦਰਿਆ ਦਾ ਬੰਨ੍ਹ' }, { en: 'Water Tank', pa: 'ਪਾਣੀ ਦੀ ਟੈਂਕੀ' }], lineman: { name: 'Sukhwinder Kaur', phone: '+91 98760 83333' } },
+      { name: { en: 'Patti Road Feeder', pa: 'ਪੱਟੀ ਰੋਡ ਫੀਡਰ' }, landmarks: [{ en: 'Canal Outlet', pa: 'ਨਹਿਰ ਦਾ ਮੋਘਾ' }, { en: 'Dispensary', pa: 'ਡਿਸਪੈਂਸਰੀ' }], lineman: { name: 'Jagtar Singh', phone: '+91 98760 84444' } },
+    ],
+    0,
+  );
+  const sub: DemoSubstation = {
+    id,
+    name: { en: 'Sabhra 66 kV Substation', pa: 'ਸਭਰਾ 66 ਕੇਵੀ ਸਬ-ਸਟੇਸ਼ਨ' },
+    district: { en: 'Tarn Taran', pa: 'ਤਰਨ ਤਾਰਨ' },
+    coord: [74.8521, 31.1793],
+    pinCodes: ['143416', '143412'],
+    villages: [
+      { id: `${id}-V1`, name: { en: 'Sabhra (Sabhron)', pa: 'ਸਭਰਾ (ਸਭਰਾਵਾਂ)' }, coord: [74.8521, 31.1793], pinCode: '143416' },
+      { id: `${id}-V2`, name: { en: 'Sobraon', pa: 'ਸਭਰਾਵਾਂ' }, coord: [74.845, 31.172], pinCode: '143416' },
+      { id: `${id}-V3`, name: { en: 'Harike', pa: 'ਹਰੀਕੇ' }, coord: [74.865, 31.165], pinCode: '143412' },
+    ],
+    feeders: g.feeders,
+    rotation: g.rotation,
+    demoClock: cloneClock(),
+  };
+  return sub;
+})();
+
 export const SEED_SUBSTATIONS: readonly DemoSubstation[] = [
   DEFAULT_SUBSTATION,
   SUB_SAHNEWAL,
   SUB_JAGRAON,
   SUB_SAMRALA,
+  SUB_SABHRA,
 ];
 
 export function getSubstation(id: string): DemoSubstation | undefined {

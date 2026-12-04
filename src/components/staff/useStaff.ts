@@ -5,6 +5,7 @@ import { useNow } from "@/hooks/useNow";
 import { useSubstationId } from "@/hooks/useSelectedSubstation";
 import { useSubstation } from "@/hooks/useSubstation";
 import { formatDateTime, formatDayLabel, formatDuration, formatTime } from "@/lib/format-time";
+import { WALL_CLOCK_OFFSET_MIN } from "@/lib/schedule-engine";
 import type { StaffUser } from "@/lib/staff-auth";
 import { useOps, useStaffSession, type OpsState } from "@/store/opsStore";
 import { useStaffPrefs } from "@/store/staffPrefsStore";
@@ -21,9 +22,9 @@ export interface StaffFormat {
 /** Formatters for staff screens in the clock the person chose (12 or 24 hour). */
 export function staffFormat(clock: "12h" | "24h"): StaffFormat {
   return {
-    time: (ms) => formatTime(ms, clock, "en", 0),
-    dateTime: (ms) => formatDateTime(ms, clock, "en", 0),
-    day: (ms) => formatDayLabel(ms, "en", 0),
+    time: (ms) => formatTime(ms, clock, "en", WALL_CLOCK_OFFSET_MIN),
+    dateTime: (ms) => formatDateTime(ms, clock, "en", WALL_CLOCK_OFFSET_MIN),
+    day: (ms) => formatDayLabel(ms, "en", WALL_CLOCK_OFFSET_MIN),
     duration: (min) => formatDuration(min, "en"),
   };
 }
